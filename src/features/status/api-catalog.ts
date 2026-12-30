@@ -928,10 +928,6 @@ export const RANKED_API_ROUTES: readonly RankedApiRoute[] = API_ROUTE_SPECS.map(
   return { ...spec, score, tier: riskTier(score) };
 });
 
-export const API_ROUTE_BY_KEY: Record<string, RankedApiRoute> = Object.fromEntries(
-  RANKED_API_ROUTES.map((spec) => [spec.key, spec]),
-);
-
 /** Routes grouped for the uptime bars, in `API_SURFACE_ORDER`. */
 export const API_SURFACES: { surface: ApiSurface; label: string; routes: RankedApiRoute[] }[] =
   API_SURFACE_ORDER.map((surface) => ({

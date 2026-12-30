@@ -143,9 +143,3 @@ export function storageUrlParams(state: StorageUrlState): Record<string, string>
   // same way and the reader can always reproduce the state from the URL.
   return { ...params, ...viewQueryParams(state.query) };
 }
-
-/** A same-route href for a location — the view switch and the breadcrumb use it. */
-export function storageLocationHref(location: StorageLocation): string {
-  const query = new URLSearchParams(storageLocationParams(location)).toString();
-  return query ? `/storage?${query}` : "/storage";
-}

@@ -13,6 +13,3 @@
  */
 export const NO_SCROLLBAR =
   "[scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden";
-
-/** `NO_SCROLLBAR` plus the containment a dialog body wants. */
-export const NO_SCROLLBAR_SCROLL = `${NO_SCROLLBAR} overscroll-contain`;

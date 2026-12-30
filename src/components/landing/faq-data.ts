@@ -75,4 +75,3 @@ export const FAQ_GROUPS = [
     ],
   },
 ];
-export const FAQ_ITEMS = FAQ_GROUPS.flatMap((group) => group.items);

@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { NumberRoll } from "@/components/ui/number-roll";
 import { EASE_OUT, useInteractionReducedMotion } from "@/components/ui/ui-interaction-motion";
 
 /* ─────────────────────────────────────────────────────────
@@ -116,57 +115,6 @@ export interface AvatarGroupProps {
   max?: number;
   size?: AvatarSize;
   className?: string;
-}
-
-export function AvatarGroup({ people, max = 4, size = "sm", className = "" }: AvatarGroupProps) {
-  const reduced = useInteractionReducedMotion();
-  const [open, setOpen] = React.useState(false);
-  const shown = people.slice(0, max);
-  const rest = people.length - shown.length;
-  const px = PX[size];
-  const overlap = Math.round(px * 0.22);
-  const gap = open && !reduced ? 4 : -overlap;
-
-  return (
-    <div
-      role="group"
-      aria-label={`${people.length} people`}
-      className={`flex items-center ${className}`}
-      onPointerEnter={(e) => e.pointerType === "mouse" && setOpen(true)}
-      onPointerLeave={() => setOpen(false)}
-    >
-      {shown.map((p, i) => (
-        <span
-          key={p.name + i}
-          // A block-level wrapper the size of the face, so the cut-out ring is a true circle
-          // and every face (and the +N) sits on the same line.
-          className="relative flex shrink-0 rounded-full shadow-[0_0_0_2px_var(--background)]"
-          style={{
-            marginLeft: i ? gap : 0,
-            zIndex: shown.length - i,
-            transition: reduced ? "none" : `margin-left 380ms ${EASE_OUT} ${i * 20}ms`,
-          }}
-        >
-          <Avatar name={p.name} src={p.src} size={size} />
-        </span>
-      ))}
-      {rest > 0 && (
-        <span
-          className="relative flex shrink-0 items-center justify-center rounded-full bg-muted font-medium tabular-nums text-muted-foreground shadow-[inset_0_0_0_1px_var(--border),0_0_0_2px_var(--background)]"
-          style={{
-            width: px,
-            height: px,
-            fontSize: Math.max(12, Math.round(px * 0.34)),
-            marginLeft: gap,
-            transition: reduced ? "none" : `margin-left 380ms ${EASE_OUT} ${shown.length * 20}ms`,
-          }}
-          aria-label={`and ${rest} more`}
-        >
-          +<NumberRoll value={rest} />
-        </span>
-      )}
-    </div>
-  );
 }
 
 export default Avatar;

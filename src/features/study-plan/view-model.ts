@@ -95,10 +95,6 @@ export function isMockType(type: PlanTaskType): boolean {
   return MOCK_TYPES.has(type);
 }
 
-export function planCategoryLabel(type: PlanTaskType): string {
-  return PLAN_CATEGORIES[type].label;
-}
-
 /* ---------- dates (Asia/Kolkata — the tracker's display zone) ---------- */
 
 export { istTodayIso } from "@/platform/format";

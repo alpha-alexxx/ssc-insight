@@ -1,6 +1,6 @@
 "use client";
 
-import { totals, type Attempt } from "@/features/attempts/domain";
+import { totals } from "@/features/attempts/domain";
 import { cn } from "@/components/ui/class-names";
 
 /**
@@ -84,17 +84,3 @@ export function Delta({
 }
 
 export type AttemptTotals = ReturnType<typeof totals>;
-
-/** One memo-friendly totals lookup for a list of attempts. */
-export function totalsFor(attempts: Attempt[]): Map<string, AttemptTotals> {
-  return new Map(attempts.map((attempt) => [attempt.id, totals(attempt)]));
-}
-
-/**
- * A per-attempt series that can be compared across different papers: the
- * score percentage. Raw marks are never compared across maxima — compare
- * falls back to percentages and says so.
- */
-export function comparablePercentage(t: AttemptTotals): number {
-  return t.maxScore ? (t.score / t.maxScore) * 100 : 0;
-}

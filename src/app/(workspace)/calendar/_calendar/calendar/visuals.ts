@@ -1,10 +1,9 @@
 import type { IconName } from "@/components/ui/icon";
-import { SUBJECTS } from "@/features/attempts/domain";
 import type { CalendarViewMode } from "@/platform/calendar-url";
 import type { PlanTaskType } from "@/features/study-plan/schema";
 import type { CalendarLayer } from "@/features/study-plan/calendar-entries";
 import { isMockType } from "@/features/study-plan/view-model";
-import { planKindHue, type PlanItemView, type PlanKind } from "@/features/plans/domain";
+import { planKindHue, type PlanItemView } from "@/features/plans/domain";
 
 /**
  * Calendar presentation helpers. Pure class/data functions with no JSX, so the
@@ -151,14 +150,6 @@ export function planPillClass(task: { type: PlanTaskType; completed: boolean }):
   return "bg-muted text-foreground";
 }
 
-/** Per-category glyph, shared by every surface. */
-export function taskIconName(type: PlanTaskType): IconName {
-  if (isMockType(type)) return "file";
-  if (type.endsWith("_sectional")) return "book";
-  if (type === "maths_topic") return "target";
-  return "layers";
-}
-
 /* ---------- user plans: the pencil layer ---------- */
 
 /** The subject rule alone, so a plan item can carry a hue without a wash. */
@@ -211,35 +202,3 @@ export function planItemPillClass(item: PlanItemInk): string {
   if (hue) return SUBJECT_ITEM_TEXT[hue];
   return "text-foreground";
 }
-
-/** Kind glyph for a plan item; the vocabulary lives with the domain model. */
-export function planItemIcon(kind: PlanKind): IconName {
-  switch (kind) {
-    case "mock":
-      return "report";
-    case "sectional":
-    case "class":
-      return "book";
-    case "topic":
-      return "target";
-    case "revision":
-      return "refresh";
-    case "practice":
-      return "layers";
-    default:
-      return "file";
-  }
-}
-
-/** Plan-category key: subject work carries its global chart hue; a full
- * mock (every subject) keeps the plan's primary ink; a mixed practice set
- * stays neutral. */
-export const TASK_LEGEND: { label: string; swatch: string }[] = [
-  { label: SUBJECTS.quant.short, swatch: "bg-chart-1/10 border-l-2 border-l-chart-1" },
-  { label: SUBJECTS.reasoning.short, swatch: "bg-chart-2/10 border-l-2 border-l-chart-2" },
-  { label: SUBJECTS.english.short, swatch: "bg-chart-3/10 border-l-2 border-l-chart-3" },
-  { label: SUBJECTS.ga.short, swatch: "bg-chart-4/10 border-l-2 border-l-chart-4" },
-  { label: SUBJECTS.computer.short, swatch: "bg-chart-5/10 border-l-2 border-l-chart-5" },
-  { label: "Mock test", swatch: "bg-primary/10 border-l-2 border-l-primary" },
-  { label: "Other", swatch: "bg-muted border-l-2 border-l-border" },
-];

@@ -15,14 +15,6 @@ import type { Transition, Variants } from "motion/react";
 /** House curve — matches `--ease-out-soft` in globals.css. */
 export const EASE = [0.22, 1, 0.36, 1] as const;
 
-/** Durations aligned with the CSS `--dur-*` motion tokens. */
-export const DUR = {
-  quick: 0.14,
-  enter: 0.22,
-  view: 0.28,
-  page: 0.34,
-} as const;
-
 /** Staggered list/panel reveal (parent + children variants). */
 export function staggerContainer(stagger = 0.055, delay = 0): Variants {
   return {
@@ -40,17 +32,6 @@ export const staggerItem: Variants = {
 export const tapSpring: Transition = { type: "spring", stiffness: 400, damping: 17 };
 export const saveBarSpring: Transition = { type: "spring", stiffness: 300, damping: 30 };
 export const switchBounce: Transition = { type: "spring", stiffness: 500, damping: 20 };
-export const sheetSpring: Transition = {
-  type: "spring",
-  stiffness: 320,
-  damping: 34,
-  mass: 0.9,
-};
-
-/** Micro-interaction props for cards/rows. */
-export const pressTap = {
-  whileTap: { scale: 0.985 },
-} as const;
 
 /** SVG path draw-in (trend lines, sparklines, diagrams). */
 export const drawPath = (duration = 1.1, delay = 0): Transition => ({

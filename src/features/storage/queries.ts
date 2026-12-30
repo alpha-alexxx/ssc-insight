@@ -120,12 +120,6 @@ export const filesPageQuery = (input: FilesQuery, cursor: string) => {
   });
 };
 
-/** The first page of the root level, which is what the page prefetches. */
-export const filesQuery = () => filesListQuery({});
-
-/** The picker's flat view: every folder, one list. */
-export const filesEverywhereQuery = () => filesListQuery({ everywhere: true });
-
 export type UploadCloudFileInput = {
   file: File;
   source?: "chat" | "schedule" | "library";

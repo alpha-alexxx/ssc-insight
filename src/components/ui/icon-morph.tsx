@@ -4,8 +4,6 @@ import * as React from "react";
 import {
   EASE_OUT,
   EASE_THROW,
-  INTERACTION_FOCUS,
-  INTERACTION_PRESS,
   useInteractionReducedMotion,
 } from "@/components/ui/ui-interaction-motion";
 
@@ -235,55 +233,6 @@ export interface IconMorphButtonProps extends Omit<
   variant?: "outline" | "ghost" | "solid";
   /** Accessible name; the pressed state is announced with it. */
   label: string;
-}
-
-const BUTTON_SIZES = {
-  sm: { box: "size-7", icon: 14 },
-  md: { box: "size-9", icon: 16 },
-  lg: { box: "size-10", icon: 18 },
-};
-
-const BUTTON_TONES = {
-  outline: "bg-card text-foreground shadow-[inset_0_0_0_1px_var(--border)] hover:bg-accent",
-  ghost: "bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground",
-  solid: "bg-primary text-primary-foreground hover:bg-primary/90",
-};
-
-export function IconMorphButton({
-  from,
-  to,
-  active: controlled,
-  defaultActive = false,
-  onActiveChange,
-  mode = "blur",
-  size = "md",
-  variant = "outline",
-  label,
-  className = "",
-  onClick,
-  ...props
-}: IconMorphButtonProps) {
-  const [inner, setInner] = React.useState(defaultActive);
-  const active = controlled ?? inner;
-  const s = BUTTON_SIZES[size];
-
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      aria-pressed={active}
-      onClick={(e) => {
-        onClick?.(e);
-        if (e.defaultPrevented) return;
-        if (controlled === undefined) setInner(!active);
-        onActiveChange?.(!active);
-      }}
-      className={`inline-flex shrink-0 select-none items-center justify-center rounded-full cursor-pointer disabled:cursor-default disabled:opacity-45 ${s.box} ${BUTTON_TONES[variant]} ${INTERACTION_PRESS} ${INTERACTION_FOCUS} ${className}`}
-      {...props}
-    >
-      <IconMorph from={from} to={to} active={active} mode={mode} size={s.icon} />
-    </button>
-  );
 }
 
 export default IconMorph;

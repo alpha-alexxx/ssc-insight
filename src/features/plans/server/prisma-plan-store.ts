@@ -316,8 +316,3 @@ export async function deleteItem(userId: string, planId: string, itemId: string)
     return { id: itemId };
   });
 }
-
-/** Import/backup reads: every plan with items, trashed plans excluded. */
-export async function listPlansForExport(userId: string) {
-  return listPlans(userId);
-}

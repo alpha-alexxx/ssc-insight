@@ -1,25 +1,7 @@
 "use client";
 import type { ReactNode } from "react";
-import { Icon, PlainIcon, type IconName } from "@/components/ui/icon";
+import { PlainIcon, type IconName } from "@/components/ui/icon";
 import { cn } from "@/components/ui/class-names";
-
-export function EmptyChart({
-  children = "Your progress will appear after your first mock.",
-}: {
-  children?: ReactNode;
-}) {
-  return (
-    <div className="flex flex-col items-center px-6 py-10 text-center">
-      <span
-        className="mb-grouped grid size-11 place-items-center rounded-2xl bg-muted text-muted-foreground"
-        aria-hidden="true"
-      >
-        <Icon name="activity" size={20} tone="muted" />
-      </span>
-      <p className="max-w-sm text-[13px] leading-relaxed text-muted-foreground">{children}</p>
-    </div>
-  );
-}
 
 /**
  * A workspace panel: one plain card with a heading row (optional glyph,

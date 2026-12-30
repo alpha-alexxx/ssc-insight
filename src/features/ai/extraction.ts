@@ -3,7 +3,6 @@ import {
   SUBJECTS,
   attemptSchemaFor,
   sectionForSubjects,
-  subjectIds,
   type AttemptInput,
   type PatternShape,
   type SubjectId,
@@ -712,5 +711,3 @@ export function blankExtractedSubject(subjectId: SubjectId): ExtractedSubjectDra
     derivedFields: [],
   };
 }
-
-export const extractionSubjectIds = subjectIds;

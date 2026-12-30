@@ -3,7 +3,6 @@
 import {
   MAX_CHAT_DOCUMENT_BYTES,
   uploadMimeType,
-  isChatAttachment,
   isReadableChatDocument,
 } from "@/features/storage/chat-attachment-policy";
 import { documentAcceptanceError, MAX_IMAGE_BYTES } from "@/features/ai/attachments";
@@ -14,10 +13,6 @@ export const IMAGE_MAX_EDGE = 1568;
 export const IMAGE_QUALITY = 0.82;
 export const MAX_ATTACHED_IMAGES = 2;
 const IMAGE_MAX_PIXELS = 40_000_000;
-
-export function isImageFile(file: File | Blob): boolean {
-  return file instanceof File && isChatAttachment(file.name, file.type || "image/");
-}
 
 type RasterSource = ImageBitmap | HTMLImageElement;
 
@@ -72,15 +67,6 @@ async function rasterise(file: Blob, originalName?: string) {
   }
 }
 
-export async function downscaleToDataUrl(file: Blob): Promise<string | null> {
-  if (!isImageFile(file)) return null;
-  try {
-    return (await rasterise(file)).dataUrl;
-  } catch {
-    return null;
-  }
-}
-
 /** Never turn a document into a fake image. Cloud-document bytes go through
  * the authenticated server reader; only decoded images become provider parts. */
 export async function prepareAttachment(file: File, contentUrl?: string) {
@@ -127,23 +113,4 @@ export async function prepareAttachment(file: File, contentUrl?: string) {
       `${file.name} could not be read as an image. It may be unavailable or have invalid dimensions.`,
     );
   }
-}
-
-export async function prepareImages(
-  files: Iterable<File | Blob>,
-  existingCount = 0,
-  maximum = MAX_ATTACHED_IMAGES,
-) {
-  const accepted: string[] = [];
-  for (const file of files) {
-    if (accepted.length >= Math.max(0, maximum - existingCount)) break;
-    if (!isImageFile(file)) throw new Error("Choose a readable image, not a document or archive.");
-    const image = await downscaleToDataUrl(file);
-    if (!image)
-      throw new Error(
-        `${file instanceof File ? file.name : "Image"} could not be read as an image.`,
-      );
-    accepted.push(image);
-  }
-  return accepted;
 }

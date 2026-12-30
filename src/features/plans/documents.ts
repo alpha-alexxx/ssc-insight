@@ -14,34 +14,6 @@ import {
   type PlanDocumentKind,
 } from "@/features/plans/documents-core";
 
-/**
- * Server-side text extraction for planning documents.
- *
- * A user's timetable arrives as whatever their school, coaching centre or
- * spreadsheet produced: a PDF handout, a Word syllabus, an Excel matrix, or a
- * plain CSV export. The AI step that turns a document into calendar items
- * cannot read any of those, so this module reduces every supported file to one
- * sanitised string first, and it does so strictly server-side:
- *
- * - These parsers are large, Node-only, and completely unusable in a browser
- *   bundle (see `serverExternalPackages` in `next.config.ts`). Keeping the
- *   parsers inside a `server-only` module means a client component that
- *   imports this path fails the build instead of shipping pdf.js to users.
- * - Uploads can be hostile. Nothing here trusts the file: the size cap is
- *   enforced before parsing, the character policy is applied to the result,
- *   and the length cap keeps a 3 MB document from becoming a 200k-token
- *   prompt.
- * - Every failure is a `RequestError` with a status that means something to
- *   the user — 415 for a format we cannot read, 422 for a file we can read but
- *   which carries no text, 413 for one that is too large. A parser exception
- *   is translated rather than allowed to fall through to the generic
- *   "database unavailable" mapping in `apiError`.
- */
-
-/** Largest upload we accept, in bytes. The route checks the JSON body well
- * before this, so this is the file's own ceiling. */
-export const PLAN_IMPORT_MAX_BYTES = DOCUMENT_LIMITS.bytes;
-
 const MAX_MEGABYTES = Math.round(DOCUMENT_LIMITS.bytes / (1024 * 1024));
 
 export function assertFileSize(bytes: number): void {

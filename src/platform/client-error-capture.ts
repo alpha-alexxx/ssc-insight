@@ -92,22 +92,6 @@ export function captureClientError(input: ClientErrorInput): void {
   }
 }
 
-/** Report a caught error that should still be monitored. */
-export function captureHandledError(
-  error: unknown,
-  context?: { code?: string; severity?: "error" | "warning" },
-): void {
-  const message = error instanceof Error ? error.message : String(error);
-  const stackTrace = error instanceof Error ? error.stack : undefined;
-  captureClientError({
-    type: "client",
-    severity: context?.severity ?? "error",
-    code: context?.code ?? "HANDLED_ERROR",
-    message,
-    stackTrace,
-  });
-}
-
 /** Install the global handlers once. Safe to call on every mount. */
 export function initClientErrorCapture(): void {
   if (typeof window === "undefined" || initialized) return;

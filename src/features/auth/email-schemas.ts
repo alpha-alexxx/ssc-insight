@@ -49,11 +49,6 @@ export const otpRequestSchema = z.object({
   email: authEmailSchema,
 });
 
-export const otpVerifySchema = z.object({
-  email: authEmailSchema,
-  code: authOtpSchema,
-});
-
 /** Password reset confirmed by the emailed code (Settings + landing). */
 export const otpResetSchema = z
   .object({
@@ -66,10 +61,6 @@ export const otpResetSchema = z
     message: "The two passwords don't match.",
     path: ["confirmPassword"],
   });
-
-export const totpVerifySchema = z.object({
-  code: authTotpSchema,
-});
 
 export const changePasswordSchema = z
   .object({

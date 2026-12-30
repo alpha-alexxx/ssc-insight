@@ -23,7 +23,6 @@ import { NdjsonDecoder, parseChatEvent } from "@/features/ai/ndjson";
 import { toast } from "@/components/ui/toast-stack";
 import type {
   AiScreenContext,
-  AiStatus,
   ChatAnswerVersion,
   ChatMessage,
   CoachMeta,
@@ -79,16 +78,6 @@ export function trimChatHistory(messages: ChatMessage[], lastN: number) {
  * so the sheet's retry can route back to the coach endpoint instead of the
  * chat endpoint. */
 export const INSIGHT_REQUEST_TEXT = "Generate an insight from my recent mocks.";
-
-/** "Today 12/400", or "Today 12 · unlimited" for a personal key (no cap).
- * Null only when the status carries no usage at all. */
-export function aiUsageLabel(status: AiStatus | null): string | undefined {
-  const usage = status?.usage;
-  if (!usage) return undefined;
-  if (!Number.isFinite(usage.limits.requests)) return `Today ${usage.requests} · unlimited`;
-  if (usage.limits.requests <= 0) return undefined;
-  return `Today ${usage.requests}/${usage.limits.requests}`;
-}
 
 /** Render the structured coach insight as chat markdown — the sheet's
  * MessageContent supports ### headings, "-" bullets and **bold**, so the

@@ -18,7 +18,6 @@ import {
   buildSignatureIndex,
   effectiveTarget,
   parseTargetSettings,
-  percentileFor,
   type EffectiveTarget,
   type TargetSettings,
 } from "./target-settings";
@@ -300,9 +299,6 @@ export function activeShape(ctx: ExamContext): PatternShape | null {
   return resolved ? patternShape(resolved) : null;
 }
 
-/** Legacy alias kept for existing callers. */
-export const activePrimaryShape = activeShape;
-
 /** Target marks for one tier of an exam, resolved through the versioned
  * envelope (override → structure default → none). */
 export function targetForTier(
@@ -327,11 +323,6 @@ export function targetForActive(ctx: ExamContext): EffectiveTarget | null {
     resolved.tier,
     index,
   );
-}
-
-/** Percentile goal for one exam (never derived from marks). */
-export function percentileForExam(ctx: ExamContext, examId: string): number | null {
-  return percentileFor(ctx.targets, examId);
 }
 
 /**
@@ -378,9 +369,4 @@ export function tierKeyResolves(ctx: ExamContext, key: string): boolean {
   const parsed = parseTierKey(key);
   if (!parsed) return false;
   return resolvePattern(parsed.examId, parsed.tierId, ctx.customExams) != null;
-}
-
-/** The "examId:tierId" keys enabled for one exam. */
-export function enabledTierIdsFor(ctx: ExamContext, examId: string): string[] {
-  return ctx.enabledTiers.filter((key) => parseTierKey(key)?.examId === examId);
 }

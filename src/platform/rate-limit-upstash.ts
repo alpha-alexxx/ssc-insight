@@ -163,15 +163,3 @@ export async function consumeUpstash(
     return null;
   }
 }
-
-/** Test seam: reset the limiters and the breaker between cases. */
-export function resetUpstashForTests(): void {
-  limiter = undefined;
-  aiLimiter = undefined;
-  breaker = initialBreaker();
-}
-
-/** Test seam: current breaker internals, without exposing the object. */
-export function breakerSnapshotForTests(): { failures: number; open: boolean } {
-  return { failures: breaker.failures, open: breaker.openedAt !== null };
-}

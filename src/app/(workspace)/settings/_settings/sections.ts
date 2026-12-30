@@ -79,15 +79,6 @@ export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]["id"];
 
 export const SETTINGS_SECTION_IDS = new Set<string>(SETTINGS_SECTIONS.map((s) => s.id));
 
-export const SECTION_GROUPS: {
-  title: string;
-  items: readonly SettingsSection[];
-}[] = [
-  { title: "Study & Prep", items: ["exams", "targets", "reminders"] },
-  { title: "Workspace", items: ["appearance", "ai", "connections"] },
-  { title: "Account & System", items: ["security", "data", "about"] },
-];
-
 /** The default section, and the one that leaves `?section=` out of the URL. */
 export const DEFAULT_SETTINGS_SECTION: SettingsSection = "exams";
 

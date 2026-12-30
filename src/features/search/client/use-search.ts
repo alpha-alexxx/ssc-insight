@@ -29,10 +29,6 @@ export function normalizeForSearch(raw: string): string {
   return normalizeSearchQuery(raw);
 }
 
-export function searchIsReady(raw: string): boolean {
-  return normalizeSearchQuery(raw).length >= SEARCH_QUERY_MIN;
-}
-
 type SearchPage = SearchResponse & { nextCursor?: string };
 
 export function useSearch({ query, enabled, limit = 15 }: UseSearchOptions) {

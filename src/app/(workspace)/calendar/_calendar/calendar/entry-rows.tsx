@@ -4,16 +4,12 @@ import { PlainIcon } from "@/components/ui/icon";
 import { cn } from "@/components/ui/class-names";
 import { CategoryChip, CompleteToggle, ResultLine } from "@/features/study-plan/client/plan-shared";
 import { PlanTaskRow } from "@/features/study-plan/client/plan-task-row";
-import { PLAN_CATEGORIES, isMockType, type PlanTaskView } from "@/features/study-plan/view-model";
+import { PLAN_CATEGORIES, type PlanTaskView } from "@/features/study-plan/view-model";
 import { PLAN_KIND_META, planItemTime, type PlanItemView } from "@/features/plans/domain";
 import { istDateKey, mockTypeLabel } from "@/platform/format";
 import { describeDeadline } from "@/platform/deadline-descriptor";
 import type { Attempt } from "@/features/attempts/domain";
-import type {
-  CalendarEntry,
-  PersonalEntry,
-  PlanItemEntry,
-} from "@/features/study-plan/calendar-entries";
+import type { PersonalEntry, PlanItemEntry } from "@/features/study-plan/calendar-entries";
 import { planItemRowClass, planRowClass } from "./visuals";
 
 /**
@@ -327,42 +323,6 @@ export function SectionHead({
 /** Category label used in compact contexts (week columns, agenda). */
 export function categoryLabel(task: PlanTaskView): string {
   return PLAN_CATEGORIES[task.type].short;
-}
-
-/** The one plan-row adapter used by every surface. */
-export function entryPlanRow(
-  entry: Extract<CalendarEntry, { kind: "plan-task" }>,
-  opts: {
-    onOpen: () => void;
-    onToggle?: (next: boolean) => void;
-    onLogAttempt?: () => void;
-    dense?: boolean;
-  },
-) {
-  return (
-    <PlanEntryRow
-      task={entry.task}
-      onOpen={opts.onOpen}
-      onToggle={opts.onToggle}
-      onLogAttempt={
-        opts.onLogAttempt && isMockType(entry.task.type) && !entry.task.completed
-          ? opts.onLogAttempt
-          : undefined
-      }
-      dense={opts.dense}
-    />
-  );
-}
-
-/** Shared "quiet day" line for agenda gaps. */
-export function QuietDays({ count }: { count: number }) {
-  return (
-    <p className="flex items-center justify-center gap-2 border-y border-border/60 py-2 text-[12px] text-muted-foreground">
-      <span aria-hidden="true">· · ·</span>
-      {count} quiet {count === 1 ? "day" : "days"}
-      <span aria-hidden="true">· · ·</span>
-    </p>
-  );
 }
 
 export { CategoryChip, ResultLine, planRowClass };

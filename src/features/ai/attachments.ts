@@ -13,7 +13,6 @@ export type ChatAttachmentInput = { name: string; type: string };
  * must not be widened by the separate 50 MiB document allowance. */
 export const MAX_IMAGE_BYTES = MAX_CHAT_IMAGE_BYTES;
 export const MAX_CLOUD_IMAGES = 4;
-export const MAX_IMAGE_TOTAL_BYTES = 6 * 1024 * 1024;
 
 /** The single partition used by Chat and Add Mock. A cloud image is an image,
  * never another document seat and never a second copy of the same attachment. */

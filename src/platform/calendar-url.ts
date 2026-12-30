@@ -1,7 +1,6 @@
 import { isIsoDate } from "./format";
 import {
   CALENDAR_LAYERS,
-  DEFAULT_LAYERS,
   sortLayers,
   type CalendarLayer,
 } from "@/features/study-plan/calendar-entries";
@@ -82,9 +81,4 @@ export function serializeCalendarState(
     params.set("layers", sortLayers(state.layers).join(","));
   const query = params.toString();
   return query ? `/calendar?${query}` : "/calendar";
-}
-
-/** The layers a surface should render, resolving the "absent" default. */
-export function resolveLayers(state: CalendarUrlState): readonly CalendarLayer[] {
-  return state.layers ?? DEFAULT_LAYERS;
 }

@@ -58,21 +58,6 @@ export function SkeletonPanel({ className, rows }: { className?: string; rows?: 
   );
 }
 
-/** The divided metric strip used by the dashboard, tasks and calendar. */
-export function SkeletonMetricStrip({ cells = 4 }: { cells?: number }) {
-  return (
-    <div className="mb-5 grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-border md:grid-cols-4">
-      {Array.from({ length: cells }, (_, i) => (
-        <div key={i} className="bg-card p-4">
-          <Skeleton className="h-2.5 w-20" />
-          <Skeleton className="mt-2.5 h-8 w-20" />
-          <Skeleton className="mt-2 h-2.5 w-24" />
-        </div>
-      ))}
-    </div>
-  );
-}
-
 /** Filter row: search field + two selects + a date range. */
 export function SkeletonFilterRow() {
   return (

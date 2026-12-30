@@ -25,7 +25,6 @@ import { progressFraction } from "@/platform/band-color";
 import { planItemTime } from "@/features/plans/domain";
 import {
   LAYER_META,
-  TASK_LEGEND,
   planItemPillClass,
   planItemRowClass,
   planItemTickClass,
@@ -446,23 +445,6 @@ export function CalendarLegend() {
         </span>
         Today
       </span>
-    </div>
-  );
-}
-
-/** Plan-category key, shown under the grid in the plan layer. */
-export function PlanCategoryLegend() {
-  return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-1 pb-1 text-xs text-muted-foreground">
-      {TASK_LEGEND.map((item) => (
-        <span key={item.label} className="inline-flex items-center gap-1.5">
-          <span
-            className={cn("inline-block h-2.5 w-3.5 rounded-[1px]", item.swatch)}
-            aria-hidden="true"
-          />
-          {item.label}
-        </span>
-      ))}
     </div>
   );
 }

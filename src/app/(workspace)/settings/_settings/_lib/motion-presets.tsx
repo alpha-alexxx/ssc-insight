@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import { motion, useReducedMotion, type Transition, type Variants } from "motion/react";
-import { Button } from "@/components/ui/button";
 
 /**
  * Motion presets for Settings — the one documented exception to the
@@ -37,11 +36,6 @@ export const staggerItem: Variants = {
 export const tapSpring: Transition = { type: "spring", stiffness: 400, damping: 17 };
 export const saveBarSpring: Transition = { type: "spring", stiffness: 300, damping: 30 };
 export const switchBounce: Transition = { type: "spring", stiffness: 500, damping: 20 };
-
-/** Button with the spec's hover/tap micro-spring. Motion-safe by default:
- * under prefers-reduced-motion motion.create keeps the button but whileHover
- * transforms are disabled by MotionConfig's reducedMotion="user". */
-export const MotionButton = motion.create(Button);
 
 /** Stagger container for a settings panel's rows. Renders a plain div when
  * the user prefers reduced motion so nothing animates at all. */

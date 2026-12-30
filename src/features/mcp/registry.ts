@@ -15,6 +15,3 @@ export const MCP_TOOLS: readonly AnyToolDefinition[] = MCP_TOOL_DEFINITIONS;
 export const MCP_TOOL_SCOPES: ReadonlyMap<string, McpToolScope> = new Map(
   MCP_TOOLS.map((tool) => [tool.name, tool.scope]),
 );
-
-/** Both names, for the contract test and for `tools/list` smoke checks. */
-export const MCP_TOOL_NAMES: readonly string[] = MCP_TOOLS.map((tool) => tool.name);

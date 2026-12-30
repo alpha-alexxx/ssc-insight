@@ -139,17 +139,6 @@ export const easeOutQuart = (t: number) => 1 - (1 - clamp(t, 0, 1)) ** 4;
 const reducedQuery = "(prefers-reduced-motion: reduce)";
 export const prefersReducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia(reducedQuery).matches;
-const subscribeReduced = (onChange: () => void) => {
-  const query = window.matchMedia(reducedQuery);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-};
-export const useLightReducedMotion = () =>
-  React.useSyncExternalStore(
-    subscribeReduced,
-    () => window.matchMedia(reducedQuery).matches,
-    () => false,
-  );
 
 /** Focus, light and dust over a wave's progress (0 to 1): the change lands at 36%, at the deepest defocus. */
 export function opticsAt(progress: number) {
@@ -792,37 +781,4 @@ export function LightSurface({
       />
     </div>
   );
-}
-
-/**
- * Holds what a component shows until the light covering a change reaches its peak.
- * `next` is what the props say now; `key` changes only for changes worth a wave.
- * Returns what to show.
- */
-export function useLightHeld<T>(
-  next: T,
-  key: string | number | boolean,
-  surface: React.RefObject<LightSurfaceHandle | null>,
-  wave: () => LightWaveOptions | null,
-) {
-  const [held, setHeld] = React.useState<{ key: typeof key; value: T }>({ key, value: next });
-  const latest = React.useRef({ next, key });
-  React.useLayoutEffect(() => {
-    latest.current = { next, key };
-  });
-  const pending = held.key !== key;
-  React.useEffect(() => {
-    if (!pending) return;
-    const s = surface.current;
-    const options = wave();
-    const land = () => setHeld({ key: latest.current.key, value: latest.current.next });
-    // A light already crossing carries the change; otherwise one is sent for it.
-    if (!s || !options || s.busy()) {
-      const id = requestAnimationFrame(land);
-      return () => cancelAnimationFrame(id);
-    }
-    s.wave({ ...options, onMidpoint: land });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pending, key]);
-  return pending ? held.value : next;
 }

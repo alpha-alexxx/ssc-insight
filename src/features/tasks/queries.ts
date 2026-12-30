@@ -117,22 +117,3 @@ export function todoBoardQueryOptions<T extends TodoListPage>(params: TodoListPa
     },
   });
 }
-
-/** Personal-task writes (the /api/tasks family the planner uses). */
-export async function createTaskRequest(input: unknown) {
-  return api<PersonalTaskView>("/api/tasks", {
-    method: "POST",
-    body: JSON.stringify(input),
-  });
-}
-
-export async function updateTaskRequest(id: string, patch: unknown) {
-  return api<PersonalTaskView>(`/api/tasks/${id}`, {
-    method: "PUT",
-    body: JSON.stringify(patch),
-  });
-}
-
-export async function deleteTaskRequest(id: string) {
-  return api(`/api/tasks/${id}`, { method: "DELETE" });
-}

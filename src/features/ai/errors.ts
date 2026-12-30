@@ -49,16 +49,6 @@ export function aiNotConfigured() {
   );
 }
 
-export function aiPersonalConfigInvalid() {
-  return new AiError(
-    "AI_PERSONAL_CONFIG_INVALID",
-    "Your saved AI provider cannot be used. Review or remove it in Settings → AI provider.",
-    503,
-    undefined,
-    "none",
-  );
-}
-
 export function aiQuotaExceeded(retryAfterSeconds: number) {
   return new AiError(
     "AI_QUOTA_EXCEEDED",

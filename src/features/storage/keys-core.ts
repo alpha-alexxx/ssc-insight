@@ -102,18 +102,6 @@ export const LIBRARY_MIME_TYPES: readonly string[] = [
   ...ARCHIVE_MIME_TYPES,
 ];
 
-const MIME_FOR_KIND: Record<CloudFileKind, string> = {
-  image: MIME.jpeg,
-  pdf: MIME.pdf,
-  doc: MIME.docx,
-  sheet: MIME.xlsx,
-  text: MIME.text,
-  video: MIME.mp4,
-  audio: MIME.mp3,
-  archive: MIME.zip,
-  other: "application/octet-stream",
-};
-
 export function kindForMime(mime: string): CloudFileKind {
   const base = mime.split(";")[0]?.trim().toLowerCase() ?? "";
   if (IMAGE_MIME_TYPES.includes(base)) return "image";
@@ -125,10 +113,6 @@ export function kindForMime(mime: string): CloudFileKind {
   if (base === MIME.xlsx) return "sheet";
   if (base === MIME.csv || base === MIME.text) return "text";
   return "other";
-}
-
-export function mimeForKind(kind: CloudFileKind): string {
-  return MIME_FOR_KIND[kind];
 }
 
 /**

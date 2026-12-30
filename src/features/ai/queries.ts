@@ -24,10 +24,3 @@ export const aiStatusQueryOptions = queryOptions({
 });
 
 export type AiUsageResponse = { entries: AiActivityEntry[] };
-
-export const aiUsageQueryOptions = queryOptions({
-  queryKey: aiKeys.usage(),
-  // The ledger moves on every AI call; the rail refreshes on quota events.
-  staleTime: 30_000,
-  queryFn: ({ signal }) => api<AiUsageResponse>("/api/ai/usage", { signal }),
-});

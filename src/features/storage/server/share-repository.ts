@@ -97,21 +97,6 @@ export async function deleteShare(userId: string, fileId: string): Promise<boole
   return result.count > 0;
 }
 
-/**
- * Revoke every link on the account. Used when a file is purged for good, so a
- * token can never point at bytes that no longer exist.
- */
-export async function deleteSharesForFiles(
-  userId: string,
-  fileIds: readonly string[],
-): Promise<number> {
-  if (!fileIds.length) return 0;
-  const result = await database().cloudShare.deleteMany({
-    where: { userId, fileId: { in: [...fileIds] } },
-  });
-  return result.count;
-}
-
 export type PublicShareRecord = {
   token: string;
   expiresAt: Date | null;
@@ -173,20 +158,4 @@ export async function resolvePublicShare(
     objectKey: row.file.objectKey,
   };
   return { token: row.token, expiresAt: row.expiresAt, file };
-}
-
-/**
- * Prune links that can never serve anything again: expired, or pointing at a
- * file that has been purged. The storage sweep calls this beside its own
- * retention pass, so the table does not grow a dead row per shared file.
- */
-export async function pruneDeadShares(now: Date = new Date()): Promise<number> {
-  const db = database();
-  const [expired, orphaned] = await Promise.all([
-    db.cloudShare.deleteMany({
-      where: { expiresAt: { not: null, lte: now } },
-    }),
-    db.cloudShare.deleteMany({ where: { file: { deletedAt: { not: null } } } }),
-  ]);
-  return expired.count + orphaned.count;
 }
