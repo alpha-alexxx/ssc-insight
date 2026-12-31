@@ -25,6 +25,7 @@ import { captureServerError } from "@/platform/error-capture";
 import type { AccountUser } from "@/features/auth/session-policy";
 import { consumeRateLimit, requestIdentity } from "@/platform/rate-limit";
 import { assertFileSize, extractDocumentText } from "@/features/plans/documents";
+import { parseScheduleTemplate } from "@/features/plans/template-import";
 import { getObject } from "@/features/storage/server";
 import { getOwnedFile, setExtractionState } from "@/features/storage/server";
 
@@ -36,10 +37,16 @@ export const maxDuration = 120;
  * route never touches the repository, and the only way a plan is ever created
  * is the user's own Add click on the rows this returns.
  *
- * Mirrors `/api/ai/extract`: it bypasses `defineRoute`, so it carries its own
- * AI rate limit, quota reservation and settlement, and every parser or provider
- * failure is translated into a safe app error rather than falling through to
- * the generic database mapping in `apiError`.
+ * Two lanes, one review surface:
+ *  - a filled schedule template (JSON/CSV/XLSX in the shape `/plans` hands out)
+ *    is parsed locally by `parseScheduleTemplate` and normalised — no model,
+ *    no AI quota, works without a configured provider;
+ *  - everything else goes to the AI reader.
+ *
+ * Mirrors `/api/ai/extract`: it bypasses `defineRoute`, so the AI lane carries
+ * its own AI rate limit, quota reservation and settlement, and every parser or
+ * provider failure is translated into a safe app error rather than falling
+ * through to the generic database mapping in `apiError`.
  */
 
 /**
@@ -80,15 +87,6 @@ export async function POST(request: Request) {
   try {
     user = await requireUser();
     const userId = user.id;
-    // This route bypasses defineRoute, so it consumes the dedicated AI limiter
-    // itself: 10/min on the deployment key, unlimited on a personal key.
-    const resolved = await resolveAiConfig(userId);
-    if (!resolved) throw aiNotConfigured();
-    const config = resolved.config;
-    const hasPersonalKey = resolved.source === "user";
-    const limit = await consumeRateLimit("ai", requestIdentity(userId, request), hasPersonalKey);
-    if (limit.outcome === "denied") throw aiRateLimited(limit.retryAfter);
-
     const body = bodySchema.parse(await readBody(request, 8 * 1024));
 
     // Owner-scoped, live, and uploaded for a schedule. A foreign id is
@@ -103,10 +101,10 @@ export async function POST(request: Request) {
     } catch {
       throw new RequestError("That document is no longer in cloud storage. Upload it again.", 404);
     }
+    assertFileSize(bytes.length);
     // The sweep's one protection: while this is `pending` the source is not a
     // candidate for deletion.
     await setExtractionState(userId, file.id, "pending");
-    assertFileSize(bytes.length);
 
     // Every parser failure is already a RequestError with a status the user can
     // act on (415 unsupported, 422 unreadable/empty, 413 too large).
@@ -129,11 +127,40 @@ export async function POST(request: Request) {
       );
     }
 
+    const planStartDate = body.planStartDate ?? null;
+
+    // A filled schedule template (JSON, CSV or XLSX in the shape /plans hands
+    // out) is read here, locally: the extraction already happened on another
+    // platform, so this route only polishes the rows with the same normaliser
+    // the model's answer goes through — no model call, no AI quota.
+    const templateDraft = parseScheduleTemplate(document.kind, document.text, {
+      planStartDate,
+    });
+    if (templateDraft) {
+      await setExtractionState(userId, file.id, "extracted");
+      return ok({ draft: templateDraft, parsedBy: "template" as const });
+    }
+
+    // Anything that is not template-shaped goes to the AI reader. This route
+    // bypasses defineRoute, so it consumes the dedicated AI limiter itself:
+    // 10/min on the deployment key, unlimited on a personal key.
+    const resolved = await resolveAiConfig(userId);
+    if (!resolved) {
+      await setExtractionState(userId, file.id, "failed");
+      throw aiNotConfigured();
+    }
+    const config = resolved.config;
+    const hasPersonalKey = resolved.source === "user";
+    const limit = await consumeRateLimit("ai", requestIdentity(userId, request), hasPersonalKey);
+    if (limit.outcome === "denied") {
+      await setExtractionState(userId, file.id, "failed");
+      throw aiRateLimited(limit.retryAfter);
+    }
+
     const report: SanitizedReport = {
       text: document.text,
       suspicious: suspiciousReport(document.text),
     };
-    const planStartDate = body.planStartDate ?? null;
     const messages = planExtractionMessages({
       documentText: report,
       fileName: file.name,
@@ -218,6 +245,7 @@ export async function POST(request: Request) {
 
     return ok({
       draft,
+      parsedBy: "ai" as const,
       usage: {
         ...result.usage,
         providerCalls: result.providerCalls,

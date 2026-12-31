@@ -353,7 +353,7 @@ const SPECS: ApiRouteSpec[] = [
     auth: "session",
     surface: "ai",
     factors: ["billable", "external-dependency"],
-    note: "Parses a schedule document into a normalised, uncommitted draft.",
+    note: "Reads a filled JSON/CSV/XLSX schedule template locally (no model call) or parses a document with AI into a normalised, uncommitted draft.",
   },
   {
     key: "POST /api/ai/rewrite",

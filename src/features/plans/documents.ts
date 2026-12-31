@@ -129,7 +129,7 @@ export async function extractDocumentText(input: {
   const kind = documentKind(input.name, input.mime);
   if (!kind) {
     throw new RequestError(
-      "Only PDF, Word (.docx), Excel (.xlsx), CSV and text files are supported. Re-save .doc/.xls as .docx/.xlsx first.",
+      "Only PDF, Word (.docx), Excel (.xlsx), CSV, JSON and text files are supported. Re-save .doc/.xls as .docx/.xlsx first.",
       415,
     );
   }
@@ -146,6 +146,7 @@ export async function extractDocumentText(input: {
       raw = await sheetText(input.bytes);
       break;
     case "csv":
+    case "json":
     case "txt":
       raw = decodeTextDocument(input.bytes);
       break;

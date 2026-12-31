@@ -29,7 +29,7 @@ export const DOCUMENT_LIMITS = {
 /** Plan parser output remains separate from Ask's smaller per-document prompt. */
 export const PLAN_EXTRACTION_MAX_CHARS = DOCUMENT_LIMITS.chars;
 
-export type PlanDocumentKind = "pdf" | "docx" | "xlsx" | "csv" | "txt";
+export type PlanDocumentKind = "pdf" | "docx" | "xlsx" | "csv" | "json" | "txt";
 
 /**
  * Extension is checked before MIME because browsers are unreliable about it:
@@ -41,6 +41,7 @@ const KIND_BY_EXTENSION: Record<string, PlanDocumentKind> = {
   docx: "docx",
   xlsx: "xlsx",
   csv: "csv",
+  json: "json",
   txt: "txt",
   md: "txt",
 };
@@ -50,6 +51,8 @@ const KIND_BY_MIME: Record<string, PlanDocumentKind> = {
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx",
   "text/csv": "csv",
+  "application/json": "json",
+  "text/json": "json",
   "text/plain": "txt",
 };
 

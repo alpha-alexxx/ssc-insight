@@ -32,13 +32,16 @@ import { timeOfDayShort } from "@/platform/format";
 import { PLAN_KIND_META, partitionNewItems, type PlanView } from "@/features/plans/domain";
 import type { PlanCreateRequest, PlanItemCreateInput } from "@/features/plans/queries";
 import { formatBytes } from "@/features/storage/file-view";
+import { PlanTemplateActions } from "@/features/plans/client/plan-template-actions";
 
 /**
  * Document → schedule, in three honest steps.
  *
- * 1. **Choose** — a PDF, Word, Excel, CSV or text file, plus the date the
- *    schedule starts on (which is what turns a document's "Day 12" into a real
- *    date; the model is never asked to do that arithmetic).
+ * 1. **Choose** — a PDF, Word, Excel, CSV, JSON or text file, plus the date
+ *    the schedule starts on (which is what turns a document's "Day 12" into a
+ *    real date; the model is never asked to do that arithmetic). A filled
+ *    template (JSON/CSV/XLSX in the shape the Templates row downloads) is
+ *    read locally, so it works even without an AI provider configured.
  * 2. **Review** — the AI draft as an editable table. Rows with a blocker are
  *    excluded, every row can be edited or dropped, and nothing has been written.
  * 3. **Add** — one explicit commit into a new schedule or an existing one.
@@ -48,7 +51,7 @@ import { formatBytes } from "@/features/storage/file-view";
  * links to the provider settings instead of pretending to parse.
  */
 
-const ACCEPT = ".pdf,.docx,.xlsx,.csv,.txt";
+const ACCEPT = ".pdf,.docx,.xlsx,.csv,.json,.txt";
 const MAX_BYTES = 3 * 1024 * 1024;
 
 type Step = "choose" | "review";
@@ -123,6 +126,9 @@ export function PlanImportDialog({
   }, [open]);
 
   const aiReady = ai?.enabled ?? false;
+  /* Our templates are read without a model; everything else needs the AI
+     reader. A template-shaped file still reaches review when AI is off. */
+  const templateCapable = file !== null && /\.(json|csv|xlsx)$/i.test(file.name);
 
   const counts = useMemo(() => {
     if (!draft) return { ready: 0, needsLook: 0, total: 0, included: 0 };
@@ -152,13 +158,16 @@ export function PlanImportDialog({
         byteSize: stored.byteSize,
         hoursLeft: stored.hoursLeft,
       });
-      const response = await api<{ draft: PlanDraft }>("/api/ai/plan-import", {
-        method: "POST",
-        body: JSON.stringify({
-          fileId: stored.id,
-          ...(planStartDate ? { planStartDate } : {}),
-        }),
-      });
+      const response = await api<{ draft: PlanDraft; parsedBy?: "template" | "ai" }>(
+        "/api/ai/plan-import",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            fileId: stored.id,
+            ...(planStartDate ? { planStartDate } : {}),
+          }),
+        },
+      );
       if (started !== generation.current) return;
       /* The route already returns a normalised draft (dates resolved against
          the start date, times parsed to minutes, issues attached), so it is
@@ -170,6 +179,11 @@ export function PlanImportDialog({
       setRows(next.items);
       setTitle(next.title ?? stripExtension(file.name));
       setStep("review");
+      if (response.parsedBy === "template") {
+        toast.success("Template read", {
+          description: "Rows polished and ready to review — nothing saved yet.",
+        });
+      }
     } catch (cause) {
       toast.error("Couldn't read that document", {
         description:
@@ -334,7 +348,8 @@ export function PlanImportDialog({
         <DialogHeader>
           <DialogTitle>Import a schedule from a document</DialogTitle>
           <DialogDescription>
-            PDF, Word, Excel, CSV or text — read by AI, reviewed by you, saved only when you say so.
+            PDF, Word, Excel, CSV, JSON or text — read by AI (or locally for a filled template),
+            reviewed by you, saved only when you say so.
           </DialogDescription>
         </DialogHeader>
         <DialogBody>
@@ -353,8 +368,9 @@ export function PlanImportDialog({
                     </Link>
                   }
                 >
-                  Reading a document needs a model. Add a provider and key in Settings → AI
-                  provider, or type the plan in by hand.
+                  Reading a PDF, Word or text document needs a model. Add a provider and key in
+                  Settings → AI provider, or fill the JSON, CSV or XLSX template below with another
+                  AI and drop it here — filled templates are read without AI.
                 </Alert>
               )}
               <Dropzone
@@ -363,7 +379,7 @@ export function PlanImportDialog({
                 multiple={false}
                 maxSize={MAX_BYTES}
                 title="Drop the planning document"
-                hint="PDF, DOCX, XLSX, CSV or TXT · up to 3 MB"
+                hint="PDF, DOCX, XLSX, CSV, JSON or TXT · up to 3 MB"
                 onFiles={(files: File[]) => setFile(files[0] ?? null)}
               />
               <DatePicker
@@ -372,6 +388,14 @@ export function PlanImportDialog({
                 onValueChange={setPlanStartDate}
                 hint="Used to turn a document's “Day 12” into a real date"
               />
+              <div className="flex flex-col gap-2 border-t border-border pt-3">
+                <p className="text-xs text-muted-foreground">
+                  Extracted the PDF somewhere else? Download a template, let another AI fill it from
+                  your PDF, then drop that file here — the rows are polished for review without
+                  calling a model.
+                </p>
+                <PlanTemplateActions />
+              </div>
             </div>
           ) : (
             <div className="flex flex-col gap-4">
@@ -482,7 +506,11 @@ export function PlanImportDialog({
                   Cancel
                 </Button>
               </DialogClose>
-              <Button loading={reading} disabled={!file || !aiReady} onClick={() => void read()}>
+              <Button
+                loading={reading}
+                disabled={!file || (!aiReady && !templateCapable)}
+                onClick={() => void read()}
+              >
                 Read the document
               </Button>
             </>

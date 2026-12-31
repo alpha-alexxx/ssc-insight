@@ -136,7 +136,7 @@ export async function readUpload(request: Request, maxFileBytes: number): Promis
       source === "chat"
         ? "Only readable images, PDF, DOCX, XLSX, JSON, CSV, RTF, PPTM, HTML or MHT files can be sent to the coach. ZIP archives, audio and video are not accepted."
         : source === "schedule"
-          ? "Only PDF, Word, Excel, CSV or text documents can be stored for a schedule import."
+          ? "Only PDF, Word, Excel, CSV, JSON or text documents can be stored for a schedule import."
           : "That file type is not accepted. Images, documents, video, audio and archives are.",
       415,
     );

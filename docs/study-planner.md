@@ -118,8 +118,12 @@ Kinds are `mock`, `sectional`, `topic`, `revision`, `practice`, `class`, and `ot
 - `store.ts` scopes owner and `deletedAt: null`, enforces 10 plans / 500 rows, and returns uniform missing/foreign 404s.
 - Start and end dates derive from rows in the same write transaction. Users do not enter a second date range.
 - `documents-core.ts` owns pure sniffing, HTML rows, text normalization, and base64 helpers.
-- `documents.ts` uses `unpdf`, `mammoth`, and `read-excel-file` for PDF, DOCX, and XLSX; CSV/TXT use UTF-8.
+- `documents.ts` uses `unpdf`, `mammoth`, and `read-excel-file` for PDF, DOCX, and XLSX; CSV/JSON/TXT use UTF-8.
 - Keep those parser packages in `serverExternalPackages`. Scanned PDFs and legacy DOC/XLS fail with an actionable message.
+
+`templates.ts` builds the one row shape as JSON, CSV and XLSX templates plus a paste-ready AI prompt; `/plans` downloads them from a **Templates** menu and the import dialog (JSON/CSV/XLSX).
+`template-import.ts` reads a filled template locally (JSON, CSV or XLSX text from `documents.ts`, header synonyms included) and hands it to the same `normalisePlanDraft` the AI answer uses; anything not template-shaped returns null.
+`POST /api/ai/plan-import` tries the local template reader first and answers `parsedBy: "template"` with no model call, rate limit or AI quota; other documents fall through to the AI reader (`parsedBy: "ai"`). Files carrying JSON are accepted for the `schedule` upload source.
 
 `/plans` manages schedules with the house data table and confirmed deletion.
 Shared row/import editors and the shared `PlanItemRow` live under the plans feature's `client/` surface because the calendar, `/plan/<date>` and the dashboard also use them.
@@ -149,5 +153,6 @@ See [AI](ai.md) for the composer, proposal, and privacy contracts.
 
 Use `tests/study-plan.test.ts` for deterministic plan identities, day derivations, and status preservation.
 Use `tests/calendar-entries.test.ts` for the shared four-layer index and activity math.
+Use `tests/plan-templates.test.ts` for template JSON/CSV/XLSX round-trips and local template parsing.
 Use [backup and recovery](backup-and-recovery.md) for schedule/task merge rules.
 For visible changes, check keyboard actions, date changes, all four layers, phone drawers, and both color modes in the app.

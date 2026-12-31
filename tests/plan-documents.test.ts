@@ -24,6 +24,7 @@ test("documentKind reads the extension before the MIME type", () => {
   assert.equal(documentKind("syllabus.docx", "application/octet-stream"), "docx");
   assert.equal(documentKind("timetable.xlsx", "text/plain"), "xlsx");
   assert.equal(documentKind("subjects.csv", "text/plain"), "csv");
+  assert.equal(documentKind("filled-template.json", "text/plain"), "json");
   assert.equal(documentKind("notes.txt", "text/html"), "txt");
 });
 
@@ -49,6 +50,7 @@ test("documentKind rejects the legacy binary Office formats", () => {
 test("documentKind falls back to the MIME type when there is no extension", () => {
   assert.equal(documentKind("plan", "application/pdf"), "pdf");
   assert.equal(documentKind("plan", "text/csv"), "csv");
+  assert.equal(documentKind("template", "application/json"), "json");
   assert.equal(documentKind("plan", "text/plain; charset=utf-8"), "txt");
   assert.equal(
     documentKind("plan", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),

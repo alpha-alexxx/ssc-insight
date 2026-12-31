@@ -13,12 +13,18 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { DropdownMenu, type MenuEntry } from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PlainIcon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PlanItemEditor } from "@/features/plans/client/plan-item-editor";
 import { PlanImportDialog } from "@/features/plans/client/plan-import-dialog";
+import {
+  PlanTemplateActions,
+  copyScheduleTemplatePrompt,
+  downloadTemplateWithToast,
+} from "@/features/plans/client/plan-template-actions";
 import { toast } from "@/components/ui/toast-stack";
 import { longDate, shortDate } from "@/platform/format";
 import {
@@ -45,8 +51,10 @@ import { PlanCreateDialog } from "./plan-create-dialog";
  *
  * The two ways to start a schedule are deliberately separate buttons:
  * **New schedule** for a hand-written plan, **Import from a file** for a PDF/
- * Word/Excel/CSV/text document read by AI. Import is a review, never a silent
- * write.
+ * Word/Excel/CSV/JSON/text document read by AI. Import is a review, never a
+ * silent write. **Templates** offers the JSON/CSV/XLSX row shape and a
+ * paste-ready prompt so another AI can extract the PDF and this app only
+ * polishes the result — template files are read without a model.
  */
 export function PlansView({
   plansApi,
@@ -92,6 +100,42 @@ export function PlansView({
     const done = plans.reduce((sum, plan) => sum + planSummary(plan.items).done, 0);
     return { plans: plans.length, items, done };
   }, [plans]);
+
+  const templateItems: MenuEntry[] = useMemo(
+    () => [
+      { type: "label", label: "Download a filled-shape template" },
+      {
+        type: "item",
+        id: "template-json",
+        label: "JSON template",
+        icon: <PlainIcon name="fileCode" size={13} />,
+        onSelect: () => void downloadTemplateWithToast("json"),
+      },
+      {
+        type: "item",
+        id: "template-csv",
+        label: "CSV template",
+        icon: <PlainIcon name="table" size={13} />,
+        onSelect: () => void downloadTemplateWithToast("csv"),
+      },
+      {
+        type: "item",
+        id: "template-xlsx",
+        label: "XLSX template",
+        icon: <PlainIcon name="table" size={13} />,
+        onSelect: () => void downloadTemplateWithToast("xlsx"),
+      },
+      { type: "separator" },
+      {
+        type: "item",
+        id: "template-prompt",
+        label: "Copy the AI prompt",
+        icon: <PlainIcon name="copy" size={13} />,
+        onSelect: () => void copyScheduleTemplatePrompt(),
+      },
+    ],
+    [],
+  );
 
   const columns: DataTableColumn<PlanView>[] = useMemo(
     () => [
@@ -194,6 +238,16 @@ export function PlansView({
         }
         actions={
           <>
+            <DropdownMenu
+              trigger={
+                <Button variant="outline" size="sm">
+                  <PlainIcon name="download" size={13} /> Templates
+                </Button>
+              }
+              align="end"
+              label="Schedule templates"
+              items={templateItems}
+            />
             <Button size="sm" onClick={openCreate}>
               <PlainIcon name="plus" size={13} /> New schedule
             </Button>
@@ -238,15 +292,18 @@ export function PlansView({
           <EmptyState
             scene="inbox"
             title="No custom schedules yet"
-            description="A custom schedule is a dated timetable of your own — a coaching institute's monthly sheet, a revision plan, a test series. Write the first row by hand, or drop the PDF your institute sent."
+            description="A custom schedule is a dated timetable of your own — a coaching institute's monthly sheet, a revision plan, a test series. Write the first row by hand, drop the PDF your institute sent, or have another AI fill a JSON, CSV or XLSX template for it."
           >
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              <Button size="sm" onClick={openImport}>
-                <PlainIcon name="upload" size={13} /> Import from a file
-              </Button>
-              <Button variant="outline" size="sm" onClick={openCreate}>
-                <PlainIcon name="plus" size={13} /> New schedule
-              </Button>
+            <div className="flex flex-col items-center gap-3">
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <Button size="sm" onClick={openImport}>
+                  <PlainIcon name="upload" size={13} /> Import from a file
+                </Button>
+                <Button variant="outline" size="sm" onClick={openCreate}>
+                  <PlainIcon name="plus" size={13} /> New schedule
+                </Button>
+              </div>
+              <PlanTemplateActions />
             </div>
           </EmptyState>
         </div>
