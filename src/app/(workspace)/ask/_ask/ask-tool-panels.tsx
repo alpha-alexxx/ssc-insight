@@ -15,6 +15,12 @@ import { MockAnalysisFlow, type MockAnalysisRun } from "@/features/ai/client/moc
 import type { AiCredentialSummary } from "@/features/ai/client-types";
 import type { MockAnalysisTodoSuggestion } from "@/features/ai/mock-analysis";
 import type { TaskSuggestion } from "@/features/ai/task-suggestion";
+import type {
+  AnalyseHistoryRecord,
+  MockHistoryRecord,
+  TodoHistoryRecord,
+  ToolHistorySnapshot,
+} from "@/features/ai/tool-history";
 
 /* ─────────────────────────────────────────────────────────
  * THE TWO TOOL PANELS ON /ask
@@ -41,11 +47,13 @@ export function TodoToolPanel({
   suggestion,
   suggestions,
   run,
+  saved,
   range,
   onRangeChange,
   onAiConfigured,
   onBusyChange,
   onDirtyChange,
+  onHistorySnapshot,
   onApplied,
 }: {
   configured: boolean;
@@ -55,12 +63,15 @@ export function TodoToolPanel({
   suggestions?: TaskSuggestion[] | null;
   /** The run the composer just submitted. */
   run?: TodoToolRun | null;
+  /** A saved history entry reopened from the rail. */
+  saved?: TodoHistoryRecord | null;
   /** The window the composer's pill is showing. */
   range?: TodoWindow;
   onRangeChange?: (window: TodoWindow) => void;
   onAiConfigured?: (credential: AiCredentialSummary | null) => void;
   onBusyChange: (busy: boolean) => void;
   onDirtyChange: (dirty: boolean) => void;
+  onHistorySnapshot?: (snapshot: ToolHistorySnapshot) => void;
   onApplied: (count: number, labels: string[]) => void;
 }) {
   const initialSuggestions: InitialSuggestion[] | undefined = suggestions?.length
@@ -77,8 +88,11 @@ export function TodoToolPanel({
     <div data-ask-tool="todos" className="@container min-w-0">
       <TodoAiComposer
         key={
+          saved?.id ??
           suggestion?.title ??
-          (suggestions?.length ? suggestions.map((item) => item.title).join("|") : "todos")
+          (suggestions?.length
+            ? suggestions.map((item) => item.title).join("|")
+            : (run?.id ?? "todos"))
         }
         variant="panel"
         compact={false}
@@ -95,11 +109,13 @@ export function TodoToolPanel({
         }
         initialSuggestions={initialSuggestions}
         run={run}
+        saved={saved}
         range={range}
         onRangeChange={onRangeChange}
         onAiConfigured={onAiConfigured}
         onBusyChange={onBusyChange}
         onDirtyChange={onDirtyChange}
+        onHistorySnapshot={onHistorySnapshot}
         onApplied={onApplied}
       />
     </div>
@@ -109,17 +125,22 @@ export function TodoToolPanel({
 export function MockToolPanel({
   configured,
   run,
+  saved,
   onAiConfigured,
   onBusyChange,
   onDirtyChange,
+  onHistorySnapshot,
   onLogMock,
 }: {
   configured: boolean;
   /** The run the composer just submitted: its text and its screenshots. */
   run?: MockToolRun | null;
+  /** A saved history entry reopened from the rail. */
+  saved?: MockHistoryRecord | null;
   onAiConfigured?: (credential: AiCredentialSummary | null) => void;
   onBusyChange: (busy: boolean) => void;
   onDirtyChange: (dirty: boolean) => void;
+  onHistorySnapshot?: (snapshot: ToolHistorySnapshot) => void;
   onLogMock: (draft: LogMockPayload) => void;
 }) {
   return (
@@ -127,9 +148,11 @@ export function MockToolPanel({
       <LogMockFlow
         configured={configured}
         run={run}
+        saved={saved}
         onAiConfigured={onAiConfigured}
         onBusyChange={onBusyChange}
         onDirtyChange={onDirtyChange}
+        onHistorySnapshot={onHistorySnapshot}
         onLogMock={onLogMock}
       />
     </div>
@@ -139,24 +162,30 @@ export function MockToolPanel({
 export function AnalyseToolPanel({
   configured,
   run,
+  saved,
   onAiConfigured,
   onBusyChange,
   onReviewTodos,
+  onHistorySnapshot,
 }: {
   configured: boolean;
   run?: MockAnalysisRun | null;
+  saved?: AnalyseHistoryRecord | null;
   onAiConfigured?: (credential: AiCredentialSummary | null) => void;
   onBusyChange: (busy: boolean) => void;
   onReviewTodos: (suggestions: MockAnalysisTodoSuggestion[]) => void;
+  onHistorySnapshot?: (snapshot: ToolHistorySnapshot) => void;
 }) {
   return (
     <div data-ask-tool="analyse" className="@container min-w-0">
       <MockAnalysisFlow
         configured={configured}
         run={run}
+        saved={saved}
         onAiConfigured={onAiConfigured}
         onBusyChange={onBusyChange}
         onReviewTodos={onReviewTodos}
+        onHistorySnapshot={onHistorySnapshot}
       />
     </div>
   );

@@ -20,6 +20,11 @@ import { api, ApiError } from "@/platform/http/browser-api-client";
 import { cancelAiRun, followAiRun, getAiRun, startAiRun } from "@/features/ai/client/run-client";
 import { rememberLocalRun, updateLocalRun } from "@/features/ai/client/run-registry";
 import { partialTodoPreview, type PartialTodoPreview } from "@/features/ai/partial";
+import type {
+  TodoHistoryDraft,
+  TodoHistoryRecord,
+  ToolHistorySnapshot,
+} from "@/features/ai/tool-history";
 import { stagePlanFor } from "@/features/ai/tool-stages";
 import { MAX_TODO_PROMPT_CHARS, type AiCredentialSummary } from "@/features/ai/client-types";
 import { addIsoDays, istTodayIso } from "@/features/study-plan/view-model";
@@ -164,6 +169,28 @@ function suggestionsDraft(suggestions: InitialSuggestion[]): DraftResponse {
     needsDates: false,
     suggestedGroupName: suggestions.find((suggestion) => suggestion.groupName)?.groupName,
     operations: suggestions.map(suggestionOperation),
+  };
+}
+
+function historyDraftToDraft(draft: TodoHistoryDraft): DraftResponse {
+  return {
+    needsDates: draft.needsDates,
+    ...(draft.question ? { question: draft.question } : {}),
+    operations: draft.operations as unknown as Proposal[],
+    ...(draft.before ? { before: draft.before as unknown as Record<string, Task> } : {}),
+    ...(draft.contextTruncated ? { contextTruncated: true } : {}),
+    ...(draft.suggestedGroupName ? { suggestedGroupName: draft.suggestedGroupName } : {}),
+  };
+}
+
+function draftToHistoryDraft(draft: DraftResponse): TodoHistoryDraft {
+  return {
+    needsDates: draft.needsDates,
+    ...(draft.question ? { question: draft.question } : {}),
+    operations: draft.operations as unknown as TodoHistoryDraft["operations"],
+    ...(draft.before ? { before: draft.before as unknown as TodoHistoryDraft["before"] } : {}),
+    ...(draft.contextTruncated ? { contextTruncated: true } : {}),
+    ...(draft.suggestedGroupName ? { suggestedGroupName: draft.suggestedGroupName } : {}),
   };
 }
 
@@ -1234,6 +1261,8 @@ export function TodoAiComposer({
   initialSuggestions,
   onDirtyChange,
   run,
+  saved,
+  onHistorySnapshot,
   range,
   onRangeChange,
   onBusyChange,
@@ -1249,13 +1278,16 @@ export function TodoAiComposer({
   initialSuggestions?: InitialSuggestion[];
   onDirtyChange?: (dirty: boolean) => void;
   run?: TodoToolRun | null;
+  /** A saved history entry reopened from the rail; it renders without re-running. */
+  saved?: TodoHistoryRecord | null;
+  onHistorySnapshot?: (snapshot: ToolHistorySnapshot) => void;
   range?: TodoWindow;
   onRangeChange?: (window: TodoWindow) => void;
   onBusyChange?: (busy: boolean) => void;
 }) {
   const slim = compact || variant === "page" || variant === "panel";
 
-  if (slim && configured === false) {
+  if (slim && configured === false && !saved && !initialSuggestions?.length && !initialSuggestion) {
     return (
       <section className="flex flex-col gap-4 py-2" aria-label="AI todo assistant">
         <div>
@@ -1287,6 +1319,8 @@ export function TodoAiComposer({
       initialSuggestions={initialSuggestions}
       onDirtyChange={onDirtyChange}
       run={run}
+      saved={saved}
+      onHistorySnapshot={onHistorySnapshot}
       range={range}
       onRangeChange={onRangeChange}
       onBusyChange={onBusyChange}
@@ -1308,6 +1342,8 @@ function TodoAiComposerInner({
   initialSuggestions,
   onDirtyChange,
   run,
+  saved,
+  onHistorySnapshot,
   range,
   onRangeChange,
   onBusyChange,
@@ -1321,6 +1357,8 @@ function TodoAiComposerInner({
   initialSuggestions?: InitialSuggestion[];
   onDirtyChange?: (dirty: boolean) => void;
   run?: TodoToolRun | null;
+  saved?: TodoHistoryRecord | null;
+  onHistorySnapshot?: (snapshot: ToolHistorySnapshot) => void;
   range?: TodoWindow;
   onRangeChange?: (window: TodoWindow) => void;
   onBusyChange?: (busy: boolean) => void;
@@ -1330,10 +1368,10 @@ function TodoAiComposerInner({
   const slim = compact || page || panel;
 
   const [open, setOpen] = useState(slim);
-  const [prompt, setPrompt] = useState(initialSuggestion?.title ?? "");
+  const [prompt, setPrompt] = useState(saved?.prompt ?? initialSuggestion?.title ?? "");
   const [ownWindow, setOwnWindow] = useState<TodoWindow>({
-    date: initialSuggestion?.dueDate ?? "",
-    endDate: "",
+    date: saved?.date ?? initialSuggestion?.dueDate ?? "",
+    endDate: saved?.endDate ?? "",
   });
   const date = range?.date || ownWindow.date;
   const endDate = range?.endDate || ownWindow.endDate;
@@ -1346,24 +1384,30 @@ function TodoAiComposerInner({
           end: isoToCalendarDate(endDate) ?? startCalendarDate,
         };
   const [draft, setDraft] = useState<DraftResponse | null>(() =>
-    initialSuggestions?.length
-      ? suggestionsDraft(initialSuggestions)
-      : initialSuggestion
-        ? suggestionDraft(initialSuggestion)
-        : null,
+    saved?.draft
+      ? historyDraftToDraft(saved.draft)
+      : initialSuggestions?.length
+        ? suggestionsDraft(initialSuggestions)
+        : initialSuggestion
+          ? suggestionDraft(initialSuggestion)
+          : null,
   );
   const [reviewing, setReviewing] = useState(
-    Boolean(initialSuggestions?.length || initialSuggestion),
+    Boolean(saved?.draft || initialSuggestions?.length || initialSuggestion),
   );
-  const [selected, setSelected] = useState<number[]>(() =>
-    initialSuggestions?.length
-      ? initialSuggestions.map((_, index) => index)
-      : initialSuggestion
-        ? [0]
-        : [],
-  );
+  const [selected, setSelected] = useState<number[]>(() => {
+    if (saved?.draft) return saved.draft.operations.map((_, index) => index);
+    if (initialSuggestions?.length) return initialSuggestions.map((_, index) => index);
+    return initialSuggestion ? [0] : [];
+  });
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(() =>
+    saved?.status === "failed"
+      ? saved.error || "Could not prepare todos. Your existing todos are unchanged."
+      : saved?.status === "cancelled"
+        ? "The AI run was cancelled. Your existing todos are unchanged."
+        : "",
+  );
   const [success, setSuccess] = useState("");
   const [expanded, setExpanded] = useState<Record<number, boolean>>({});
   const [startedAt, setStartedAt] = useState<number | null>(null);
@@ -1372,17 +1416,31 @@ function TodoAiComposerInner({
     todoCount: number;
     groupCount: number;
   } | null>(null);
-  const [reasoning, setReasoning] = useState("");
+  const [reasoning, setReasoning] = useState(saved?.reasoning ?? "");
   /** Real server stage checkpoints reached for this run. */
-  const [stages, setStages] = useState<string[]>([]);
-  const [genFailed, setGenFailed] = useState(false);
+  const [stages, setStages] = useState<string[]>(saved?.stages ?? []);
+  const [genFailed, setGenFailed] = useState(
+    saved?.status === "failed" || saved?.status === "cancelled",
+  );
   const [applying, setApplying] = useState(false);
 
   const token = useRef(crypto.randomUUID());
   const abortRef = useRef<AbortController | null>(null);
   const runIdRef = useRef<string | null>(null);
   const lastRun = useRef<string | null>(null);
-  const promptRef = useRef(initialSuggestion?.title ?? "");
+  const promptRef = useRef(saved?.prompt ?? initialSuggestion?.title ?? "");
+  const historyRef = useRef(onHistorySnapshot);
+  useEffect(() => {
+    historyRef.current = onHistorySnapshot;
+  }, [onHistorySnapshot]);
+  const reasoningRef = useRef(saved?.reasoning ?? "");
+  const stagesRef = useRef<string[]>(saved?.stages ?? []);
+  const sessionIdRef = useRef<string | null>(saved?.id ?? null);
+  const historyMetaRef = useRef<{
+    prompt: string;
+    date?: string;
+    endDate?: string;
+  } | null>(saved ? { prompt: saved.prompt, date: saved.date, endDate: saved.endDate } : null);
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
@@ -1447,15 +1505,50 @@ function TodoAiComposerInner({
     });
   }
 
+  function publishHistory(
+    status: "completed" | "failed" | "cancelled",
+    extra?: {
+      draft?: DraftResponse;
+      applied?: { count: number; labels: string[] };
+      error?: string;
+    },
+  ) {
+    const sessionId = sessionIdRef.current;
+    if (!sessionId) return;
+    const meta = historyMetaRef.current;
+    const latestDraft = extra?.draft ?? draft ?? undefined;
+    historyRef.current?.({
+      kind: "todos",
+      sessionId,
+      status,
+      prompt: meta?.prompt ?? promptRef.current ?? "",
+      ...(meta?.date ? { date: meta.date } : {}),
+      ...(meta?.endDate ? { endDate: meta.endDate } : {}),
+      ...(latestDraft ? { draft: draftToHistoryDraft(latestDraft) } : {}),
+      ...(extra?.applied ? { applied: extra.applied } : {}),
+      ...(reasoningRef.current ? { reasoning: reasoningRef.current } : {}),
+      ...(stagesRef.current.length ? { stages: stagesRef.current } : {}),
+      ...(extra?.error ? { error: extra.error } : {}),
+    });
+  }
+
   function cancelActiveRun() {
+    publishHistory("cancelled");
     const activeId = runIdRef.current;
-    if (activeId) void cancelAiRun(activeId).catch(() => undefined);
+    if (activeId) {
+      updateLocalRun(activeId, { status: "cancelled" });
+      void cancelAiRun(activeId).catch(() => undefined);
+    }
     runIdRef.current = null;
     abortRef.current?.abort();
   }
 
   function reset() {
     abortRef.current?.abort();
+    reasoningRef.current = "";
+    stagesRef.current = [];
+    sessionIdRef.current = null;
+    historyMetaRef.current = null;
     setPrompt("");
     setWindow({ date: "", endDate: "" });
     setDraft(null);
@@ -1488,12 +1581,29 @@ function TodoAiComposerInner({
     const askDate = overrides?.date ?? date;
     const askEndDate = overrides?.endDate ?? endDate;
     if (overrides?.signal?.aborted) return;
+    reasoningRef.current = "";
+    stagesRef.current = [];
+    historyMetaRef.current = {
+      prompt: askPrompt,
+      ...(askDate ? { date: askDate } : {}),
+      ...(askEndDate ? { endDate: askEndDate } : {}),
+    };
+    // A retry keeps its history session so the failed/partial entry is
+    // replaced by the completed result; a fresh run starts a new session.
+    const knownSession = sessionIdRef.current || overrides?.resumeRunId || null;
+    const placeholderSession = knownSession ?? crypto.randomUUID();
+    sessionIdRef.current = placeholderSession;
+    const usesPlaceholder = !knownSession;
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
     const onHostAbort = () => {
+      publishHistory("cancelled");
       const activeId = runIdRef.current;
-      if (activeId) void cancelAiRun(activeId).catch(() => undefined);
+      if (activeId) {
+        updateLocalRun(activeId, { status: "cancelled" });
+        void cancelAiRun(activeId).catch(() => undefined);
+      }
       controller.abort();
     };
     overrides?.signal?.addEventListener("abort", onHostAbort, { once: true });
@@ -1527,6 +1637,7 @@ function TodoAiComposerInner({
         } else {
           runId = started.runId;
           runIdRef.current = runId;
+          if (usesPlaceholder) sessionIdRef.current = runId;
           rememberLocalRun({
             id: runId,
             feature: "todos",
@@ -1538,13 +1649,20 @@ function TodoAiComposerInner({
         }
       } else {
         runIdRef.current = runId;
+        if (usesPlaceholder) sessionIdRef.current = runId;
       }
       if (!result && runId) {
         const outcome = await followAiRun(runId, {
           signal: controller.signal,
-          onStage: (stage) =>
-            setStages((current) => (current.includes(stage.id) ? current : [...current, stage.id])),
-          onReasoning: (text) => setReasoning((prev) => prev + text),
+          onStage: (stage) => {
+            if (stagesRef.current.includes(stage.id)) return;
+            stagesRef.current = [...stagesRef.current, stage.id];
+            setStages(stagesRef.current);
+          },
+          onReasoning: (text) => {
+            reasoningRef.current += text;
+            setReasoning(reasoningRef.current);
+          },
           onPartial: (partial) => {
             if (partial.kind === "todo-context") {
               const record = partial.data as Record<string, unknown> | null;
@@ -1578,6 +1696,8 @@ function TodoAiComposerInner({
         else if (outcome.ended === "cancelled") {
           setGenFailed(true);
           setError("The AI run was cancelled. Your existing todos are unchanged.");
+          updateLocalRun(runId, { status: "cancelled" });
+          publishHistory("cancelled");
           return;
         } else {
           const failure = streamError as {
@@ -1616,6 +1736,7 @@ function TodoAiComposerInner({
       setReviewing(!proposed.needsDates);
       token.current = crypto.randomUUID();
       if (runId) updateLocalRun(runId, { status: "completed" });
+      publishHistory("completed", { draft: proposed });
       void loadTodoReference();
     } catch (cause) {
       if (controller.signal.aborted) return;
@@ -1625,11 +1746,14 @@ function TodoAiComposerInner({
         cause instanceof ApiError && cause.retryAfterSeconds
           ? ` Try again in ${Math.max(1, Math.ceil(cause.retryAfterSeconds))}s.`
           : "";
-      setError(
+      const message =
         cause instanceof Error
           ? `${cause.message}${wait}`
-          : "Could not prepare todos. Your existing todos are unchanged.",
-      );
+          : "Could not prepare todos. Your existing todos are unchanged.";
+      setError(message);
+      publishHistory("failed", {
+        error: cause instanceof Error ? cause.message : message,
+      });
     } finally {
       overrides?.signal?.removeEventListener("abort", onHostAbort);
       if (abortRef.current === controller) abortRef.current = null;
@@ -1663,11 +1787,13 @@ function TodoAiComposerInner({
         body: JSON.stringify({ idempotencyKey: token.current, operations: picked }),
       });
       await invalidateTodos();
+      const appliedLabels = picked.map((op) => operationLabel(op));
+      publishHistory("completed", {
+        draft,
+        applied: { count: picked.length, labels: appliedLabels },
+      });
       onChanged?.();
-      onApplied?.(
-        picked.length,
-        picked.map((op) => operationLabel(op)),
-      );
+      onApplied?.(picked.length, appliedLabels);
       reset();
       setSuccess("Your board reflects it now.");
     } catch (cause) {

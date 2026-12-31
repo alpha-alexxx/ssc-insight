@@ -7,6 +7,8 @@ import { Plan } from "@/components/ui/plan";
 import { AiSettingsForm } from "@/features/ai/client/ai-settings-form";
 import { ThinkingTrace } from "@/features/ai/client/thinking-trace";
 import { MockAnalysisReportView } from "@/features/ai/client/mock-analysis-report";
+import { SavedToolProcess } from "@/features/ai/client/saved-tool-process";
+import type { AnalyseHistoryRecord, ToolHistorySnapshot } from "@/features/ai/tool-history";
 import { ApiError } from "@/platform/http/browser-api-client";
 import { stagePlanFor } from "@/features/ai/tool-stages";
 import {
@@ -49,30 +51,49 @@ function reasoningSteps(text: string) {
 export function MockAnalysisFlow({
   configured,
   run,
+  saved,
   onAiConfigured,
   onBusyChange,
   onReviewTodos,
+  onHistorySnapshot,
 }: {
   configured: boolean;
   run?: MockAnalysisRun | null;
+  /** A saved history entry reopened from the rail; it renders without re-running. */
+  saved?: AnalyseHistoryRecord | null;
   onAiConfigured?: (credential: AiCredentialSummary | null) => void;
   onBusyChange: (busy: boolean) => void;
   onReviewTodos: (suggestions: MockAnalysisTodoSuggestion[]) => void;
+  onHistorySnapshot?: (snapshot: ToolHistorySnapshot) => void;
 }) {
-  const [result, setResult] = useState<MockAnalysisResult | null>(null);
+  const [result, setResult] = useState<MockAnalysisResult | null>(() => saved?.result ?? null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [aiFailed, setAiFailed] = useState(false);
-  const [cancelled, setCancelled] = useState(false);
-  const [reasoning, setReasoning] = useState("");
-  const [stages, setStages] = useState<string[]>([]);
+  const [error, setError] = useState(() =>
+    saved?.status === "failed"
+      ? saved.error || "Could not analyse your saved mocks. Your records are unchanged."
+      : "",
+  );
+  const [aiFailed, setAiFailed] = useState(saved?.status === "failed");
+  const [cancelled, setCancelled] = useState(saved?.status === "cancelled");
+  const [reasoning, setReasoning] = useState(saved?.reasoning ?? "");
+  const [stages, setStages] = useState<string[]>(saved?.stages ?? []);
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [partialMeasured, setPartialMeasured] = useState<MockAnalysisMeasured | null>(null);
   const [partialReport, setPartialReport] = useState<Partial<MockAnalysisReport>>({});
   const abortRef = useRef<AbortController | null>(null);
   const runIdRef = useRef<string | null>(null);
   const lastRun = useRef<string | null>(null);
-  const lastPayload = useRef<MockAnalysisRun | null>(null);
+  const lastPayload = useRef<MockAnalysisRun | null>(
+    saved ? { id: saved.id, prompt: saved.prompt, window: saved.window } : null,
+  );
+  const historyRef = useRef(onHistorySnapshot);
+  useEffect(() => {
+    historyRef.current = onHistorySnapshot;
+  }, [onHistorySnapshot]);
+  const reasoningRef = useRef(saved?.reasoning ?? "");
+  const stagesRef = useRef<string[]>(saved?.stages ?? []);
+  const sessionIdRef = useRef<string | null>(saved?.id ?? null);
+  const publishedRef = useRef<string | null>(null);
 
   useEffect(() => {
     onBusyChange(busy);
@@ -81,20 +102,57 @@ export function MockAnalysisFlow({
   // Leaving the page detaches only the reader. The workflow keeps running.
   useEffect(() => () => abortRef.current?.abort(), []);
 
-  async function stopServerRun() {
-    const id = runIdRef.current;
-    if (id) await cancelAiRun(id).catch(() => undefined);
+  function publishHistory(
+    status: "completed" | "failed" | "cancelled",
+    extra?: { result?: MockAnalysisResult; error?: string },
+  ) {
+    const sessionId = sessionIdRef.current;
+    if (!sessionId) return;
+    const key = `${sessionId}:${status}`;
+    if (publishedRef.current === key) return;
+    publishedRef.current = key;
+    const last = lastPayload.current;
+    historyRef.current?.({
+      kind: "analyse",
+      sessionId,
+      status,
+      prompt: last?.prompt ?? "",
+      window: last?.window ?? "last-20",
+      ...(extra?.result ? { result: extra.result } : {}),
+      ...(reasoningRef.current ? { reasoning: reasoningRef.current } : {}),
+      ...(stagesRef.current.length ? { stages: stagesRef.current } : {}),
+      ...(extra?.error ? { error: extra.error } : {}),
+    });
+  }
+
+  function cancelActiveRun() {
+    publishHistory("cancelled");
+    setCancelled(true);
+    const activeId = runIdRef.current;
+    if (activeId) {
+      updateLocalRun(activeId, { status: "cancelled" });
+      void cancelAiRun(activeId).catch(() => undefined);
+    }
+    abortRef.current?.abort();
   }
 
   async function analyse(next: MockAnalysisRun) {
     if (next.signal?.aborted) return;
     lastPayload.current = next;
+    publishedRef.current = null;
+    reasoningRef.current = "";
+    stagesRef.current = [];
+    // A retry updates its session record; a fresh run uses the server run id
+    // once the durable run starts (the client id is only the immediate fallback).
+    const knownSession = sessionIdRef.current || next.resumeRunId || null;
+    sessionIdRef.current = knownSession ?? next.id;
+    const usesPlaceholder = !knownSession;
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
     const onHostAbort = () => {
       // A host Stop is explicit cancellation; unmount is only a detach.
-      void stopServerRun().finally(() => controller.abort());
+      cancelActiveRun();
     };
     next.signal?.addEventListener("abort", onHostAbort, { once: true });
     setBusy(true);
@@ -121,10 +179,12 @@ export function MockAnalysisFlow({
         if (started.kind === "result") {
           const data = mockAnalysisResultSchema.parse(started.data);
           setResult(data);
+          publishHistory("completed", { result: data });
           return;
         }
         runId = started.runId;
         runIdRef.current = runId;
+        if (usesPlaceholder) sessionIdRef.current = runId;
         rememberLocalRun({
           id: runId,
           feature: "analyse",
@@ -134,12 +194,19 @@ export function MockAnalysisFlow({
         });
       } else {
         runIdRef.current = runId;
+        if (usesPlaceholder) sessionIdRef.current = runId;
       }
       const outcome = await followAiRun(runId, {
         signal: controller.signal,
-        onStage: (stage) =>
-          setStages((current) => (current.includes(stage.id) ? current : [...current, stage.id])),
-        onReasoning: (text) => setReasoning((previous) => previous + text),
+        onStage: (stage) => {
+          if (stagesRef.current.includes(stage.id)) return;
+          stagesRef.current = [...stagesRef.current, stage.id];
+          setStages(stagesRef.current);
+        },
+        onReasoning: (text) => {
+          reasoningRef.current += text;
+          setReasoning(reasoningRef.current);
+        },
         onPartial: (partial) => {
           if (partial.kind === "analyse-measured") {
             const parsed = mockAnalysisMeasuredSchema.safeParse(partial.data);
@@ -172,12 +239,14 @@ export function MockAnalysisFlow({
         setResult(data);
         updateLocalRun(runId, { status: "completed" });
         setAiFailed(false);
+        publishHistory("completed", { result: data });
         return;
       }
       if (outcome.detached) return;
       if (outcome.ended === "cancelled") {
         setCancelled(true);
         updateLocalRun(runId, { status: "cancelled" });
+        publishHistory("cancelled");
         return;
       }
       {
@@ -196,17 +265,19 @@ export function MockAnalysisFlow({
         cause instanceof ApiError && cause.retryAfterSeconds
           ? ` Try again in ${Math.max(1, Math.ceil(cause.retryAfterSeconds))}s.`
           : "";
-      setError(
+      const message =
         cause instanceof Error
           ? `${cause.message}${wait}`
-          : "Could not analyse your saved mocks. Your records are unchanged.",
-      );
+          : "Could not analyse your saved mocks. Your records are unchanged.";
+      setError(message);
+      publishHistory("failed", {
+        error: cause instanceof Error ? cause.message : message,
+      });
       if (runId) updateLocalRun(runId, { status: "failed" });
     } finally {
       next.signal?.removeEventListener("abort", onHostAbort);
       if (abortRef.current === controller) abortRef.current = null;
-      if (!controller.signal.aborted) setBusy(false);
-      else setBusy(false);
+      setBusy(false);
     }
   }
 
@@ -217,7 +288,7 @@ export function MockAnalysisFlow({
     // Keyed on the run object alone: analyse reads the run it is handed.
   }, [run]);
 
-  if (!configured) {
+  if (!configured && !saved) {
     return (
       <div className="rounded-xl bg-muted/50 p-4 shadow-[inset_0_0_0_1px_var(--border)]">
         <p className="mb-2.5 text-xs font-medium text-foreground">
@@ -234,23 +305,33 @@ export function MockAnalysisFlow({
   }
 
   if (result) {
-    if (result.empty) {
-      return (
-        <section
-          aria-label="Mock analysis result"
-          className="flex items-start gap-2.5 text-sm leading-relaxed text-muted-foreground"
-        >
-          <Icon name="info" size={14} className="mt-0.5 size-3.5 shrink-0" />
-          <p role="status">{result.message}</p>
-        </section>
-      );
-    }
     return (
-      <MockAnalysisReportView
-        analysis={result.analysis}
-        report={result.report}
-        onReviewTodos={onReviewTodos}
-      />
+      <div className="flex min-w-0 flex-col gap-3">
+        {saved ? (
+          <SavedToolProcess
+            kind="analyse"
+            reasoning={saved.reasoning}
+            stages={saved.stages}
+            status={saved.status}
+            error={saved.error}
+          />
+        ) : null}
+        {result.empty ? (
+          <section
+            aria-label="Mock analysis result"
+            className="flex items-start gap-2.5 text-sm leading-relaxed text-muted-foreground"
+          >
+            <Icon name="info" size={14} className="mt-0.5 size-3.5 shrink-0" />
+            <p role="status">{result.message}</p>
+          </section>
+        ) : (
+          <MockAnalysisReportView
+            analysis={result.analysis}
+            report={result.report}
+            onReviewTodos={onReviewTodos}
+          />
+        )}
+      </div>
     );
   }
 
@@ -294,14 +375,7 @@ export function MockAnalysisFlow({
       ) : null}
       <div className="flex justify-end">
         {busy ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              void stopServerRun().finally(() => abortRef.current?.abort());
-            }}
-          >
+          <Button type="button" variant="outline" size="sm" onClick={cancelActiveRun}>
             Cancel
           </Button>
         ) : (

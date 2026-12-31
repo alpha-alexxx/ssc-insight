@@ -69,6 +69,8 @@ function QaHost() {
       // earlier case's requests leak into the next case's assertions.
       delete (window.qaState as typeof window.qaState & { syntheticStorage?: unknown })
         .syntheticStorage;
+      // Tool-run history is device-local; each synthetic generation starts clean.
+      window.localStorage.removeItem("ssc.ai.toolHistory.v1");
       window.qaState.generationTarget++;
       setQaSyntheticStorageEnabled(false);
       setGeneration(window.qaState.generationTarget);

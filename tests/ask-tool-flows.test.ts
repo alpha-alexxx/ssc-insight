@@ -30,14 +30,17 @@ test("TodoAiComposer seeds every suggestion field into editable review state", (
   assert.match(todos, /priority\?: "low" \| "normal" \| "high"/);
   assert.match(todos, /status\?: "todo" \| "in_progress" \| "completed"/);
   assert.match(todos, /groupName\?: string/);
-  assert.match(todos, /useState\(initialSuggestion\?\.title \?\? ""\)/);
-  assert.match(todos, /date: initialSuggestion\?\.dueDate \?\? ""/);
+  assert.match(todos, /useState\(saved\?\.prompt \?\? initialSuggestion\?\.title \?\? ""\)/);
+  assert.match(todos, /date: saved\?\.date \?\? initialSuggestion\?\.dueDate \?\? ""/);
   assert.match(todos, /suggestionDraft\(initialSuggestion\)/);
   assert.match(todos, /priority: suggestion\.priority \?\? "normal"/);
   assert.match(todos, /notes: suggestion\.notes \?\? ""/);
   assert.match(todos, /initialSuggestions\?: InitialSuggestion\[\]/);
   assert.match(todos, /suggestionsDraft\(initialSuggestions\)/);
-  assert.match(todos, /Boolean\(initialSuggestions\?\.length \|\| initialSuggestion\)/);
+  assert.match(
+    todos,
+    /Boolean\(saved\?\.draft \|\| initialSuggestions\?\.length \|\| initialSuggestion\)/,
+  );
   assert.match(todos, /initialSuggestions\.map\(\(_, index\) => index\)/);
   // The review row keeps every field editable — that is the one place a draft
   // is corrected by hand, so priority and status stay there.
@@ -254,12 +257,13 @@ test("both tool runs show a live reasoning trace and server stage checkpoints", 
   ] as const) {
     assert.match(
       flow,
-      /onReasoning: \(text\) => setReasoning\(\(prev\) => prev \+ text\)/,
+      /onReasoning: \(text\) => \{[\s\S]{0,140}?reasoningRef\.current \+= text;[\s\S]{0,140}?setReasoning\(reasoningRef\.current\);/,
       `${name} accumulates reasoning deltas in run order`,
     );
     assert.match(flow, /onStage: \(stage\) =>/, `${name} consumes real stage checkpoints`);
     assert.match(flow, /stagePlanFor\(\s*"(?:todos|mock)",\s*stages,/);
-    assert.match(flow, /current\.includes\(stage\.id\) \? current : \[\.\.\.current, stage\.id\]/);
+    assert.match(flow, /stagesRef\.current\.includes\(stage\.id\)/);
+    assert.match(flow, /stagesRef\.current = \[\.\.\.stagesRef\.current, stage\.id\]/);
     assert.match(flow, /<ThinkingTrace/, `${name} renders the trace`);
     assert.match(flow, /steps=\{reasoningSteps\(reasoning\)\}/, `${name} turns the text into rows`);
     // A run that settles keeps its trace, so the reader can still open it.
@@ -378,7 +382,10 @@ test("Analyse Mocks is a read-only transcript run that hands suggestions to Plan
   );
   assert.match(parent, /setMode\("todos"\)/);
   assert.match(parent, /analysisRun !== null/);
-  assert.match(parent, /mode === "analyse"\s*\?\s*\(analysisRun\?\.id \?\? lastUser\?\.id\)/);
+  assert.match(
+    parent,
+    /mode === "analyse"\s*\?\s*\(analysisRun\?\.id \?\? restoredTool\?\.id \?\? lastUser\?\.id\)/,
+  );
   assert.match(parent, /mode === "todos" \|\| mode === "analyse" \? undefined/);
   assert.match(parent, /mode === "todos" \|\| mode === "analyse"\s*\?\s*undefined/);
   assert.match(analysisFlow, /startAiRun\(\s*"\/api\/ai\/analyse"/);

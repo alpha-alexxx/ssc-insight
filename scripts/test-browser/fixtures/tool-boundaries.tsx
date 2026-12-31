@@ -6,6 +6,10 @@ import type {
   TodoWindow,
 } from "../../../src/app/(workspace)/ask/_ask/ask-tool-panels";
 import type { MockAnalysisTodoSuggestion } from "../../../src/features/ai/mock-analysis";
+import type {
+  AnalyseHistoryRecord,
+  ToolHistorySnapshot,
+} from "../../../src/features/ai/tool-history";
 export type { MockAnalysisRun, MockToolRun, TodoToolRun, TodoWindow };
 
 /** Assertions inspect the AskView-owned run at its existing tool boundary. */
@@ -76,16 +80,26 @@ export function MockToolPanel({ run }: { run: MockToolRun | null }) {
 /** Synthetic Analyse boundary: records the real host run, Stop, and review handoff. */
 export function AnalyseToolPanel({
   run,
+  saved,
   onBusyChange,
   onReviewTodos,
+  onHistorySnapshot,
 }: {
   run: MockAnalysisRun | null;
+  saved?: AnalyseHistoryRecord | null;
   onBusyChange: (busy: boolean) => void;
   onReviewTodos: (suggestions: MockAnalysisTodoSuggestion[]) => void;
+  onHistorySnapshot?: (snapshot: ToolHistorySnapshot) => void;
 }) {
   React.useEffect(() => {
     window.qaState.analysisRun = run ? { prompt: run.prompt, window: run.window } : null;
   }, [run]);
+  if (!run && saved)
+    return (
+      <section data-qa-tool-boundary="analyse" aria-label="Synthetic saved analysis boundary">
+        <output data-qa-analysis-saved>{saved.id}</output>
+      </section>
+    );
   if (!run) return <div data-qa-tool-boundary="analyse" />;
   return (
     <section data-qa-tool-boundary="analyse" aria-label="Synthetic mock analysis boundary">
@@ -113,6 +127,16 @@ export function AnalyseToolPanel({
       <button
         type="button"
         onClick={() => {
+          onHistorySnapshot?.({
+            kind: "analyse",
+            sessionId: run.id,
+            status: "completed",
+            prompt: run.prompt,
+            window: run.window,
+            result: { empty: true, message: "Synthetic saved analysis." },
+            reasoning: "Synthetic reasoning.",
+            stages: ["read", "measure"],
+          });
           window.qaState.analysisReviews++;
           onReviewTodos([
             {

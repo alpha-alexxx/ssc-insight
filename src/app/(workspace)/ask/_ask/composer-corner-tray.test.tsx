@@ -88,6 +88,28 @@ describe("selected tool corner", () => {
     expect(primary.querySelector("button")).toBeNull();
   });
 
+  it("hides Remove while a run is active so only Stop can end it", () => {
+    const open = vi.fn();
+    const remove = vi.fn();
+    render(
+      <ToolCornerTab
+        id="analyse-mocks"
+        label="Analyse Mocks"
+        popup="dialog"
+        disabled
+        onOpen={open}
+        onRemove={remove}
+      />,
+    );
+    expect(
+      screen.queryByRole("button", { name: "Remove Analyse Mocks tool" }),
+    ).not.toBeInTheDocument();
+    const primary = screen.getByRole("button", { name: "Open Analyse Mocks tool options" });
+    fireEvent.click(primary);
+    expect(open).toHaveBeenCalledOnce();
+    expect(remove).not.toHaveBeenCalled();
+  });
+
   it("has no Chat tab and reopens the actual palette for Mock", async () => {
     const chat = render(<PromptComposer onSubmit={vi.fn()} />);
     expect(document.querySelector("[data-composer-command-chip]")).toBeNull();

@@ -25,6 +25,10 @@ import { SearchInput } from "@/components/ui/search-input";
  * Rows are buttons; arrow keys move between them.
  * ───────────────────────────────────────────────────────── */
 
+export type ChatSummaryKind = "chat" | "analyse" | "todos" | "extract";
+export type ChatSummaryStatus =
+  "queued" | "running" | "completed" | "failed" | "cancelled" | "expired";
+
 export interface ChatSummary {
   id: string;
   /** Empty while the title is being generated. */
@@ -35,6 +39,69 @@ export interface ChatSummary {
   generating?: boolean;
   /** Message text supplied by the parent for body search; never persisted here. */
   messages?: Array<{ content: string }>;
+  /** Which Ask surface produced this entry: a chat or a saved/active tool run. */
+  kind?: ChatSummaryKind;
+  /** Run state; saved tool entries are completed, live background runs pulse. */
+  status?: ChatSummaryStatus;
+  /** A live background run: selecting resumes it and row management stays closed. */
+  live?: boolean;
+}
+
+const HISTORY_KIND_ICON = {
+  chat: "chat",
+  analyse: "chartLine",
+  todos: "listChecks",
+  extract: "quant",
+} as const;
+
+const HISTORY_KIND_LABEL: Record<ChatSummaryKind, string> = {
+  chat: "Chat",
+  analyse: "Analyse Mocks",
+  todos: "Plan Todo",
+  extract: "Add Mock",
+};
+
+const HISTORY_KIND_TONE: Record<ChatSummaryKind, string> = {
+  chat: "text-muted-foreground/80 group-hover/row:bg-primary/10 group-hover/row:text-primary group-focus-within/row:bg-primary/10 group-focus-within/row:text-primary",
+  analyse: "bg-chart-2/10 text-chart-2",
+  todos: "bg-success/10 text-success",
+  extract: "bg-warning/10 text-warning",
+};
+
+const HISTORY_STATUS_LABEL: Record<ChatSummaryStatus, string> = {
+  queued: "Queued",
+  running: "Running",
+  completed: "Completed",
+  failed: "Failed",
+  cancelled: "Cancelled",
+  expired: "Expired",
+};
+
+/** The row's themed dot: type color for a settled entry, status ink for an active or failed run. */
+function historyDotClass(chat: ChatSummary): string {
+  if (chat.status === "queued" || chat.status === "running")
+    return "bg-primary animate-pulse motion-reduce:animate-none";
+  if (chat.status === "failed") return "bg-destructive";
+  if (chat.status === "cancelled" || chat.status === "expired") return "bg-muted-foreground/50";
+  switch (chat.kind) {
+    case "analyse":
+      return "bg-chart-2";
+    case "todos":
+      return "bg-success";
+    case "extract":
+      return "bg-warning";
+    default:
+      return "bg-primary/60";
+  }
+}
+
+function historyKindNote(chat: ChatSummary): string {
+  const kind = chat.kind ?? "chat";
+  const parts: string[] = [];
+  if (kind !== "chat") parts.push(HISTORY_KIND_LABEL[kind]);
+  if (chat.status && chat.status !== "completed") parts.push(HISTORY_STATUS_LABEL[chat.status]);
+  else if (chat.live) parts.push("Running in background");
+  return parts.join(", ");
 }
 
 /** Match the conversation-search policy without coupling this view to storage. */
@@ -218,6 +285,8 @@ function Row({
 }) {
   const generating = Boolean(chat.generating || !chat.title);
   const title = useArrivingTitle(chat.title, generating, reduced);
+  const kind = chat.kind ?? "chat";
+  const kindNote = historyKindNote(chat);
   const excerpt = chat.messages
     ?.at(-1)
     ?.content.replace(/\s+/g, " ")
@@ -291,34 +360,38 @@ function Row({
 
   // Row actions live behind one quiet trailing trigger, like the task rows.
   const actions: MenuEntry[] = [];
-  if (onPin) {
-    actions.push({
-      id: "pin",
-      label: chat.pinned ? "Unpin chat" : "Pin chat",
-      icon: <Icon name={chat.pinned ? "pinOff" : "pin"} size={13} />,
-      onSelect: onPin,
-    });
-  }
-  if (onRename) {
-    actions.push({
-      id: "rename",
-      label: "Rename chat",
-      icon: <Icon name="edit" size={13} />,
-      onSelect: () => {
-        setDraft(chat.title ?? "");
-        setRenaming(true);
-      },
-    });
-  }
-  if (onDelete) {
-    if (actions.length) actions.push({ type: "separator" });
-    actions.push({
-      id: "delete",
-      label: "Delete chat",
-      icon: <Icon name="trash" size={13} />,
-      destructive: true,
-      onSelect: onDelete,
-    });
+  // A live background run is resumed, not renamed or deleted; it becomes a
+  // normal history entry once its result is saved.
+  if (!chat.live) {
+    if (onPin) {
+      actions.push({
+        id: "pin",
+        label: chat.pinned ? "Unpin chat" : "Pin chat",
+        icon: <Icon name={chat.pinned ? "pinOff" : "pin"} size={13} />,
+        onSelect: onPin,
+      });
+    }
+    if (onRename) {
+      actions.push({
+        id: "rename",
+        label: "Rename chat",
+        icon: <Icon name="edit" size={13} />,
+        onSelect: () => {
+          setDraft(chat.title ?? "");
+          setRenaming(true);
+        },
+      });
+    }
+    if (onDelete) {
+      if (actions.length) actions.push({ type: "separator" });
+      actions.push({
+        id: "delete",
+        label: "Delete chat",
+        icon: <Icon name="trash" size={13} />,
+        destructive: true,
+        onSelect: onDelete,
+      });
+    }
   }
 
   return (
@@ -337,29 +410,45 @@ function Row({
           ref={rowRef}
           type="button"
           data-chat=""
+          data-chat-kind={kind}
+          data-chat-status={chat.status ?? undefined}
           aria-current={active ? "page" : undefined}
           onClick={onSelect}
           className={`focus-ring cursor-pointer flex ${rowHeight} min-w-0 flex-1 items-center gap-2 rounded-[var(--radius-control)] py-1 pl-1.5 pr-1 text-left text-ask text-foreground/85 transition-colors duration-200 motion-reduce:transition-none`}
         >
+          {kindNote ? <span className="sr-only">{kindNote}. </span> : null}
           <span
             aria-hidden="true"
             className={`grid size-5 shrink-0 place-items-center rounded-md transition-[background-color,color,box-shadow] duration-200 motion-reduce:transition-none ${
               active
                 ? "bg-primary text-primary-foreground shadow-[0_1px_2px_color-mix(in_oklab,var(--primary)_35%,transparent)]"
-                : "text-muted-foreground/80 group-hover/row:bg-primary/10 group-hover/row:text-primary group-focus-within/row:bg-primary/10 group-focus-within/row:text-primary"
+                : HISTORY_KIND_TONE[kind]
             }`}
           >
-            <Icon name="chat" size={13} active={active || undefined} animateOnHover={false} />
+            <Icon
+              name={HISTORY_KIND_ICON[kind]}
+              size={13}
+              active={active || undefined}
+              animateOnHover={false}
+            />
           </span>
           <span className="block min-w-0 flex-1">
             <span
-              className={`block truncate leading-5 ${active ? "font-semibold" : "font-medium"}`}
+              className={`flex min-w-0 items-center gap-1.5 leading-5 ${active ? "font-semibold" : "font-medium"}`}
             >
-              {generating ? (
-                <span className={SHIMMER}>New chat</span>
-              ) : (
-                <Mark text={title} query={query} />
-              )}
+              <span
+                aria-hidden="true"
+                data-history-dot={kind}
+                data-history-status={chat.status ?? "completed"}
+                className={`size-1.5 shrink-0 rounded-full ${historyDotClass(chat)}`}
+              />
+              <span className="min-w-0 truncate">
+                {generating ? (
+                  <span className={SHIMMER}>New chat</span>
+                ) : (
+                  <Mark text={title} query={query} />
+                )}
+              </span>
             </span>
             {showExcerpt && excerpt ? (
               <span className="mt-px block truncate text-ask font-normal leading-4 text-muted-foreground">

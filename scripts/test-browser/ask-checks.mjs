@@ -564,8 +564,14 @@ export async function runAskBrowserChecks({
 
       await page.getByRole("button", { name: "Begin synthetic analysis", exact: true }).click();
       await page.getByRole("button", { name: "Stop", exact: true }).waitFor();
+      assert.equal(
+        await page.getByRole("button", { name: "Remove Analyse Mocks tool", exact: true }).count(),
+        0,
+        "the active tool chip cannot be removed while its run is in flight",
+      );
       await page.getByRole("button", { name: "Stop", exact: true }).click();
       await page.waitForFunction(() => window.qaState.analysisAborts === 1);
+      await page.getByRole("button", { name: "Remove Analyse Mocks tool", exact: true }).waitFor();
 
       await page
         .getByRole("button", { name: "Open Analyse Mocks tool options", exact: true })
@@ -594,6 +600,17 @@ export async function runAskBrowserChecks({
         "Timed Quant drill",
       ]);
       await scope().waitFor();
+
+      const savedHistory = await page.evaluate(() =>
+        JSON.parse(window.localStorage.getItem("ssc.ai.toolHistory.v1") ?? "[]"),
+      );
+      const savedAnalysis = savedHistory.find(
+        (record) => record.kind === "analyse" && record.window === "last-50",
+      );
+      assert.ok(savedAnalysis, "the completed analysis is saved in device history");
+      assert.equal(savedAnalysis.result?.empty, true);
+      assert.equal(savedAnalysis.reasoning, "Synthetic reasoning.");
+      assert.deepEqual(savedAnalysis.stages, ["read", "measure"]);
 
       // Phone width with a coarse pointer: the picker stays inside the viewport
       // and the compact trigger exposes a real coarse hit area.

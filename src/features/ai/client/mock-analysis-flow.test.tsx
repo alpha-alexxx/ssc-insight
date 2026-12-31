@@ -7,6 +7,7 @@ import type {
   MockAnalysisReport,
   MockAnalysisResult,
 } from "@/features/ai/mock-analysis";
+import type { AnalyseHistoryRecord } from "@/features/ai/tool-history";
 import type { AnalyticsAttempt, SubjectResult } from "@/features/attempts/domain";
 import { T2 } from "../../../../tests/fixtures/exam";
 
@@ -173,20 +174,26 @@ const result: MockAnalysisResult = {
 function Host({
   run,
   configured = true,
+  saved = null,
   onReview = vi.fn(),
   onBusyChange = vi.fn(),
+  onHistorySnapshot = vi.fn(),
 }: {
   run: MockAnalysisRun | null;
   configured?: boolean;
+  saved?: AnalyseHistoryRecord | null;
   onReview?: (suggestions: MockAnalysisReport["todoSuggestions"]) => void;
   onBusyChange?: (busy: boolean) => void;
+  onHistorySnapshot?: (snapshot: unknown) => void;
 }) {
   return (
     <MockAnalysisFlow
       configured={configured}
       run={run}
+      saved={saved}
       onBusyChange={onBusyChange}
       onReviewTodos={onReview}
+      onHistorySnapshot={onHistorySnapshot}
       onAiConfigured={vi.fn()}
     />
   );
@@ -453,5 +460,112 @@ describe("MockAnalysisFlow", () => {
     expect(
       await screen.findByText(/Score marks are not projected because the full mocks/),
     ).toBeInTheDocument();
+  });
+
+  it("reopens a saved analysis with its report and process without calling the provider", () => {
+    const saved: AnalyseHistoryRecord = {
+      id: "saved-analyse",
+      kind: "analyse",
+      status: "completed",
+      prompt: "",
+      window: "last-20",
+      result,
+      reasoning: "Checked the trend. Reviewed GA.",
+      stages: ["read", "measure", "explain", "check", "ready"],
+      createdAt: "2026-12-31T10:00:00.000Z",
+      updatedAt: "2026-12-31T10:00:00.000Z",
+    };
+    render(<Host run={null} saved={saved} />);
+    expect(
+      screen.getByRole("heading", { name: "Quant and GA need attention" }),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("reasoning")).toHaveTextContent("Checked the trend. Reviewed GA.");
+    expect(document.querySelector("[data-saved-process]")).not.toBeNull();
+    expect(startAiRun).not.toHaveBeenCalled();
+    expect(followAiRun).not.toHaveBeenCalled();
+  });
+
+  it("reopens an empty analysis message without running again", () => {
+    const saved: AnalyseHistoryRecord = {
+      id: "saved-empty",
+      kind: "analyse",
+      status: "completed",
+      prompt: "focus on Quant",
+      window: "last-20",
+      result: { empty: true, message: "No saved tests in this exam and tier yet." },
+      createdAt: "2026-12-31T10:00:00.000Z",
+      updatedAt: "2026-12-31T10:00:00.000Z",
+    };
+    render(<Host run={null} saved={saved} />);
+    expect(screen.getByText("No saved tests in this exam and tier yet.")).toBeInTheDocument();
+    expect(startAiRun).not.toHaveBeenCalled();
+  });
+
+  it("publishes the finished session with its reasoning and stages for history", async () => {
+    startAiRun.mockResolvedValueOnce({
+      kind: "run",
+      runId: "77777777-7777-4777-8777-777777777777",
+      status: "queued",
+      resumePath: "/api/ai/runs/77777777-7777-4777-8777-777777777777/stream",
+    });
+    followAiRun.mockImplementationOnce(
+      async (
+        _runId: string,
+        options: {
+          onStage?: (stage: { id: string; label: string }) => void;
+          onReasoning?: (text: string) => void;
+          onResult?: (data: unknown) => void;
+          onEnd?: (status: string) => void;
+        },
+      ) => {
+        options.onStage?.({ id: "read", label: "Reading your selected mocks" });
+        options.onReasoning?.("Checking the trend.");
+        options.onResult?.(result);
+        options.onEnd?.("completed");
+        return { result, ended: "completed" };
+      },
+    );
+    const onHistorySnapshot = vi.fn();
+    render(
+      <Host
+        run={{ id: "run-1", prompt: "focus on GA", window: "last-50" }}
+        onHistorySnapshot={onHistorySnapshot}
+      />,
+    );
+    expect(
+      await screen.findByRole("heading", { name: "Quant and GA need attention" }),
+    ).toBeInTheDocument();
+    expect(onHistorySnapshot).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: "analyse",
+        sessionId: "77777777-7777-4777-8777-777777777777",
+        status: "completed",
+        prompt: "focus on GA",
+        window: "last-50",
+        result,
+        reasoning: "Checking the trend.",
+        stages: ["read"],
+      }),
+    );
+  });
+
+  it("publishes a failed session and still offers Retry", async () => {
+    startAiRun.mockRejectedValueOnce(new ApiError("Network down", 503, "REQUEST_ERROR"));
+    const onHistorySnapshot = vi.fn();
+    render(
+      <Host
+        run={{ id: "run-failed", prompt: "", window: "last-20" }}
+        onHistorySnapshot={onHistorySnapshot}
+      />,
+    );
+    expect(await screen.findByText(/Network down/)).toBeInTheDocument();
+    expect(onHistorySnapshot).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: "analyse",
+        sessionId: "run-failed",
+        status: "failed",
+        error: "Network down",
+      }),
+    );
   });
 });

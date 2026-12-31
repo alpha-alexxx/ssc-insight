@@ -20,6 +20,8 @@ import { ApiError } from "@/platform/http/browser-api-client";
 import { cancelAiRun, followAiRun, getAiRun, startAiRun } from "@/features/ai/client/run-client";
 import { rememberLocalRun, updateLocalRun } from "@/features/ai/client/run-registry";
 import { partialExtractionPreview, type PartialExtractionPreview } from "@/features/ai/partial";
+import { SavedToolProcess } from "@/features/ai/client/saved-tool-process";
+import type { MockHistoryRecord, ToolHistorySnapshot } from "@/features/ai/tool-history";
 import { stagePlanFor } from "@/features/ai/tool-stages";
 import { AiSettingsForm } from "@/features/ai/client/ai-settings-form";
 import { ExtractionReview } from "@/features/attempts/client/extraction-review";
@@ -450,7 +452,9 @@ export function LogMockFlow({
   onLogMock,
   onDirtyChange,
   run,
+  saved,
   onBusyChange,
+  onHistorySnapshot,
 }: {
   configured: boolean;
   onAiConfigured?: (credential: AiCredentialSummary | null) => void;
@@ -459,8 +463,11 @@ export function LogMockFlow({
   onDirtyChange?: (dirty: boolean) => void;
   /** A run the composer submitted: its text and its attached screenshots. */
   run?: MockToolRun | null;
+  /** A saved history entry reopened from the rail; it renders without re-running. */
+  saved?: MockHistoryRecord | null;
   /** Reports the extraction state so the host can own the send button. */
   onBusyChange?: (busy: boolean) => void;
+  onHistorySnapshot?: (snapshot: ToolHistorySnapshot) => void;
 }) {
   const scope = useExamScope();
   const activeShape = scope.activeShape;
@@ -478,28 +485,60 @@ export function LogMockFlow({
     sections: [],
   };
 
-  const [draft, setDraft] = useState<ExtractionDraft | null>(null);
+  const savedReviewShape =
+    (saved?.setup ? scope.resolveShape(saved.setup.examId, saved.setup.tierId) : null) ?? shape;
+  const [draft, setDraft] = useState<ExtractionDraft | null>(() =>
+    saved?.draft ? validateExtractionDraft(savedReviewShape, saved.draft) : null,
+  );
   const [editorOpen, setEditorOpen] = useState(false);
   const [detailView, setDetailView] = useState(false);
-  const [platformChoice, setPlatformChoice] = useState("");
-  const [reviewedSetup, setReviewedSetup] = useState<MockReviewSetup | null>(null);
+  const [platformChoice, setPlatformChoice] = useState(() =>
+    saved?.draft ? platformSelection(saved.draft.platform ?? "") : "",
+  );
+  const [reviewedSetup, setReviewedSetup] = useState<MockReviewSetup | null>(
+    () => saved?.setup ?? null,
+  );
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(() =>
+    saved?.status === "failed"
+      ? saved.error || "Could not arrange this report."
+      : saved?.status === "cancelled"
+        ? "The AI run was cancelled."
+        : "",
+  );
   /** A real start time, so the reasoning trace and review cards can time the extraction. */
   const [startedAt, setStartedAt] = useState<number | null>(null);
   /** Live reasoning from a thinking model; empty when it emits none. */
-  const [reasoning, setReasoning] = useState("");
+  const [reasoning, setReasoning] = useState(saved?.reasoning ?? "");
   /** Real server stage checkpoints reached for this run. */
-  const [stages, setStages] = useState<string[]>([]);
+  const [stages, setStages] = useState<string[]>(saved?.stages ?? []);
   const [partialExtraction, setPartialExtraction] = useState<PartialExtractionPreview | null>(null);
   /** The AI parse failed (as opposed to a hand-off refusal). */
-  const [aiFailed, setAiFailed] = useState(false);
+  const [aiFailed, setAiFailed] = useState(
+    saved?.status === "failed" || saved?.status === "cancelled",
+  );
   const abortRef = useRef<AbortController | null>(null);
   const runIdRef = useRef<string | null>(null);
   /** The last host run this flow started, so a repeat send starts a new one. */
   const lastRun = useRef<string | null>(null);
   /** The last payload, so Retry re-runs the same run instead of asking again. */
-  const lastPayload = useRef<MockToolRun | null>(null);
+  const lastPayload = useRef<MockToolRun | null>(
+    saved
+      ? {
+          id: saved.id,
+          text: saved.prompt,
+          images: [],
+          ...(saved.setup ? { setup: saved.setup } : {}),
+        }
+      : null,
+  );
+  const historyRef = useRef(onHistorySnapshot);
+  useEffect(() => {
+    historyRef.current = onHistorySnapshot;
+  }, [onHistorySnapshot]);
+  const reasoningRef = useRef(saved?.reasoning ?? "");
+  const stagesRef = useRef<string[]>(saved?.stages ?? []);
+  const sessionIdRef = useRef<string | null>(saved?.id ?? null);
   const openDraftRef = useRef<HTMLButtonElement>(null);
   const returnFocus = useRef(false);
 
@@ -524,15 +563,40 @@ export function LogMockFlow({
     return () => window.clearTimeout(timer);
   }, [draft, editorOpen]);
 
+  function publishHistory(
+    status: "completed" | "failed" | "cancelled",
+    extra?: { draft?: ExtractionDraft; setup?: MockReviewSetup | null; error?: string },
+  ) {
+    const sessionId = sessionIdRef.current;
+    if (!sessionId) return;
+    historyRef.current?.({
+      kind: "extract",
+      sessionId,
+      status,
+      prompt: lastPayload.current?.text ?? "",
+      setup: extra?.setup ?? lastPayload.current?.setup ?? null,
+      ...(extra?.draft ? { draft: extra.draft } : {}),
+      ...(reasoningRef.current ? { reasoning: reasoningRef.current } : {}),
+      ...(stagesRef.current.length ? { stages: stagesRef.current } : {}),
+      ...(extra?.error ? { error: extra.error } : {}),
+    });
+  }
+
   function cancelActiveRun() {
+    publishHistory("cancelled");
     const activeId = runIdRef.current;
-    if (activeId) void cancelAiRun(activeId).catch(() => undefined);
+    if (activeId) {
+      updateLocalRun(activeId, { status: "cancelled" });
+      void cancelAiRun(activeId).catch(() => undefined);
+    }
     runIdRef.current = null;
     abortRef.current?.abort();
   }
 
   function reset() {
     abortRef.current?.abort();
+    reasoningRef.current = "";
+    stagesRef.current = [];
     setDraft(null);
     setEditorOpen(false);
     setDetailView(false);
@@ -559,12 +623,21 @@ export function LogMockFlow({
   const extract = async (next: MockToolRun) => {
     if (next.signal?.aborted) return;
     lastPayload.current = next;
+    reasoningRef.current = "";
+    stagesRef.current = [];
+    const knownSession = sessionIdRef.current || next.resumeRunId || null;
+    sessionIdRef.current = knownSession ?? next.id;
+    const usesPlaceholder = !knownSession;
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
     const onHostAbort = () => {
+      publishHistory("cancelled");
       const activeId = runIdRef.current;
-      if (activeId) void cancelAiRun(activeId).catch(() => undefined);
+      if (activeId) {
+        updateLocalRun(activeId, { status: "cancelled" });
+        void cancelAiRun(activeId).catch(() => undefined);
+      }
       controller.abort();
     };
     // The host's Stop is one more way to cancel the server run; leaving the
@@ -603,6 +676,7 @@ export function LogMockFlow({
         } else {
           runId = started.runId;
           runIdRef.current = runId;
+          if (usesPlaceholder) sessionIdRef.current = runId;
           rememberLocalRun({
             id: runId,
             feature: "extract",
@@ -612,13 +686,20 @@ export function LogMockFlow({
         }
       } else {
         runIdRef.current = runId;
+        if (usesPlaceholder) sessionIdRef.current = runId;
       }
       if (!result && runId) {
         const outcome = await followAiRun(runId, {
           signal: controller.signal,
-          onStage: (stage) =>
-            setStages((current) => (current.includes(stage.id) ? current : [...current, stage.id])),
-          onReasoning: (text) => setReasoning((prev) => prev + text),
+          onStage: (stage) => {
+            if (stagesRef.current.includes(stage.id)) return;
+            stagesRef.current = [...stagesRef.current, stage.id];
+            setStages(stagesRef.current);
+          },
+          onReasoning: (text) => {
+            reasoningRef.current += text;
+            setReasoning(reasoningRef.current);
+          },
           onPartial: (partial) => {
             if (partial.kind !== "extract-draft") return;
             const preview = partialExtractionPreview(partial.data);
@@ -643,6 +724,8 @@ export function LogMockFlow({
         else if (outcome.ended === "cancelled") {
           setAiFailed(true);
           setError("The AI run was cancelled.");
+          updateLocalRun(runId, { status: "cancelled" });
+          publishHistory("cancelled");
           return;
         } else {
           const failure = streamError as {
@@ -666,16 +749,20 @@ export function LogMockFlow({
       const nextShape =
         (next.setup ? scope.resolveShape(next.setup.examId, next.setup.tierId) : null) ?? shape;
       const completed = applyMockSetup(result.draft, next.setup);
-      setDraft(validateExtractionDraft(nextShape, completed));
+      const validated = validateExtractionDraft(nextShape, completed);
+      setDraft(validated);
       setPlatformChoice(platformSelection(completed.platform ?? ""));
       setEditorOpen(true);
       setDetailView(false);
       if (runId) updateLocalRun(runId, { status: "completed" });
+      publishHistory("completed", { draft: validated, setup: next.setup ?? null });
     } catch (cause) {
       if (controller.signal.aborted) return;
       setAiFailed(true);
       if (runId) updateLocalRun(runId, { status: "failed" });
-      setError(cause instanceof Error ? cause.message : "Could not arrange this report.");
+      const message = cause instanceof Error ? cause.message : "Could not arrange this report.";
+      setError(message);
+      publishHistory("failed", { error: message });
     } finally {
       next.signal?.removeEventListener("abort", onHostAbort);
       if (abortRef.current === controller) abortRef.current = null;
@@ -734,6 +821,7 @@ export function LogMockFlow({
     if (!draft) return;
     try {
       const reviewed = extractionToAttempt(reviewShape, draft, "");
+      publishHistory("completed", { draft, setup: setupForDraft(draft) });
       onLogMock(reviewed);
       reset();
     } catch (cause) {
@@ -757,6 +845,15 @@ export function LogMockFlow({
 
     return (
       <>
+        {saved ? (
+          <SavedToolProcess
+            kind="mock"
+            reasoning={saved.reasoning}
+            stages={saved.stages}
+            status={saved.status}
+            error={saved.error}
+          />
+        ) : null}
         <section
           data-mock-draft-card=""
           aria-label="Mock draft ready"
@@ -915,7 +1012,7 @@ export function LogMockFlow({
   // The composer owns the prompt, the paperclip and the Send, so this section
   // only reports what the run is doing. Idle means there is nothing to say.
 
-  if (!configured) {
+  if (!configured && !saved) {
     return (
       <div className="rounded-xl bg-muted/50 p-4 shadow-[inset_0_0_0_1px_var(--border)]">
         <p className="mb-2.5 text-xs font-medium text-foreground">
@@ -980,7 +1077,7 @@ export function LogMockFlow({
               <Button type="button" variant="outline" size="sm" onClick={cancelActiveRun}>
                 Cancel
               </Button>
-            ) : (
+            ) : saved && !saved.prompt.trim() ? null : (
               <Button
                 type="button"
                 variant="outline"

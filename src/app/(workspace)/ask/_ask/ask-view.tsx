@@ -11,7 +11,7 @@ import {
 } from "@/features/ai/client/prompt-composer";
 import { ChatScroll } from "@/features/ai/client/chat-scroll";
 import { ChatNotice } from "@/features/ai/client/chat-notice";
-import { ChatHistory } from "@/features/ai/client/chat-history";
+import { ChatHistory, type ChatSummary } from "@/features/ai/client/chat-history";
 import { UsageMeter } from "@/components/ui/usage-meter";
 import { UsageLimits, type ContextPart, type PlanLimit } from "@/components/ui/usage-limits";
 import { ApprovalCard } from "@/components/ui/approval-card";
@@ -73,7 +73,25 @@ import { addIsoDays, istTodayIso } from "@/features/study-plan/view-model";
 import { AskMessage } from "./ask-message";
 import { AnalysisDataPicker } from "./analysis-data-picker";
 import { RunResumeBar } from "@/features/ai/client/run-resume-bar";
-import type { LocalRunDescriptor } from "@/features/ai/client/run-registry";
+import {
+  getLocalRunsSnapshot,
+  subscribeLocalRuns,
+  type LocalRunDescriptor,
+} from "@/features/ai/client/run-registry";
+import { isActiveRunStatus } from "@/features/ai/runs";
+import {
+  liveToolTitle,
+  loadToolHistory,
+  removeToolHistory,
+  renameToolHistory,
+  saveToolHistory,
+  toolHistoryKindLabel,
+  toolHistoryMessages,
+  toolHistoryTitle,
+  upsertToolHistory,
+  type ToolHistoryRecord,
+  type ToolHistorySnapshot,
+} from "@/features/ai/tool-history";
 import { AnalysisWorkspace, AskEmptyState, MockWorkspace, TodoWorkspace } from "./ask-empty-state";
 import {
   AnalyseToolPanel,
@@ -155,6 +173,11 @@ const MODES = [
 type ComposerMode = (typeof MODES)[number]["id"];
 
 const ASK_COMPOSER_PLACEHOLDER = "Ask the agent, / for commands, @ for files";
+
+const EMPTY_LOCAL_RUNS: LocalRunDescriptor[] = [];
+
+type PendingHistory =
+  { kind: "chat"; id: string } | { kind: "tool"; record: ToolHistoryRecord } | { kind: "new-chat" };
 
 type ChatAttachment = {
   id: string;
@@ -275,6 +298,22 @@ export function AskView({
   const [toolDirty, setToolDirty] = React.useState(false);
   /** The mode waiting behind the discard question, if any. */
   const [pendingMode, setPendingMode] = React.useState<ComposerMode | null>(null);
+  /** A history selection waiting behind the unapplied-draft confirmation. */
+  const [pendingHistory, setPendingHistory] = React.useState<PendingHistory | null>(null);
+  /** Saved tool runs: device-local history just like chat conversations. */
+  const [toolHistory, setToolHistory] = React.useState<ToolHistoryRecord[]>(() =>
+    loadToolHistory(),
+  );
+  const toolHistoryRef = React.useRef<ToolHistoryRecord[]>(toolHistory);
+  /** A saved tool run reopened from the rail; renders without re-running. */
+  const [restoredTool, setRestoredTool] = React.useState<ToolHistoryRecord | null>(null);
+  /** The history row matching the tool run currently on screen, saved or live. */
+  const [activeToolSessionId, setActiveToolSessionId] = React.useState<string | null>(null);
+  const localRuns = React.useSyncExternalStore(
+    subscribeLocalRuns,
+    getLocalRunsSnapshot,
+    () => EMPTY_LOCAL_RUNS,
+  );
   /** Attachments prepared for the next turn (already downscaled). Chat sends
    * them with the turn; Mock reads them as the run's screenshots. */
   const [attachments, setAttachments] = React.useState<ChatAttachment[]>([]);
@@ -397,21 +436,80 @@ export function AskView({
     [contextParts],
   );
 
-  const chats = React.useMemo(
-    () =>
-      ai.chat.history.conversations.map((conversation) => ({
+  const updateToolHistory = React.useCallback(
+    (updater: (current: ToolHistoryRecord[]) => ToolHistoryRecord[]) => {
+      const next = updater(toolHistoryRef.current);
+      const saved = saveToolHistory(next);
+      toolHistoryRef.current = saved;
+      setToolHistory(saved);
+    },
+    [],
+  );
+
+  const recordToolSnapshot = React.useCallback(
+    (snapshot: ToolHistorySnapshot) => {
+      updateToolHistory((current) => upsertToolHistory(current, snapshot));
+      setRestoredTool((current) => {
+        if (!current || current.id !== snapshot.sessionId) return current;
+        return upsertToolHistory([current], snapshot)[0] ?? current;
+      });
+      setActiveToolSessionId(snapshot.sessionId);
+    },
+    [updateToolHistory],
+  );
+
+  const chats = React.useMemo<ChatSummary[]>(() => {
+    const chatEntries: ChatSummary[] = ai.chat.history.conversations.map((conversation) => {
+      const lastAssistant = [...conversation.messages]
+        .reverse()
+        .find((message) => message.role === "assistant");
+      const running = Boolean(lastAssistant?.runId && !lastAssistant.stopped);
+      return {
         id: conversation.id,
         title: conversation.title,
         updatedAt: new Date(conversation.updatedAt),
+        kind: "chat",
+        ...(running ? { status: "running" as const } : {}),
         // Search matches the conversation body, not just its title.
         messages: conversation.messages.map((message) => ({
           content: message.content,
         })),
-      })),
-    [ai.chat.history.conversations],
-  );
+      };
+    });
+    const savedEntries: ChatSummary[] = toolHistory.map((record) => ({
+      id: record.id,
+      title: toolHistoryTitle(record),
+      updatedAt: new Date(record.updatedAt),
+      kind: record.kind,
+      status: record.status,
+      messages: toolHistoryMessages(record),
+    }));
+    const savedIds = new Set(toolHistory.map((record) => record.id));
+    const activeEntries: ChatSummary[] = localRuns
+      .filter(
+        (run) => run.feature !== "chat" && isActiveRunStatus(run.status) && !savedIds.has(run.id),
+      )
+      .map((run) => {
+        const kind = run.feature as "analyse" | "todos" | "extract";
+        return {
+          id: run.id,
+          title: liveToolTitle(kind, run.prompt ?? "", run.window),
+          updatedAt: new Date(run.updatedAt),
+          kind,
+          status: run.status,
+          live: true,
+          messages: [
+            { content: run.prompt ?? "" },
+            { content: `${toolHistoryKindLabel(kind)} · Running in background` },
+          ],
+        };
+      });
+    return [...activeEntries, ...savedEntries, ...chatEntries];
+  }, [ai.chat.history.conversations, toolHistory, localRuns]);
 
-  const activeChatTitle = chats.find((chat) => chat.id === ai.chat.history.activeId)?.title;
+  const activeChatTitle = restoredTool
+    ? toolHistoryTitle(restoredTool)
+    : chats.find((chat) => chat.id === ai.chat.history.activeId)?.title;
 
   /** One exclusive partition for the wire, previews and attachment counts. */
   const preparedForSend = partitionChatAttachments(attachments);
@@ -468,6 +566,12 @@ export function AskView({
         return;
       }
       setAttachmentNotice("");
+      if (mode !== "chat") {
+        setRestoredTool(null);
+        setActiveToolSessionId(null);
+        setPendingHistory(null);
+        setAppliedPlan(null);
+      }
       if (mode === "todos") {
         const controller = new AbortController();
         toolAbort.current = controller;
@@ -575,28 +679,51 @@ export function AskView({
     ],
   );
 
+  const historyActionsRef = React.useRef<{
+    select: (id: string) => void;
+    newChat: () => void;
+    rename: (id: string, title: string) => void;
+    remove: (id: string) => void;
+  }>({
+    select: () => {},
+    newChat: () => {},
+    rename: () => {},
+    remove: () => {},
+  });
+  const onHistorySelect = React.useCallback(
+    (id: string) => historyActionsRef.current.select(id),
+    [],
+  );
+  const onHistoryNew = React.useCallback(() => historyActionsRef.current.newChat(), []);
+  const onHistoryRename = React.useCallback(
+    (id: string, title: string) => historyActionsRef.current.rename(id, title),
+    [],
+  );
+  const onHistoryRemove = React.useCallback(
+    (id: string) => historyActionsRef.current.remove(id),
+    [],
+  );
+  const activeHistoryId =
+    restoredTool?.id ??
+    (mode !== "chat"
+      ? (activeToolSessionId ?? undefined)
+      : (ai.chat.history.activeId ?? undefined));
+
   const historyPanel = React.useMemo(
     () => (
       <ChatHistory
         chats={chats}
-        activeId={ai.chat.history.activeId ?? undefined}
+        activeId={activeHistoryId}
         searchable
         presentation="rail"
-        onSelect={ai.chat.history.select}
-        onNew={ai.chat.history.newChat}
-        onRename={ai.chat.history.rename}
-        onDelete={ai.chat.history.remove}
+        onSelect={onHistorySelect}
+        onNew={onHistoryNew}
+        onRename={onHistoryRename}
+        onDelete={onHistoryRemove}
         className="h-full min-h-0 flex-1 overflow-x-hidden"
       />
     ),
-    [
-      ai.chat.history.activeId,
-      ai.chat.history.newChat,
-      ai.chat.history.remove,
-      ai.chat.history.rename,
-      ai.chat.history.select,
-      chats,
-    ],
+    [activeHistoryId, chats, onHistoryNew, onHistoryRemove, onHistoryRename, onHistorySelect],
   );
 
   React.useEffect(() => {
@@ -681,6 +808,9 @@ export function AskView({
     setTodoRun(null);
     setMockRun(null);
     setAnalysisRun(null);
+    setRestoredTool(null);
+    setActiveToolSessionId(null);
+    setPendingHistory(null);
     if (next === "todos" && !todoWindow.date) setTodoWindow(initialTodoWindow());
     if (next !== "todos") {
       setToolSuggestion(null);
@@ -695,11 +825,154 @@ export function AskView({
 
   const requestModeChange = (next: ComposerMode) => {
     if (next === mode) return;
+    // A running tool can only be ended by Stop; its chip's Remove control is
+    // unavailable until the run finishes.
+    if (toolBusy) return;
     if (toolDirty) {
       setPendingMode(next);
+      setPendingHistory(null);
       return;
     }
     changeMode(next);
+  };
+
+  /** Open one saved tool history entry without re-running it. */
+  const applyToolHistoryRecord = (record: ToolHistoryRecord) => {
+    const targetMode: ComposerMode = record.kind === "extract" ? "mock" : record.kind;
+    // A saved tool session is its own history entry; clear the active chat
+    // transcript (the chat stays in history) so unrelated turns never sit
+    // above the reopened report, ledger or draft.
+    ai.chat.history.newChat();
+    changeMode(targetMode);
+    if (record.kind === "analyse") setAnalysisWindow(record.window);
+    if (record.kind === "todos") {
+      setTodoWindow(
+        record.date
+          ? { date: record.date, endDate: record.endDate ?? record.date }
+          : { date: "", endDate: "" },
+      );
+    }
+    setToolSuggestion(null);
+    setToolSuggestions(null);
+    setToolDirty(false);
+    setPendingHistory(null);
+    setAppliedPlan(
+      record.kind === "todos" && record.applied
+        ? {
+            count: record.applied.count,
+            tasks: record.applied.labels.map((label, index) => ({
+              id: String(index),
+              label,
+              status: "done" as const,
+            })),
+          }
+        : null,
+    );
+    setRestoredTool(record);
+    setActiveToolSessionId(record.id);
+  };
+
+  const openToolHistoryRecord = (record: ToolHistoryRecord) => {
+    if (toolBusy) return;
+    const targetMode: ComposerMode = record.kind === "extract" ? "mock" : record.kind;
+    if (mode === targetMode && restoredTool?.id === record.id) return;
+    if (toolDirty) {
+      setPendingMode(targetMode);
+      setPendingHistory({ kind: "tool", record });
+      return;
+    }
+    applyToolHistoryRecord(record);
+  };
+
+  /** Open a chat from the rail, leaving any tool view through its dirty guard. */
+  const applyChatHistorySelection = (id: string) => {
+    setAppliedPlan(null);
+    setRestoredTool(null);
+    setActiveToolSessionId(null);
+    setToolSuggestion(null);
+    setToolSuggestions(null);
+    setToolDirty(false);
+    if (mode !== "chat") changeMode("chat");
+    ai.chat.history.select(id);
+  };
+
+  const applyNewChat = () => {
+    setAppliedPlan(null);
+    setRestoredTool(null);
+    setActiveToolSessionId(null);
+    setToolSuggestion(null);
+    setToolSuggestions(null);
+    setToolDirty(false);
+    if (mode !== "chat") changeMode("chat");
+    ai.chat.history.newChat();
+  };
+
+  const startNewChat = () => {
+    if (toolBusy) return;
+    if (mode !== "chat" && toolDirty) {
+      setPendingMode("chat");
+      setPendingHistory({ kind: "new-chat" });
+      return;
+    }
+    applyNewChat();
+  };
+
+  const selectHistoryEntry = (id: string) => {
+    if (toolBusy) return;
+    const record = toolHistoryRef.current.find((item) => item.id === id);
+    if (record) {
+      openToolHistoryRecord(record);
+      return;
+    }
+    const activeRun = localRuns.find(
+      (run) => run.id === id && run.feature !== "chat" && isActiveRunStatus(run.status),
+    );
+    if (activeRun) {
+      ai.chat.history.newChat();
+      resumeBackgroundRun(activeRun);
+      setActiveToolSessionId(activeRun.id);
+      return;
+    }
+    if (!ai.chat.history.conversations.some((conversation) => conversation.id === id)) return;
+    if (mode !== "chat" && toolDirty) {
+      setPendingMode("chat");
+      setPendingHistory({ kind: "chat", id });
+      return;
+    }
+    applyChatHistorySelection(id);
+  };
+
+  const renameHistoryEntry = (id: string, title: string) => {
+    if (toolHistoryRef.current.some((record) => record.id === id)) {
+      updateToolHistory((current) => renameToolHistory(current, id, title));
+      setRestoredTool((current) =>
+        current && current.id === id ? { ...current, title } : current,
+      );
+      return;
+    }
+    ai.chat.history.rename(id, title);
+  };
+
+  const deleteHistoryEntry = (id: string) => {
+    if (toolHistoryRef.current.some((record) => record.id === id)) {
+      updateToolHistory((current) => removeToolHistory(current, id));
+      if (restoredTool?.id === id || activeToolSessionId === id) {
+        setRestoredTool(null);
+        setActiveToolSessionId(null);
+        setAppliedPlan(null);
+        if (mode !== "chat") changeMode("chat");
+      }
+      return;
+    }
+    if (localRuns.some((run) => run.id === id)) return;
+    ai.chat.history.remove(id);
+  };
+
+  historyActionsRef.current = {
+    select: selectHistoryEntry,
+    newChat: startNewChat,
+    rename: renameHistoryEntry,
+    remove: deleteHistoryEntry,
   };
 
   /** A suggestion opens Todo already seeded, still editable, nothing written. */
@@ -761,6 +1034,9 @@ export function AskView({
   const reviewAnalysisTodos = (suggestions: MockAnalysisTodoSuggestion[]) => {
     if (!suggestions.length) return;
     setPendingMode(null);
+    setRestoredTool(null);
+    setActiveToolSessionId(null);
+    setAppliedPlan(null);
     setToolSuggestion(null);
     setToolSuggestions(suggestions.map(analysisTodoSuggestionToTaskSuggestion));
     setToolDirty(false);
@@ -1149,18 +1425,25 @@ export function AskView({
     ) : undefined;
 
   /** The tool run's output: progress, the review ledger, the roster. */
+  const savedAnalyse = restoredTool?.kind === "analyse" ? restoredTool : null;
+  const savedTodo = restoredTool?.kind === "todos" && !restoredTool.applied ? restoredTool : null;
+  const savedMock = restoredTool?.kind === "extract" ? restoredTool : null;
+
   const toolSurface =
     mode === "todos" ? (
       <TodoToolPanel
+        key={savedTodo?.id ?? todoRun?.id ?? "todos"}
         configured={enabled}
         suggestion={toolSuggestion}
         suggestions={toolSuggestions}
         run={todoRun}
+        saved={savedTodo}
         range={todoWindow}
         onRangeChange={setTodoWindow}
         onAiConfigured={() => void ai.refreshAiStatus()}
         onBusyChange={setToolBusy}
         onDirtyChange={setToolDirty}
+        onHistorySnapshot={recordToolSnapshot}
         onApplied={(count, labels) => {
           setAppliedPlan({
             count,
@@ -1175,11 +1458,14 @@ export function AskView({
       />
     ) : mode === "mock" ? (
       <MockToolPanel
+        key={savedMock?.id ?? mockRun?.id ?? "mock"}
         configured={enabled}
         run={mockRun}
+        saved={savedMock}
         onAiConfigured={() => void ai.refreshAiStatus()}
         onBusyChange={setToolBusy}
         onDirtyChange={setToolDirty}
+        onHistorySnapshot={recordToolSnapshot}
         onLogMock={(draft) => {
           // The reviewed draft goes to the one save path; no second approval.
           // It crosses in this device's storage, so a hard refresh of the form
@@ -1191,11 +1477,14 @@ export function AskView({
       />
     ) : mode === "analyse" ? (
       <AnalyseToolPanel
+        key={savedAnalyse?.id ?? analysisRun?.id ?? "analyse"}
         configured={enabled}
         run={analysisRun}
+        saved={savedAnalyse}
         onAiConfigured={() => void ai.refreshAiStatus()}
         onBusyChange={setToolBusy}
         onReviewTodos={reviewAnalysisTodos}
+        onHistorySnapshot={recordToolSnapshot}
       />
     ) : null;
 
@@ -1220,6 +1509,7 @@ export function AskView({
       todoRun !== null ||
       mockRun !== null ||
       analysisRun !== null ||
+      restoredTool !== null ||
       toolSuggestion !== null ||
       toolSuggestions !== null ||
       appliedPlan !== null);
@@ -1231,11 +1521,6 @@ export function AskView({
     disabled: !enabled || limitHit,
     quietKey: `${ai.chat.history.activeId ?? "new"}:${text}`,
   });
-
-  const startNewChat = () => {
-    setAppliedPlan(null);
-    ai.chat.history.newChat();
-  };
 
   /** The cloud picker enters these exact seats, storage, preparation and dedupe semantics. */
   const addCloudFiles = React.useCallback(
@@ -1428,11 +1713,11 @@ export function AskView({
               streaming={streaming}
               followKey={
                 mode === "todos"
-                  ? (todoRun?.id ?? lastUser?.id)
+                  ? (todoRun?.id ?? restoredTool?.id ?? lastUser?.id)
                   : mode === "mock"
-                    ? (mockRun?.id ?? lastUser?.id)
+                    ? (mockRun?.id ?? restoredTool?.id ?? lastUser?.id)
                     : mode === "analyse"
-                      ? (analysisRun?.id ?? lastUser?.id)
+                      ? (analysisRun?.id ?? restoredTool?.id ?? lastUser?.id)
                       : lastUser?.id
               }
               className="h-full min-h-0 min-w-0 flex-1 px-3 sm:px-6"
@@ -1633,10 +1918,28 @@ export function AskView({
                 destructive
                 onApprove={() => {
                   const next = pendingMode;
+                  const history = pendingHistory;
                   setPendingMode(null);
-                  changeMode(next ?? "chat");
+                  setPendingHistory(null);
+                  setToolDirty(false);
+                  if (history?.kind === "tool") {
+                    applyToolHistoryRecord(history.record);
+                  } else if (history?.kind === "chat") {
+                    setRestoredTool(null);
+                    setActiveToolSessionId(null);
+                    setAppliedPlan(null);
+                    if (mode !== "chat") changeMode("chat");
+                    ai.chat.history.select(history.id);
+                  } else if (history?.kind === "new-chat") {
+                    applyNewChat();
+                  } else {
+                    changeMode(next ?? "chat");
+                  }
                 }}
-                onDeny={() => setPendingMode(null)}
+                onDeny={() => {
+                  setPendingMode(null);
+                  setPendingHistory(null);
+                }}
               />
             ) : null}
 

@@ -58,6 +58,29 @@ function parseDescriptor(value: unknown): LocalRunDescriptor | null {
   };
 }
 
+const EMPTY_RUNS: LocalRunDescriptor[] = [];
+let cachedRuns: LocalRunDescriptor[] | null = null;
+const runListeners = new Set<() => void>();
+
+function notifyRuns() {
+  runListeners.forEach((listener) => listener());
+}
+
+/** Subscribe to local-registry changes so history can show live background runs. */
+export function subscribeLocalRuns(listener: () => void): () => void {
+  runListeners.add(listener);
+  return () => {
+    runListeners.delete(listener);
+  };
+}
+
+/** Stable snapshot for useSyncExternalStore. Reads localStorage once, then follows saves. */
+export function getLocalRunsSnapshot(): LocalRunDescriptor[] {
+  if (typeof window === "undefined") return EMPTY_RUNS;
+  if (cachedRuns === null) cachedRuns = loadLocalRuns();
+  return cachedRuns;
+}
+
 export function loadLocalRuns(): LocalRunDescriptor[] {
   if (typeof window === "undefined") return [];
   try {
@@ -75,17 +98,19 @@ export function loadLocalRuns(): LocalRunDescriptor[] {
 }
 
 export function saveLocalRuns(runs: LocalRunDescriptor[]): void {
+  const now = Date.now();
+  const active = runs
+    .filter((run) => {
+      if (run.status === "queued" || run.status === "running") return true;
+      const created = Date.parse(run.createdAt);
+      return Number.isFinite(created) ? now - created < 24 * 60 * 60 * 1000 : false;
+    })
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .slice(0, AI_RUN_LOCAL_LIMIT);
+  cachedRuns = active;
+  notifyRuns();
   if (typeof window === "undefined") return;
   try {
-    const now = Date.now();
-    const active = runs
-      .filter((run) => {
-        if (run.status === "queued" || run.status === "running") return true;
-        const created = Date.parse(run.createdAt);
-        return Number.isFinite(created) ? now - created < 24 * 60 * 60 * 1000 : false;
-      })
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-      .slice(0, AI_RUN_LOCAL_LIMIT);
     window.localStorage.setItem(AI_RUN_REGISTRY_KEY, JSON.stringify(active));
   } catch {
     // Private mode/full quota: in-memory behaviour still works.
