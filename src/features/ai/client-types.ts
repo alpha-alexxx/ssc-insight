@@ -1,6 +1,7 @@
 import type { ExtractionDraft } from "@/features/ai/extraction";
 import type { CoachInsight } from "@/features/ai/schemas";
 import type { AiAuthMode, AiProtocol } from "@/features/ai/protocols";
+import type { ContextWindowStatus } from "@/features/ai/context-window";
 
 /** Where the active configuration came from. */
 export type AiConfigSource = "user" | "env";
@@ -9,7 +10,8 @@ export type AiUsageSummary = {
   day: string;
   requests: number;
   tokens: number;
-  limits: { requests: number; tokens: number };
+  /** `null` means no daily cap for that dimension (personal keys). */
+  limits: { requests: number | null; tokens: number | null };
   resetAt: string;
   retryAfterSeconds: number;
 };
@@ -26,6 +28,8 @@ export type AiStatus = {
   authMode: AiAuthMode | null;
   model: string | null;
   usage: AiUsageSummary | null;
+  /** Context window shown in Ask; `null` when AI is unconfigured/invalid. */
+  contextWindow?: ContextWindowStatus | null;
   /** Explicit image-input preference for the personal or deployment config. */
   visionEnabled: boolean;
   /** False when the server has no AI_CREDENTIAL_SECRET, so keys cannot be saved. */

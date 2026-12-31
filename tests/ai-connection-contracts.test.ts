@@ -8,6 +8,8 @@ import { sameCredentialTarget } from "../src/features/ai/connection-target";
 import { aiEndpointError, aiTimeout } from "../src/features/ai/errors";
 import { chargedForAiFailure } from "../src/features/ai/quota";
 import {
+  clientUsageLimits,
+  personalLimitsConfig,
   quotaLimitsForSource,
   resolveSourcePolicy,
   userReplyCaps,
@@ -211,6 +213,18 @@ test("personal keys use independent safety limits and definitive pre-generation 
   assert.deepEqual(quotaLimitsForSource(env, "user"), {
     requests: Infinity,
     tokens: Infinity,
+  });
+  assert.deepEqual(personalLimitsConfig(), {
+    dailyRequestLimit: Infinity,
+    dailyTokenLimit: Infinity,
+  });
+  assert.deepEqual(clientUsageLimits({ requests: Infinity, tokens: Infinity }), {
+    requests: null,
+    tokens: null,
+  });
+  assert.deepEqual(clientUsageLimits({ requests: 2, tokens: 1000 }), {
+    requests: 2,
+    tokens: 1000,
   });
   assert.equal(chargedForAiFailure(aiEndpointError(), 500), 0);
   assert.equal(chargedForAiFailure(aiTimeout(), 500), 500);

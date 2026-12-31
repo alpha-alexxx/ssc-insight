@@ -9,6 +9,7 @@ import {
   type AiProtocol,
 } from "@/features/ai/protocols";
 import { envInt } from "@/platform/env-core";
+import { parseContextWindow } from "@/features/ai/context-window";
 
 export const DEFAULT_AI_BASE_URL = "https://api.openai.com/v1";
 
@@ -43,6 +44,8 @@ export type AiConfig = {
   allowPrivate: boolean;
   dailyRequestLimit: number;
   dailyTokenLimit: number;
+  /** Optional shared-key context window (tokens) from AI_CONTEXT_WINDOW. */
+  contextWindow?: number | null;
   /** Inactivity window between stream chunks once bytes are flowing. */
   timeoutMs: number;
   /**
@@ -140,6 +143,7 @@ export function readAiConfig(env: Env): AiConfig | null {
       min: 1_000,
       max: 100_000_000,
     }),
+    contextWindow: parseContextWindow(env.AI_CONTEXT_WINDOW),
     // The ceiling leaves room for thinking models, whose hidden reasoning
     // consumes wall-clock time before the answer arrives. Keep the configured
     // value within the deployment platform's function limit (60s on Vercel)

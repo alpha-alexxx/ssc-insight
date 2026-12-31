@@ -2,6 +2,7 @@ import "server-only";
 import { readAiConfig, type AiConfig, type AiThinking } from "@/features/ai/config-core";
 import { getAiCredential } from "@/features/ai/credentials";
 import {
+  personalLimitsConfig,
   resolveSourcePolicy,
   userReplyCaps,
   type AiConfigSource,
@@ -125,13 +126,12 @@ export async function resolveAiConfig(userId: string): Promise<ResolvedAiConfig 
         jsonMode: stored.jsonMode,
         allowHttp: stored.allowHttp,
         allowPrivate: stored.allowPrivate,
-        // Personal keys have no token limit and no maxOutputTokens cap.
-        // Timeout windows come from env config as a safety net.
+        // Personal keys have no daily request/token limit and no maxOutputTokens
+        // cap. Timeout windows come from env config as a safety net.
         ...userReplyCaps(envConfig?.timeoutMs, envConfig?.firstTokenTimeoutMs),
         thinking: stored.thinking,
         visionEnabled: stored.visionEnabled,
-        dailyRequestLimit: 400,
-        dailyTokenLimit: Infinity,
+        ...personalLimitsConfig(),
       },
     };
   }

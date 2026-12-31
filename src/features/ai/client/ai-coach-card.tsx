@@ -5,6 +5,7 @@ import { Alert } from "@/components/ui/alert";
 import { PlainIcon } from "@/components/ui/icon";
 import { IconDriveButton } from "@/components/ui/icon-drive";
 import type { AiStatus } from "@/features/ai/client-types";
+import { coachUsageLine } from "@/features/ai/usage-display";
 import type { CoachInsight } from "@/features/ai/schemas";
 
 /**
@@ -91,11 +92,7 @@ export function AiCoachCard({
 
         {usage && (
           <p className="mt-grouped text-[12px] tabular-nums text-muted-foreground">
-            Today:{" "}
-            {Number.isFinite(usage.limits.requests)
-              ? `${usage.requests} / ${usage.limits.requests} requests`
-              : `${usage.requests} requests · unlimited`}{" "}
-            · {usage.tokens.toLocaleString("en-IN")} tokens charged
+            {coachUsageLine(usage)}
           </p>
         )}
       </div>

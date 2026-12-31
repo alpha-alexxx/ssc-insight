@@ -404,6 +404,14 @@ export const ENV_VARS = [
     validate: numberLike,
   },
   {
+    name: "AI_CONTEXT_WINDOW",
+    group: "ai",
+    requirement: "optional",
+    description:
+      "context window in tokens for the shared env key (1000-10000000); blank shows a labelled 128k estimate.",
+    validate: numberLike,
+  },
+  {
     name: "AI_THINKING",
     group: "ai",
     requirement: "optional",

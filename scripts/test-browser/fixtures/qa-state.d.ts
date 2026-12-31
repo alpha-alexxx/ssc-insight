@@ -1,4 +1,6 @@
 import type { MockAnalysisRun, TodoToolRun } from "./tool-boundaries";
+import type { AiUsageSummary } from "@/features/ai/client-types";
+import type { ContextWindowStatus } from "@/features/ai/context-window";
 
 export declare global {
   interface Window {
@@ -25,6 +27,11 @@ export declare global {
         phase?: "ready" | "connecting" | "streaming";
         error?: string;
         errorCode?: string | null;
+      }) => void;
+      setSyntheticAiStatus?: (update: {
+        source?: "user" | "env";
+        usage?: AiUsageSummary | null;
+        contextWindow?: ContextWindowStatus | null;
       }) => void;
     };
   }

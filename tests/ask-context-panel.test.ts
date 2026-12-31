@@ -102,7 +102,40 @@ test("the ring always reports the context window, never a flipping metric", () =
     /used=\{usedContextTokens\}/,
     "the ring is fed the context tokens unconditionally",
   );
-  assert.match(ring, /limit=\{CONTEXT_WINDOW\}/, "against the context window");
+  assert.match(ring, /limit=\{contextWindow\.limit\}/, "against the status-derived context window");
+  assert.match(
+    ring,
+    /estimated=\{contextWindow\.estimated\}/,
+    "the ring knows when the window is only an estimate",
+  );
+});
+
+test("personal-key usage has no fake limit bars and the context window is labelled", () => {
+  assert.ok(!/const CONTEXT_WINDOW/.test(view), "the hardcoded 128k constant is gone");
+  assert.match(
+    view,
+    /contextWindow: ContextWindowStatus = ai\.aiStatus\?\.contextWindow \?\?/,
+    "status is the source",
+  );
+  assert.match(view, /limit: DEFAULT_CONTEXT_WINDOW/, "default fallback is the shared constant");
+  assert.match(view, /estimated: true/, "the fallback is marked estimated");
+  assert.match(
+    view,
+    /contextWindowNote\(contextWindow\)/,
+    "the panel carries the estimate caption",
+  );
+  assert.match(view, /usageLimitRows\(usage\)/, "plan rows come from the shared usage helper");
+  assert.ok(
+    !/Math\.max\(usage\.requests, 1\)/.test(view),
+    "unlimited usage is never painted as a ratio",
+  );
+  assert.match(
+    view,
+    /usage\.limits\.requests != null/,
+    "capped checks require a real request limit",
+  );
+  assert.match(panel, /No daily cap/, "uncapped rows read No daily cap");
+  assert.match(panel, /l\.limit === null/, "uncapped rows use the dedicated branch");
 });
 
 test("the panel body owns no scroll container", () => {

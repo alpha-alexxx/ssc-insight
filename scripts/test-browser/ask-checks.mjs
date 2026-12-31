@@ -658,6 +658,109 @@ export async function runAskBrowserChecks({
   );
 
   await run(
+    "Personal-key usage panel shows No daily cap and a labelled 128k context window",
+    async () => {
+      async function setSyntheticAiStatus(status) {
+        await page.waitForFunction(() => typeof window.qaState.setSyntheticAiStatus === "function");
+        await page.evaluate((value) => window.qaState.setSyntheticAiStatus?.(value), status);
+      }
+      const visibleTrigger = () =>
+        page.locator('button[aria-label^="Open context window and plan limits"]:visible');
+      const personalUsage = {
+        day: "2026-12-31",
+        requests: 5,
+        tokens: 1234,
+        limits: { requests: null, tokens: null },
+        resetAt: "2027-01-01T18:30:00.000Z",
+        retryAfterSeconds: 3600,
+      };
+      const personalWindow = { limit: 128_000, estimated: true, source: "default" };
+      const sharedUsage = {
+        day: "2026-12-31",
+        requests: 3,
+        tokens: 1200,
+        limits: { requests: 50, tokens: 800_000 },
+        resetAt: "2027-01-01T18:30:00.000Z",
+        retryAfterSeconds: 3600,
+      };
+
+      await reset();
+      await setSyntheticAiStatus({
+        source: "user",
+        usage: personalUsage,
+        contextWindow: personalWindow,
+      });
+      await page.locator('button[title*="Default 128k estimate"]:visible').waitFor();
+      await visibleTrigger().click();
+      const dialog = page.getByRole("dialog", {
+        name: "Context window and plan limits",
+        exact: true,
+      });
+      await dialog.waitFor();
+      assert.equal(await dialog.getByText("Default 128k estimate", { exact: true }).count(), 1);
+      assert.equal(await dialog.getByText("No daily cap", { exact: true }).count(), 2);
+      assert.equal(await dialog.getByText("5 requests", { exact: true }).count(), 1);
+      assert.equal(await dialog.getByText("1,234 tokens", { exact: true }).count(), 1);
+      assert.equal(await dialog.getByText(/Limit reached/).count(), 0);
+      assert.equal(await dialog.locator(".h-1").count(), 0);
+      assert.equal(await dialog.locator('[role="meter"]').count(), 0);
+      await shot("usage-personal-desktop-light");
+
+      await setSyntheticAiStatus({
+        source: "env",
+        usage: sharedUsage,
+        contextWindow: { limit: 200_000, estimated: false, source: "env" },
+      });
+      await dialog.getByText("Configured window (200k)", { exact: true }).waitFor();
+      assert.equal(await dialog.getByText("No daily cap", { exact: true }).count(), 0);
+      assert.equal(await dialog.locator(".h-1").count(), 2);
+      await shot("usage-env-desktop-light");
+
+      await setSyntheticAiStatus({
+        source: "user",
+        usage: personalUsage,
+        contextWindow: personalWindow,
+      });
+      await dialog.getByText("Default 128k estimate", { exact: true }).waitFor();
+      await page.evaluate(() => window.qaState.setQaColorMode("dark"));
+      await page.waitForFunction(() => document.documentElement.classList.contains("dark"));
+      await shot("usage-personal-desktop-dark");
+      await page.keyboard.press("Escape");
+      await dialog.waitFor({ state: "detached" });
+
+      await reset({ width: 390, theme: "light", coarse: true });
+      await setSyntheticAiStatus({
+        source: "user",
+        usage: personalUsage,
+        contextWindow: personalWindow,
+      });
+      await page.locator('button[title*="Default 128k estimate"]:visible').waitFor();
+      await visibleTrigger().click();
+      await page.getByText("Default 128k estimate", { exact: true }).waitFor();
+      assert.equal(await page.getByText("No daily cap", { exact: true }).count(), 2);
+      assert.equal(await page.getByText("5 requests", { exact: true }).count(), 1);
+      assert.equal(await page.getByText(/Limit reached/).count(), 0);
+      await shot("usage-personal-phone-light");
+      await page.evaluate(() => window.qaState.setQaColorMode("dark"));
+      await page.waitForFunction(() => document.documentElement.classList.contains("dark"));
+      await shot("usage-personal-phone-dark");
+      await page.keyboard.press("Escape");
+
+      return {
+        personal: "5 requests, 1,234 tokens, No daily cap ×2, Default 128k estimate",
+        configured: "Configured window (200k) with two capped bars",
+        screenshots: [
+          "usage-personal-desktop-light",
+          "usage-env-desktop-light",
+          "usage-personal-desktop-dark",
+          "usage-personal-phone-light",
+          "usage-personal-phone-dark",
+        ],
+      };
+    },
+  );
+
+  await run(
     "Read-only tool cards and citations render and hand a to-do proposal to review",
     async () => {
       await reset();

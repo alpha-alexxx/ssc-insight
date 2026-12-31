@@ -30,6 +30,8 @@ export interface UsageMeterProps extends React.HTMLAttributes<HTMLDivElement> {
   variant?: "bar" | "ring";
   /** Share left at which it turns amber. */
   lowAt?: number;
+  /** Marks the limit as an estimate (e.g. default context window) in the ring a11y text. */
+  estimated?: boolean;
   onUpgrade?: () => void;
   upgradeLabel?: string;
 }
@@ -90,6 +92,7 @@ export function UsageMeter({
   resetAt,
   variant = "bar",
   lowAt = 0.2,
+  estimated = false,
   onUpgrade,
   upgradeLabel = "Upgrade",
   className = "",
@@ -106,9 +109,10 @@ export function UsageMeter({
     resetAt !== undefined
       ? new Date(resetAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })
       : undefined;
-  const summary = out
+  const baseSummary = out
     ? `No ${unit} left`
     : `${number.format(left)} of ${number.format(limit)} ${unit} left`;
+  const summary = estimated ? `${baseSummary} (window estimated)` : baseSummary;
 
   if (variant === "ring") {
     const c = 2 * Math.PI * 8;

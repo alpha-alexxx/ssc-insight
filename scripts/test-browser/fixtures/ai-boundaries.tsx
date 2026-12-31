@@ -1,6 +1,8 @@
 import * as React from "react";
 import type { CloudFileView } from "@/features/storage/file-view";
 import type { CloudFilesState } from "@/features/storage/client/use-cloud-files";
+import type { AiUsageSummary } from "@/features/ai/client-types";
+import type { ContextWindowStatus } from "@/features/ai/context-window";
 
 export type SyntheticRecentMode = "available" | "empty" | "error";
 export type SyntheticUploadOptions = {
@@ -169,6 +171,23 @@ export function useAiWorkspace() {
     errorCode: null as string | null,
   });
   const [visionEnabled, setVisionEnabled] = React.useState(true);
+  const [statusPatch, setStatusPatch] = React.useState<{
+    source?: "user" | "env";
+    usage?: AiUsageSummary | null;
+    contextWindow?: ContextWindowStatus | null;
+  }>({});
+  React.useEffect(() => {
+    const setter = (update: {
+      source?: "user" | "env";
+      usage?: AiUsageSummary | null;
+      contextWindow?: ContextWindowStatus | null;
+    }) => setStatusPatch((current) => ({ ...current, ...update }));
+    window.qaState.setSyntheticAiStatus = setter;
+    return () => {
+      if (window.qaState.setSyntheticAiStatus === setter)
+        window.qaState.setSyntheticAiStatus = undefined;
+    };
+  }, []);
   React.useEffect(() => {
     const observation = syntheticQaObservation().syntheticStorage;
     if (observation) observation.visionEnabled = visionEnabled;
@@ -255,9 +274,13 @@ export function useAiWorkspace() {
     chat,
     aiStatus: {
       enabled: true,
-      source: "user",
+      source: statusPatch.source ?? "user",
       visionEnabled,
-      usage: null,
+      usage: statusPatch.usage !== undefined ? statusPatch.usage : null,
+      contextWindow:
+        statusPatch.contextWindow !== undefined
+          ? statusPatch.contextWindow
+          : { limit: 128_000, estimated: true, source: "default" },
       credential: { historyTurns: 8 },
     },
     refreshAiStatus: () => {},

@@ -3,6 +3,7 @@ import type { AiFeature, AiUsageStatus } from "@/generated/prisma/enums";
 import { database } from "@/platform/db";
 import { aiBusy, aiQuotaExceeded } from "@/features/ai/errors";
 import { planReservation, type AiQuotaLimits } from "@/features/ai/quota";
+import { clientUsageLimits } from "@/features/ai/resolve-core";
 import { dayKey, nextIstMidnight, secondsUntilIstMidnight } from "@/features/ai/tokens";
 
 type ReservationInput = {
@@ -157,7 +158,7 @@ export async function getAiUsageToday(userId: string, limits: AiQuotaLimits) {
     day,
     requests: aggregate._count._all,
     tokens: aggregate._sum.tokensCharged ?? 0,
-    limits,
+    limits: clientUsageLimits(limits),
     resetAt: nextIstMidnight().toISOString(),
     retryAfterSeconds: secondsUntilIstMidnight(),
   };

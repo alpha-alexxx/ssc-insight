@@ -8,6 +8,7 @@ import {
 } from "@/features/ai/credentials";
 import { providerLabel } from "@/features/ai/providers";
 import { USER_KEY_SAFETY_LIMITS, visionPreferenceForStatus } from "@/features/ai/resolve-core";
+import { contextWindowForStatus } from "@/features/ai/context-window";
 import { aiLimits } from "@/features/ai/server";
 import { getAiUsageToday } from "@/features/ai/usage";
 import { requireUser } from "@/features/auth/require-user";
@@ -47,6 +48,7 @@ export async function GET(request: Request) {
         authMode: null,
         model: null,
         usage: null,
+        contextWindow: null,
         visionEnabled: false,
         storageAvailable,
         credential: null,
@@ -68,6 +70,7 @@ export async function GET(request: Request) {
           authMode: null,
           model: null,
           usage: null,
+          contextWindow: null,
           visionEnabled: false,
           storageAvailable,
           credential,
@@ -82,10 +85,12 @@ export async function GET(request: Request) {
         protocol: credential.protocol,
         authMode: credential.authMode,
         model: credential.model,
-        // A personal key uses its own generous safety ceiling, never the
-        // deployment's shared-key caps. Usage stays visible.
-        // Token limit is unlimited for personal keys.
+        // A personal key has no daily request or token cap; usage stays
+        // visible as counts only (limits serialize as null). Its context
+        // window is always the labelled default estimate, never the
+        // deployment's shared-key override.
         usage: await getAiUsageToday(userId, USER_KEY_SAFETY_LIMITS),
+        contextWindow: contextWindowForStatus("user", null),
         storageAvailable,
         visionEnabled: visionPreferenceForStatus(credential, envConfig),
         credential,
@@ -104,6 +109,7 @@ export async function GET(request: Request) {
         authMode: null,
         model: null,
         usage: null,
+        contextWindow: null,
         visionEnabled: false,
         storageAvailable,
         credential,
@@ -120,6 +126,7 @@ export async function GET(request: Request) {
       authMode: envConfig.authMode,
       model: envConfig.model,
       usage: await getAiUsageToday(userId, aiLimits(envConfig)),
+      contextWindow: contextWindowForStatus("env", envConfig.contextWindow ?? null),
       storageAvailable,
       visionEnabled: visionPreferenceForStatus(credential, envConfig),
       credential,

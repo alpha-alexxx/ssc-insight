@@ -34,14 +34,24 @@ export interface PlanLimit {
   id: string;
   label: string;
   used: number;
-  limit: number;
-  /** When it resets (ms or Date). */
+  /** `null` means no daily cap: counts are shown without bars or "Limit reached". */
+  limit: number | null;
+  /** Unit for uncapped count text, e.g. "requests" or "tokens". */
+  unit?: string;
+  /** When it resets (ms or Date). Only rendered for capped dimensions. */
   resetsAt?: number | Date;
 }
 
 export interface UsageLimitsProps extends React.HTMLAttributes<HTMLDivElement> {
   /** The context window, split into what fills it. */
-  context?: { limit: number; parts: ContextPart[] };
+  context?: {
+    limit: number;
+    parts: ContextPart[];
+    /** True when the limit is a default estimate, not a configured window. */
+    estimated?: boolean;
+    /** Quiet caption such as "Default 128k estimate". */
+    note?: string;
+  };
   /** The plan's name, e.g. "Max". */
   plan?: string;
   limits: PlanLimit[];
@@ -201,6 +211,9 @@ export function UsageLimits({
               </span>
             </span>
           </div>
+          {context.note ? (
+            <p className="mt-0.5 text-xs leading-4 text-muted-foreground">{context.note}</p>
+          ) : null}
 
           {/* The window as one segmented bar. */}
           <div
@@ -280,7 +293,22 @@ export function UsageLimits({
         </h3>
         <ul className="mt-1.5">
           {limits.map((l, i) => {
-            const share = l.limit ? l.used / l.limit : 0;
+            if (l.limit === null) {
+              return (
+                <li key={l.id} className="pt-2 first:pt-1">
+                  <div className="flex items-baseline justify-between gap-3 text-xs">
+                    <span className="min-w-0 truncate text-foreground">{l.label}</span>
+                    <span className="shrink-0 tabular-nums text-foreground">
+                      {Math.round(l.used).toLocaleString(locales ?? "en-IN")}
+                      {l.unit ? ` ${l.unit}` : ""}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-xs leading-4 text-muted-foreground">No daily cap</p>
+                </li>
+              );
+            }
+            const limit = l.limit;
+            const share = limit ? l.used / limit : 0;
             const reached = share >= 1;
             return (
               <li key={l.id} className="pt-2 first:pt-1">

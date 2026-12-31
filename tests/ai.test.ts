@@ -173,7 +173,14 @@ test("AI config fails closed and validates the provider URL", () => {
   assert.equal(defaults?.baseUrl, "https://api.openai.com/v1");
   assert.equal(defaults?.dailyRequestLimit, 50);
   assert.equal(defaults?.dailyTokenLimit, 800_000);
+  assert.equal(defaults?.contextWindow, null);
   assert.equal(defaults?.jsonMode, true);
+  const withWindow = readAiConfig({
+    AI_API_KEY: "key",
+    AI_MODEL: "model",
+    AI_CONTEXT_WINDOW: "200000",
+  });
+  assert.equal(withWindow?.contextWindow, 200_000);
   assert.equal(defaults?.timeoutMs, 120_000);
   assert.equal(defaults?.firstTokenTimeoutMs, 120_000);
   assert.equal(defaults?.thinking, "default");

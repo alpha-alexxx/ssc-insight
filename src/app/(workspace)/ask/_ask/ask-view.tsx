@@ -18,6 +18,12 @@ import {
 } from "@/features/ai/client/chat-history";
 import { UsageMeter } from "@/components/ui/usage-meter";
 import { UsageLimits, type ContextPart, type PlanLimit } from "@/components/ui/usage-limits";
+import {
+  DEFAULT_CONTEXT_WINDOW,
+  contextWindowNote,
+  type ContextWindowStatus,
+} from "@/features/ai/context-window";
+import { usageLimitRows } from "@/features/ai/usage-display";
 import { ApprovalCard } from "@/components/ui/approval-card";
 import { AttachmentChip } from "@/components/ui/attachment-chip";
 import { Plan } from "@/components/ui/plan";
@@ -216,7 +222,6 @@ type AppliedPlan = {
   tasks: { id: string; label: string; status: "done" }[];
 };
 
-const CONTEXT_WINDOW = 128_000;
 /** A rough, fixed allowance for the tracker snapshot the server prepends. */
 const TRACKER_SNAPSHOT_TOKENS = 6_000;
 /** ~4 characters per token: an estimate, labelled as one in the panel. */
@@ -384,12 +389,18 @@ export function AskView({
   const status: ComposerStatus =
     streaming || toolBusy ? "streaming" : ai.chat.phase === "connecting" ? "submitted" : "ready";
 
+  const contextWindow: ContextWindowStatus = ai.aiStatus?.contextWindow ?? {
+    limit: DEFAULT_CONTEXT_WINDOW,
+    estimated: true,
+    source: "default",
+  };
+
   const limitHit =
     !!usage &&
-    ((Number.isFinite(usage.limits.requests) &&
+    ((usage.limits.requests != null &&
       usage.limits.requests > 0 &&
       usage.requests >= usage.limits.requests) ||
-      (Number.isFinite(usage.limits.tokens) &&
+      (usage.limits.tokens != null &&
         usage.limits.tokens > 0 &&
         usage.tokens >= usage.limits.tokens));
   const resetAt = usage?.resetAt ? Date.parse(usage.resetAt) : undefined;
@@ -400,31 +411,18 @@ export function AskView({
     !streaming &&
     (ai.chat.errorCode === "AI_PROVIDER_RATE_LIMIT" || ai.chat.errorCode === "AI_RATE_LIMITED");
 
-  const planLimits: PlanLimit[] = React.useMemo(() => {
-    const rows: PlanLimit[] = [];
-    const resets = usage?.resetAt ? new Date(usage.resetAt) : undefined;
-    if (usage) {
-      rows.push({
-        id: "requests",
-        label: personalKey ? "Requests today (unlimited)" : "Requests today",
-        used: usage.requests,
-        limit: Number.isFinite(usage.limits.requests)
-          ? usage.limits.requests
-          : Math.max(usage.requests, 1),
-        resetsAt: resets,
-      });
-      rows.push({
-        id: "tokens",
-        label: personalKey ? "Tokens today (unlimited)" : "Tokens today",
-        used: usage.tokens,
-        limit: Number.isFinite(usage.limits.tokens)
-          ? usage.limits.tokens
-          : Math.max(usage.tokens, 1),
-        resetsAt: resets,
-      });
-    }
-    return rows;
-  }, [usage, personalKey]);
+  const planLimits: PlanLimit[] = React.useMemo(
+    () =>
+      usageLimitRows(usage).map((row) => ({
+        id: row.id,
+        label: row.label,
+        used: row.used,
+        limit: row.limit,
+        unit: row.unit,
+        ...(row.resetsAt ? { resetsAt: row.resetsAt } : {}),
+      })),
+    [usage],
+  );
 
   // Honest token estimate from the active thread
   const historyTurns = ai.aiStatus?.credential?.historyTurns ?? 8;
@@ -790,7 +788,12 @@ export function AskView({
 
   const usagePanel = (
     <UsageLimits
-      context={{ limit: CONTEXT_WINDOW, parts: contextParts }}
+      context={{
+        limit: contextWindow.limit,
+        parts: contextParts,
+        estimated: contextWindow.estimated,
+        note: contextWindowNote(contextWindow),
+      }}
       plan={personalKey ? "Your own key" : "Shared deployment key"}
       limits={planLimits}
       locales="en-IN"
@@ -800,7 +803,7 @@ export function AskView({
   const dailyAllowance =
     personalKey && usage
       ? "Personal key"
-      : usage && Number.isFinite(usage.limits.requests) && usage.limits.requests > 0
+      : usage && usage.limits.requests != null && usage.limits.requests > 0
         ? `${Math.min(usage.requests, usage.limits.requests)} / ${usage.limits.requests} today`
         : null;
 
@@ -809,9 +812,10 @@ export function AskView({
       <UsageMeter
         variant="ring"
         used={usedContextTokens}
-        limit={CONTEXT_WINDOW}
+        limit={contextWindow.limit}
         unit="tokens"
         label="Context window"
+        estimated={contextWindow.estimated}
       />
       {dailyAllowance ? (
         <span className="hidden whitespace-nowrap font-mono text-ask tabular-nums text-muted-foreground @[30rem]:inline">
@@ -829,8 +833,8 @@ export function AskView({
       type="button"
       aria-haspopup="dialog"
       aria-expanded={contextOpen}
-      aria-label={`Open context window and plan limits${dailyAllowance ? `, ${dailyAllowance}` : ""}`}
-      title="Context window & plan limits"
+      aria-label={`Open context window and plan limits${contextWindow.estimated ? `, default ${contextWindow.limit.toLocaleString("en-IN")} estimate` : ""}${dailyAllowance ? `, ${dailyAllowance}` : ""}`}
+      title={`Context window & plan limits · ${contextWindowNote(contextWindow)}`}
       className={cn(usageTriggerClass, "hidden @[30rem]:inline-flex")}
     >
       {usageTriggerContent}
@@ -842,8 +846,8 @@ export function AskView({
       type="button"
       aria-haspopup="dialog"
       aria-expanded={contextSheet}
-      aria-label={`Open context window and plan limits${dailyAllowance ? `, ${dailyAllowance}` : ""}`}
-      title="Context window & plan limits"
+      aria-label={`Open context window and plan limits${contextWindow.estimated ? `, default ${contextWindow.limit.toLocaleString("en-IN")} estimate` : ""}${dailyAllowance ? `, ${dailyAllowance}` : ""}`}
+      title={`Context window & plan limits · ${contextWindowNote(contextWindow)}`}
       onClick={() => setContextSheet(true)}
       className={cn(usageTriggerClass, "@[30rem]:hidden")}
     >

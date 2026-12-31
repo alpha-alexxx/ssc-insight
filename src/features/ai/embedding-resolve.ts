@@ -2,6 +2,7 @@ import "server-only";
 import { readAiEmbeddingConfig, type AiConfig } from "@/features/ai/config-core";
 import { getAiCredential } from "@/features/ai/credentials";
 import { resolveAiConfig } from "@/features/ai/resolve";
+import { personalLimitsConfig } from "@/features/ai/resolve-core";
 import { assertSafeBaseUrl } from "@/features/ai/ssrf";
 import type { AiAuthMode } from "@/features/ai/protocols";
 import { serverEnv } from "@/platform/env";
@@ -126,8 +127,9 @@ export async function resolveEmbedding(userId: string): Promise<ResolvedEmbeddin
         if (apiKey) authMode = "bearer";
         else if (local || credential.embeddingAllowPrivate) authMode = "none";
         else return unconfigured("missing-key");
-        const requests = resolvedChat?.config.dailyRequestLimit ?? 400;
-        const tokens = resolvedChat?.config.dailyTokenLimit ?? Infinity;
+        const personalLimits = personalLimitsConfig();
+        const requests = resolvedChat?.config.dailyRequestLimit ?? personalLimits.dailyRequestLimit;
+        const tokens = resolvedChat?.config.dailyTokenLimit ?? personalLimits.dailyTokenLimit;
         return {
           status: {
             configured: true,
