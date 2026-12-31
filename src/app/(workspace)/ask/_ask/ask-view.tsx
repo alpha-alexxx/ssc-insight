@@ -1661,7 +1661,7 @@ export function AskView({
       ref={askFrameRef}
       data-ask-frame
       data-composer-beam={composerBeam ? "active" : "idle"}
-      className="@container/ask flex h-full min-h-0 min-w-0 overflow-hidden"
+      className="@container/ask flex h-full min-h-0 min-w-0 overflow-hidden px-0.5"
     >
       <div
         data-ask-main
