@@ -25,7 +25,14 @@ type KnowledgeDocument = {
 };
 
 type KnowledgeResponse = {
-  embedding: { configured: boolean; model: string | null; source: "user" | "env" | null };
+  embedding: {
+    configured: boolean;
+    model: string | null;
+    source: "user" | "env" | null;
+    baseUrl?: string | null;
+    inherited?: boolean;
+    reason?: "missing-key" | "invalid-endpoint" | null;
+  };
   sources: KnowledgeSource[];
   documents: KnowledgeDocument[];
 };
@@ -101,8 +108,12 @@ export function AiKnowledgePanel() {
         <>
           <p className="text-xs leading-relaxed text-muted-foreground">
             {data.embedding.configured
-              ? `Semantic search is on with ${data.embedding.model} (${data.embedding.source === "user" ? "your provider" : "server setting"}); lexical search still applies when needed.`
-              : "No embedding model is configured, so knowledge search uses lexical matching. Add an embedding model in AI provider settings to enable semantic search."}
+              ? `Semantic search is on with ${data.embedding.model} (${data.embedding.source === "user" ? (data.embedding.inherited === false ? "your embedding provider" : "your chat provider") : "server embedding setting"}); lexical search still applies when needed.`
+              : data.embedding.reason === "missing-key"
+                ? "An embedding model is selected without an embedding API key, so knowledge search uses lexical matching. Add an embedding API key in AI provider settings (or use a keyless local endpoint)."
+                : data.embedding.reason === "invalid-endpoint"
+                  ? "The embedding endpoint could not be reached safely, so knowledge search uses lexical matching. Check the embedding base URL in AI provider settings."
+                  : "No embedding model is configured, so knowledge search uses lexical matching. Add an embedding model in AI provider settings to enable semantic search."}
           </p>
 
           <div className="flex flex-col gap-2">

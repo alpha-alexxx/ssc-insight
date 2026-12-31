@@ -297,6 +297,14 @@ model AiCredential {
   modelsPath     String?  @db.VarChar(200)
   model          String   @db.VarChar(120)
   embeddingModel String?  @db.VarChar(120)
+  // Optional separate embeddings provider (e.g. Google with an OpenAI chat).
+  // A null embeddingBaseUrl inherits the chat endpoint; the embedding key is
+  // encrypted separately so a chat key is never sent to a different host.
+  embeddingBaseUrl     String?  @db.VarChar(300)
+  embeddingApiKeyEnc   String?  @db.Text
+  embeddingKeyHint     String?  @db.VarChar(8)
+  embeddingAllowHttp   Boolean  @default(false)
+  embeddingAllowPrivate Boolean @default(false)
   apiKeyEnc      String   @db.Text
   keyHint        String   @default("") @db.VarChar(8)
   jsonMode       Boolean  @default(true)

@@ -52,6 +52,10 @@ const connectionFields = {
   historyTurns: z.number().int().min(2).max(16).nullable().optional(),
   visionEnabled: z.boolean().optional(),
   embeddingModel: z.string().trim().max(120).nullable().optional(),
+  embeddingBaseUrl: z.string().trim().max(300).nullable().optional(),
+  embeddingApiKey: z.string().trim().max(400).optional(),
+  embeddingAllowHttp: z.boolean().optional(),
+  embeddingAllowPrivate: z.boolean().optional(),
 };
 
 type RawConnection = z.infer<z.ZodObject<typeof connectionFields>>;
@@ -103,6 +107,9 @@ export function normaliseAiConnectionInput(input: RawConnection): NormalisedConn
     thinking: input.thinking ?? "default",
     historyTurns: input.historyTurns ?? null,
     visionEnabled: input.visionEnabled ?? false,
+    ...(input.embeddingBaseUrl !== undefined
+      ? { embeddingBaseUrl: input.embeddingBaseUrl?.trim() || null }
+      : {}),
   };
 }
 

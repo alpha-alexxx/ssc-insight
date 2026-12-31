@@ -26,6 +26,21 @@ export const aiSettingsSchema = z.object({
   generationPath: z.string(),
   model: z.string().trim().min(1, "Choose or enter a model ID."),
   embeddingModel: z.string().trim().max(120),
+  embeddingBaseUrl: z
+    .string()
+    .trim()
+    .max(300)
+    .refine((value) => {
+      if (!value) return true;
+      try {
+        const parsed = new URL(value);
+        return parsed.protocol === "http:" || parsed.protocol === "https:";
+      } catch {
+        return false;
+      }
+    }, "Enter a valid http(s) URL for the embedding endpoint."),
+  embeddingApiKey: z.string(),
+  embeddingAllowPrivate: z.boolean(),
   apiKey: z.string(),
   jsonMode: z.boolean(),
   allowPrivate: z.boolean(),

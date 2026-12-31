@@ -165,6 +165,7 @@ These migrations explain contracts retained from the old root guides:
 | `20261230120000_ai_mock_analysis`             | Additive `AiFeature.analyse` enum value.                                    |
 | `20261230220000_ai_runs`                      | Durable background AI run lifecycle and retention.                          |
 | `20261231120000_ai_knowledge_rag`             | Optional embedding model, RAG enum value and owner-scoped knowledge tables. |
+| `20261231150000_ai_embedding_provider`        | Optional separate embedding provider URL/encrypted key on `AiCredential`.   |
 
 The legacy `maxOutputTokens` column can remain for rollback compatibility although generation no longer reads or writes it.
 Any removal needs a separate reviewed migration; do not bundle it into a documentation change.
@@ -173,7 +174,7 @@ Any removal needs a separate reviewed migration; do not bundle it into a documen
 
 - `AiKnowledgeSource` stores one opt-in source per owner, kind (`cloud_file` only for user documents), source id, title, checksum, status (`pending|indexed|failed`) and safe error code. `AiKnowledgeChunk` stores deterministic bounded chunks with optional embedding vectors as JSONB and cascades on source delete.
 - The only user corpus is opted-in cloud documents selected through `POST /api/ai/knowledge` after an owner-scoped `getOwnedFile` check and readable-document MIME policy. The built-in 50-day study plan is searched from static data and is never copied into user rows. Journal entries, notes, credentials, backups, trash and other accounts are never read or indexed.
-- `AiCredential.embeddingModel` (nullable) and `AI_EMBEDDING_MODEL` select the optional embedding model; embeddings use AI SDK `embedMany`, reserve `AiFeature.embedding` usage (tokens only, no text) and fall back to lexical retrieval on missing config or failure. Vector search is bounded owner-scoped application cosine over JSONB chunks; no pgvector extension is required.
+- `AiCredential.embeddingModel` (nullable) and deployment `AI_EMBEDDING_MODEL` select the optional embedding model. Optional `embeddingBaseUrl`, encrypted `embeddingApiKeyEnc` + `embeddingKeyHint`, and local-access flags (`embeddingAllowHttp`, `embeddingAllowPrivate`) let a user send embeddings to a different OpenAI-compatible provider than Chat. Deployment equivalents are `AI_EMBEDDING_BASE_URL`, `AI_EMBEDDING_API_KEY` and `AI_EMBEDDING_AUTH_MODE`. A different embedding host requires its own key; the chat key is never sent to it. Embeddings use AI SDK `embedMany`, reserve `AiFeature.embedding` usage (tokens only, no text) and fall back to lexical retrieval on missing config or failure. Vector search is bounded owner-scoped application cosine over JSONB chunks; no pgvector extension is required.
 - `listKnowledgeSources`/`loadIndexedChunks` filter out trashed or missing cloud files, and file delete/trash-purge routes explicitly remove the matching knowledge source. Retrieval never returns a chunk whose file is not live.
 - The migration is additive (`ADD VALUE IF NOT EXISTS 'embedding'`, nullable column, two new tables and indexes). There is no seed; global study-plan data stays static.
 

@@ -165,6 +165,85 @@ export function readAiConfig(env: Env): AiConfig | null {
   };
 }
 
+/** Optional separate embeddings provider read from the deployment env. Used by
+ * owner-scoped RAG. The embedding key and base URL are independent of the chat
+ * provider, so Chat can use one vendor while embeddings use another (for
+ * example Google embeddings with an OpenAI chat model). When the embedding base
+ * URL matches the chat base URL (or is unset), the chat env key is reused;
+ * otherwise the chat key is never sent to the embedding host. */
+export type AiEmbeddingConfig = {
+  provider: string;
+  authMode: AiAuthMode;
+  baseUrl: string;
+  apiKey: string;
+  model: string;
+  allowHttp: boolean;
+  allowPrivate: boolean;
+  dailyRequestLimit: number;
+  dailyTokenLimit: number;
+};
+
+function isLocalHost(url: URL): boolean {
+  return (
+    url.hostname === "localhost" ||
+    url.hostname === "127.0.0.1" ||
+    url.hostname === "[::1]" ||
+    url.hostname === "::1"
+  );
+}
+
+export function readAiEmbeddingConfig(env: Env): AiEmbeddingConfig | null {
+  const model = env.AI_EMBEDDING_MODEL?.trim() ?? "";
+  if (!model || model.length > 120) return null;
+  const chatBaseRaw = env.AI_BASE_URL?.trim() || DEFAULT_AI_BASE_URL;
+  const rawBase = env.AI_EMBEDDING_BASE_URL?.trim() || chatBaseRaw;
+  const baseUrl = normaliseBaseUrl(rawBase);
+  if (!baseUrl) return null;
+  const chatBase = normaliseBaseUrl(chatBaseRaw);
+  const sameHostAsChat = chatBase === baseUrl;
+  const explicitKey = env.AI_EMBEDDING_API_KEY?.trim() ?? "";
+  const apiKey = explicitKey || (sameHostAsChat ? (env.AI_API_KEY?.trim() ?? "") : "");
+  const rawAuth = env.AI_EMBEDDING_AUTH_MODE?.trim();
+  if (rawAuth && !isAiAuthMode(rawAuth)) return null;
+  const url = new URL(baseUrl);
+  const local = isLocalHost(url);
+  let authMode: AiAuthMode;
+  if (rawAuth && isAiAuthMode(rawAuth)) {
+    authMode = rawAuth;
+  } else if (sameHostAsChat) {
+    const chatAuth = env.AI_AUTH_MODE?.trim();
+    authMode =
+      chatAuth && isAiAuthMode(chatAuth)
+        ? chatAuth
+        : authModeFor("openai-chat", env.AI_PROVIDER?.trim() || "env");
+  } else if (!explicitKey && local) {
+    // Local embedding servers (for example Ollama) usually need no key.
+    authMode = "none";
+  } else {
+    authMode = "bearer";
+  }
+  if (authMode !== "none" && !apiKey) return null;
+  return {
+    provider: "env-embedding",
+    authMode,
+    baseUrl,
+    apiKey,
+    model,
+    allowHttp: local && url.protocol === "http:",
+    allowPrivate: local,
+    dailyRequestLimit: envInt(env, "AI_DAILY_REQUEST_LIMIT", {
+      fallback: 50,
+      min: 1,
+      max: 10_000,
+    }),
+    dailyTokenLimit: envInt(env, "AI_DAILY_TOKEN_LIMIT", {
+      fallback: 800_000,
+      min: 1_000,
+      max: 100_000_000,
+    }),
+  };
+}
+
 /** Runtime feature flags read once from an env snapshot (pure; no process.env). */
 export type AiRuntimeFlags = {
   transport: "legacy" | "sdk";

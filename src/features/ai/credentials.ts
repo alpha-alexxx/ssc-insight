@@ -10,7 +10,7 @@ import {
 } from "@/features/ai/crypto";
 import type { AiAuthMode, AiProtocol } from "@/features/ai/protocols";
 import { isAiThinking } from "@/features/ai/config-core";
-import { assertSafeBaseUrlShape } from "@/features/ai/ssrf-core";
+import { SsrfError, assertSafeBaseUrlShape } from "@/features/ai/ssrf-core";
 
 /**
  * Per-user AI credentials.
@@ -41,6 +41,10 @@ export type AiCredentialInput = {
   historyTurns?: number | null;
   visionEnabled?: boolean;
   embeddingModel?: string | null;
+  embeddingBaseUrl?: string | null;
+  embeddingApiKey?: string | null;
+  embeddingAllowHttp?: boolean;
+  embeddingAllowPrivate?: boolean;
 };
 
 /** Client-safe description. Contains no secret material. */
@@ -61,10 +65,28 @@ export type AiCredentialSummary = {
   historyTurns: number | null;
   visionEnabled: boolean;
   embeddingModel?: string | null;
+  embeddingBaseUrl?: string | null;
+  embeddingKeyHint?: string | null;
+  embeddingAllowHttp?: boolean;
+  embeddingAllowPrivate?: boolean;
   updatedAt: string | null;
 };
 
 const HINT_PLACEHOLDER = "…";
+
+function isLocalEndpointUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return (
+      url.hostname === "localhost" ||
+      url.hostname === "127.0.0.1" ||
+      url.hostname === "[::1]" ||
+      url.hostname === "::1"
+    );
+  } catch {
+    return false;
+  }
+}
 
 function encryptionKey() {
   return credentialKey(serverEnv().AI_CREDENTIAL_SECRET);
@@ -98,6 +120,10 @@ export async function describeAiCredential(userId: string): Promise<AiCredential
       historyTurns: true,
       visionEnabled: true,
       embeddingModel: true,
+      embeddingBaseUrl: true,
+      embeddingKeyHint: true,
+      embeddingAllowHttp: true,
+      embeddingAllowPrivate: true,
       updatedAt: true,
     },
   });
@@ -119,6 +145,10 @@ export async function describeAiCredential(userId: string): Promise<AiCredential
     historyTurns: row.historyTurns,
     visionEnabled: row.visionEnabled,
     embeddingModel: row.embeddingModel ?? null,
+    embeddingBaseUrl: row.embeddingBaseUrl ?? null,
+    embeddingKeyHint: row.embeddingKeyHint || null,
+    embeddingAllowHttp: row.embeddingAllowHttp,
+    embeddingAllowPrivate: row.embeddingAllowPrivate,
     updatedAt: row.updatedAt.toISOString(),
   };
 }
@@ -147,6 +177,10 @@ export async function getAiCredential(userId: string) {
       historyTurns: true,
       visionEnabled: true,
       embeddingModel: true,
+      embeddingBaseUrl: true,
+      embeddingApiKeyEnc: true,
+      embeddingAllowHttp: true,
+      embeddingAllowPrivate: true,
     },
   });
   if (!row) return null;
@@ -156,6 +190,16 @@ export async function getAiCredential(userId: string) {
   } catch (error) {
     if (error instanceof CredentialCryptoError) return "invalid" as const;
     throw error;
+  }
+  let embeddingApiKey: string | null = null;
+  if (row.embeddingApiKeyEnc) {
+    try {
+      embeddingApiKey = decryptCredential(row.embeddingApiKeyEnc, encryptionKey());
+    } catch {
+      // An unreadable embedding key must not break Chat; RAG falls back to
+      // lexical search (or the deployment embedding provider) instead.
+      embeddingApiKey = null;
+    }
   }
   return {
     provider: row.provider,
@@ -173,6 +217,10 @@ export async function getAiCredential(userId: string) {
     historyTurns: row.historyTurns,
     visionEnabled: row.visionEnabled,
     embeddingModel: row.embeddingModel ?? null,
+    embeddingBaseUrl: row.embeddingBaseUrl ?? null,
+    embeddingApiKey,
+    embeddingAllowHttp: row.embeddingAllowHttp,
+    embeddingAllowPrivate: row.embeddingAllowPrivate,
   };
 }
 
@@ -193,9 +241,37 @@ export async function saveAiCredential(
     allowPrivate: input.allowPrivate ?? false,
   });
 
+  const embeddingBaseUrlRaw = input.embeddingBaseUrl?.trim() ?? "";
+  const embeddingLocal = embeddingBaseUrlRaw ? isLocalEndpointUrl(embeddingBaseUrlRaw) : false;
+  const embeddingAllowPrivate = embeddingLocal && (input.embeddingAllowPrivate ?? false);
+  const embeddingAllowHttp = embeddingLocal && (input.embeddingAllowHttp ?? false);
+  if (
+    embeddingBaseUrlRaw &&
+    !embeddingLocal &&
+    (input.embeddingAllowPrivate || input.embeddingAllowHttp)
+  ) {
+    throw new SsrfError("Local access is only available for a local embedding endpoint.");
+  }
+  const embeddingBaseUrl = embeddingBaseUrlRaw
+    ? assertSafeBaseUrlShape(embeddingBaseUrlRaw, {
+        allowHttp: embeddingAllowHttp,
+        allowPrivate: embeddingAllowPrivate,
+      })
+    : null;
+  const embeddingModelValue =
+    input.embeddingModel === undefined
+      ? undefined
+      : input.embeddingModel?.trim().slice(0, 120) || null;
+
   const existing = await database().aiCredential.findUnique({
     where: { userId },
-    select: { apiKeyEnc: true, keyHint: true },
+    select: {
+      apiKeyEnc: true,
+      keyHint: true,
+      embeddingApiKeyEnc: true,
+      embeddingKeyHint: true,
+      embeddingBaseUrl: true,
+    },
   });
 
   const providedKey = input.apiKey?.trim() ?? "";
@@ -218,6 +294,28 @@ export async function saveAiCredential(
     throw new CredentialCryptoError("An API key is required the first time.");
   }
 
+  const providedEmbeddingKey = input.embeddingApiKey?.trim() ?? "";
+  let embeddingApiKeyEnc: string | null = existing?.embeddingApiKeyEnc ?? null;
+  let embeddingKeyHint: string | null = existing?.embeddingKeyHint ?? null;
+  if (providedEmbeddingKey) {
+    embeddingApiKeyEnc = encryptCredential(providedEmbeddingKey, encryptionKey());
+    embeddingKeyHint = keyHint(providedEmbeddingKey);
+  } else if (embeddingModelValue === null && !embeddingBaseUrlRaw) {
+    // Both embedding model and separate endpoint were cleared: drop any
+    // orphaned embedding secret and hint.
+    embeddingApiKeyEnc = null;
+    embeddingKeyHint = null;
+  } else if (
+    input.embeddingBaseUrl !== undefined &&
+    existing?.embeddingBaseUrl !== embeddingBaseUrl
+  ) {
+    // The embedding endpoint changed without a new key. Never reuse an old
+    // embedding key against a different host; the user must enter a new one
+    // (or rely on a keyless local endpoint).
+    embeddingApiKeyEnc = null;
+    embeddingKeyHint = null;
+  }
+
   const row = await database().aiCredential.upsert({
     where: { userId },
     create: {
@@ -238,6 +336,11 @@ export async function saveAiCredential(
       historyTurns: input.historyTurns ?? null,
       visionEnabled: input.visionEnabled ?? false,
       embeddingModel: input.embeddingModel?.trim().slice(0, 120) || null,
+      embeddingBaseUrl,
+      embeddingApiKeyEnc,
+      embeddingKeyHint,
+      embeddingAllowHttp,
+      embeddingAllowPrivate,
     },
     update: {
       provider: input.provider,
@@ -255,9 +358,12 @@ export async function saveAiCredential(
       thinking: input.thinking ?? "default",
       historyTurns: input.historyTurns ?? null,
       visionEnabled: input.visionEnabled ?? false,
-      ...(input.embeddingModel !== undefined
-        ? { embeddingModel: input.embeddingModel?.trim().slice(0, 120) || null }
-        : {}),
+      ...(embeddingModelValue !== undefined ? { embeddingModel: embeddingModelValue } : {}),
+      ...(input.embeddingBaseUrl !== undefined ? { embeddingBaseUrl } : {}),
+      ...(input.embeddingAllowHttp !== undefined ? { embeddingAllowHttp } : {}),
+      ...(input.embeddingAllowPrivate !== undefined ? { embeddingAllowPrivate } : {}),
+      embeddingApiKeyEnc,
+      embeddingKeyHint,
     },
     select: {
       provider: true,
@@ -275,6 +381,10 @@ export async function saveAiCredential(
       historyTurns: true,
       visionEnabled: true,
       embeddingModel: true,
+      embeddingBaseUrl: true,
+      embeddingKeyHint: true,
+      embeddingAllowHttp: true,
+      embeddingAllowPrivate: true,
       updatedAt: true,
     },
   });
@@ -296,6 +406,10 @@ export async function saveAiCredential(
     historyTurns: row.historyTurns,
     visionEnabled: row.visionEnabled,
     embeddingModel: row.embeddingModel ?? null,
+    embeddingBaseUrl: row.embeddingBaseUrl ?? null,
+    embeddingKeyHint: row.embeddingKeyHint || null,
+    embeddingAllowHttp: row.embeddingAllowHttp,
+    embeddingAllowPrivate: row.embeddingAllowPrivate,
     updatedAt: row.updatedAt.toISOString(),
   };
 }

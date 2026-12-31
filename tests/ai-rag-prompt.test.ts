@@ -141,6 +141,9 @@ test("SDK adoption flags are declared, documented and default conservative", () 
   for (const name of [
     "AI_SDK_TRANSPORT",
     "AI_EMBEDDING_MODEL",
+    "AI_EMBEDDING_BASE_URL",
+    "AI_EMBEDDING_API_KEY",
+    "AI_EMBEDDING_AUTH_MODE",
     "AI_TOOLS_ENABLED",
     "AI_PARTIAL_STREAMING",
     "AI_RAG_ENABLED",

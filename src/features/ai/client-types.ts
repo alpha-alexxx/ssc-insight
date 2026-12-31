@@ -57,6 +57,10 @@ export type AiCredentialSummary = {
   /** Gates image input in chat and report extraction. */
   visionEnabled: boolean;
   embeddingModel?: string | null;
+  embeddingBaseUrl?: string | null;
+  embeddingKeyHint?: string | null;
+  embeddingAllowHttp?: boolean;
+  embeddingAllowPrivate?: boolean;
   updatedAt: string | null;
 };
 

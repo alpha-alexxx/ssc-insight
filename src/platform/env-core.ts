@@ -342,6 +342,27 @@ export const ENV_VARS = [
       "Optional embedding model id used by owner-scoped RAG (lexical fallback if unset).",
   },
   {
+    name: "AI_EMBEDDING_BASE_URL",
+    group: "ai",
+    requirement: "optional",
+    description:
+      "Optional OpenAI-compatible embeddings base URL; defaults to AI_BASE_URL when unset.",
+  },
+  {
+    name: "AI_EMBEDDING_API_KEY",
+    group: "ai",
+    requirement: "optional",
+    description:
+      "Optional server-only embedding provider key; required when the embedding base URL differs from AI_BASE_URL.",
+  },
+  {
+    name: "AI_EMBEDDING_AUTH_MODE",
+    group: "ai",
+    requirement: "optional",
+    description: "credential style for the embedding endpoint: bearer, anthropic-key, or none.",
+    validate: oneOf(AI_AUTH_MODES),
+  },
+  {
     name: "AI_TOOLS_ENABLED",
     group: "ai",
     requirement: "optional",

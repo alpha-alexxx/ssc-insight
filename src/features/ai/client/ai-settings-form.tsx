@@ -45,6 +45,9 @@ const EMPTY_FORM: AiSettingsValues = {
   generationPath: "",
   model: "",
   embeddingModel: "",
+  embeddingBaseUrl: "",
+  embeddingApiKey: "",
+  embeddingAllowPrivate: false,
   apiKey: "",
   jsonMode: true,
   allowPrivate: false,
@@ -52,6 +55,20 @@ const EMPTY_FORM: AiSettingsValues = {
   historyTurns: "",
   visionEnabled: false,
 };
+
+function isLocalEndpoint(value: string): boolean {
+  try {
+    const url = new URL(value.trim());
+    return (
+      url.hostname === "localhost" ||
+      url.hostname === "127.0.0.1" ||
+      url.hostname === "[::1]" ||
+      url.hostname === "::1"
+    );
+  } catch {
+    return false;
+  }
+}
 
 type Catalog = {
   state: "idle" | "loading" | "ready" | "error";
@@ -69,6 +86,9 @@ function credentialToValues(credential: AiCredentialSummary): AiSettingsValues {
     generationPath: credential.generationPath ?? "",
     model: credential.model,
     embeddingModel: credential.embeddingModel ?? "",
+    embeddingBaseUrl: credential.embeddingBaseUrl ?? "",
+    embeddingApiKey: "",
+    embeddingAllowPrivate: credential.embeddingAllowPrivate ?? false,
     apiKey: "",
     jsonMode: credential.jsonMode,
     allowPrivate: credential.allowPrivate,
@@ -174,6 +194,8 @@ export function AiSettingsForm({ onChanged, variant = "settings", showHeading = 
   const keepingKey = Boolean(
     values.authMode !== "none" && stored && sameCredentialTarget(stored, values),
   );
+  const keepingEmbeddingKey = Boolean(stored?.embeddingKeyHint);
+  const embeddingBaseLocal = isLocalEndpoint(values.embeddingBaseUrl);
   const hasCredential = values.authMode === "none" || Boolean(values.apiKey.trim() || keepingKey);
   const connectionReady = Boolean(
     hasCredential && values.baseUrl.trim() && (!isLocal || values.allowPrivate),
@@ -183,6 +205,9 @@ export function AiSettingsForm({ onChanged, variant = "settings", showHeading = 
     : !sameCredentialTarget(stored, values) ||
       stored.model !== values.model.trim() ||
       (stored.embeddingModel ?? "") !== values.embeddingModel.trim() ||
+      (stored.embeddingBaseUrl ?? "") !== values.embeddingBaseUrl.trim() ||
+      (stored.embeddingAllowPrivate ?? false) !== values.embeddingAllowPrivate ||
+      Boolean(values.embeddingApiKey.trim()) ||
       stored.jsonMode !== values.jsonMode ||
       stored.allowPrivate !== values.allowPrivate ||
       stored.thinking !== values.thinking ||
@@ -190,8 +215,15 @@ export function AiSettingsForm({ onChanged, variant = "settings", showHeading = 
         values.historyTurns.trim() ||
       stored.visionEnabled !== values.visionEnabled ||
       Boolean(values.apiKey.trim());
+  const embeddingReady =
+    !values.embeddingBaseUrl.trim() || !embeddingBaseLocal || values.embeddingAllowPrivate;
   const canSave =
-    !busy && connectionReady && Boolean(values.model.trim()) && dirty && storageAvailable;
+    !busy &&
+    connectionReady &&
+    embeddingReady &&
+    Boolean(values.model.trim()) &&
+    dirty &&
+    storageAvailable;
   const effectiveGenerationPath =
     values.generationPath.trim() || generationPathFor(values.protocol);
   const requestPreview = values.baseUrl.trim()
@@ -253,6 +285,13 @@ export function AiSettingsForm({ onChanged, variant = "settings", showHeading = 
         generationPath: source.generationPath.trim() || undefined,
         model: source.model.trim(),
         embeddingModel: source.embeddingModel.trim() || null,
+        embeddingBaseUrl: source.embeddingBaseUrl.trim() || null,
+        ...(source.embeddingApiKey.trim()
+          ? { embeddingApiKey: source.embeddingApiKey.trim() }
+          : {}),
+        embeddingAllowHttp: isLocalEndpoint(source.embeddingBaseUrl),
+        embeddingAllowPrivate:
+          isLocalEndpoint(source.embeddingBaseUrl) && source.embeddingAllowPrivate,
         ...(source.apiKey.trim() ? { apiKey: source.apiKey.trim() } : {}),
         jsonMode: source.jsonMode,
         allowHttp: isLocal,
@@ -305,6 +344,8 @@ export function AiSettingsForm({ onChanged, variant = "settings", showHeading = 
         if (!mounted.current) return;
         setStored(data);
         setValue("apiKey", "");
+        setValue("embeddingApiKey", "");
+        setValue("embeddingBaseUrl", data.embeddingBaseUrl ?? "");
         setTested(false);
         setTestFailed(false);
         setTestResult(null);
@@ -778,15 +819,75 @@ export function AiSettingsForm({ onChanged, variant = "settings", showHeading = 
               label="Allow image input"
               description="Attach screenshots in the chat and read scorecard images in the Log tab. Images are downscaled before sending."
             />
-            <Input
-              id={`${id}-embedding-model`}
-              label="Embedding model (optional)"
-              value={values.embeddingModel}
-              onValueChange={(embeddingModel) => patchFields({ embeddingModel })}
-              placeholder="e.g. text-embedding-3-small"
-              autoComplete="off"
-              hint="Used for owner-scoped knowledge search. Leave blank for lexical search."
-            />
+            <div className="space-y-3 border-t border-border pt-4">
+              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+                Embeddings (optional)
+              </p>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                Used for knowledge search in Chat. Leave the model blank for keyword search only.
+                The embedding endpoint may be the same as your chat provider or a separate
+                OpenAI-compatible provider with its own key.
+              </p>
+              <Input
+                id={`${id}-embedding-model`}
+                label="Embedding model"
+                value={values.embeddingModel}
+                onValueChange={(embeddingModel) => patchFields({ embeddingModel })}
+                placeholder="e.g. text-embedding-3-small or gemini-embedding-001"
+                autoComplete="off"
+                spellCheck={false}
+                maxLength={120}
+                hint="Must be an embeddings model exposed by the endpoint below (or your chat endpoint when blank)."
+              />
+              <Input
+                id={`${id}-embedding-base-url`}
+                label="Embedding base URL (optional)"
+                value={values.embeddingBaseUrl}
+                onValueChange={(embeddingBaseUrl) => patchFields({ embeddingBaseUrl })}
+                placeholder="Same as chat provider"
+                autoComplete="off"
+                spellCheck={false}
+                maxLength={300}
+                error={formState.errors.embeddingBaseUrl?.message}
+                hint="An OpenAI-compatible base URL; the app calls /embeddings beneath it. Leave blank to reuse your chat provider."
+              />
+              <PasswordInput
+                id={`${id}-embedding-key`}
+                label={keepingEmbeddingKey ? "Replace embedding API key" : "Embedding API key"}
+                value={values.embeddingApiKey}
+                onValueChange={(embeddingApiKey) => patchFields({ embeddingApiKey })}
+                placeholder={
+                  keepingEmbeddingKey
+                    ? "Leave blank to keep saved key"
+                    : values.embeddingBaseUrl.trim()
+                      ? "Paste the embedding provider’s API key"
+                      : "Optional; reuses your chat key when the URL is blank"
+                }
+                autoComplete="off"
+                spellCheck={false}
+                maxLength={400}
+                hint={
+                  keepingEmbeddingKey
+                    ? `Saved embedding key${stored?.embeddingKeyHint ? ` ending ${stored.embeddingKeyHint}` : ""}. Required again if you change the embedding base URL.`
+                    : "Encrypted separately. Your chat API key is never sent to a different embedding host."
+                }
+              />
+              {embeddingBaseLocal && (
+                <>
+                  <Checkbox
+                    checked={values.embeddingAllowPrivate}
+                    onCheckedChange={(checked) => patchFields({ embeddingAllowPrivate: checked })}
+                    label="Allow access to my local embedding server"
+                    description="Only for a local embeddings endpoint such as Ollama. It must be reachable from the app’s server."
+                  />
+                  {!values.embeddingAllowPrivate && (
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                      Enable local access to use this embedding endpoint.
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
           </div>
         </fieldset>
       </div>

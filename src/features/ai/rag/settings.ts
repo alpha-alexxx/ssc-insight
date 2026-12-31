@@ -25,6 +25,9 @@ export async function listKnowledgeSettings(userId: string): Promise<KnowledgeSe
       configured: false as const,
       model: null,
       source: null,
+      baseUrl: null,
+      inherited: false,
+      reason: null,
     })),
     listKnowledgeSources(userId).catch(() => []),
     listFiles(
