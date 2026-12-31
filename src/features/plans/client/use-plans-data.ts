@@ -22,7 +22,7 @@ import { invalidateWorkspaceSummary } from "@/features/workspace/summary-queries
 const EMPTY_PLANS: PlanView[] = [];
 
 /**
- * Client owner of user-plan state (the calendar's "Custom schedules" layer).
+ * Client owner of user-plan state (the calendar's "Schedules" layer).
  *
  * The plan collection is one TanStack query. An item completion toggle applies
  * optimistically and rolls back on failure, because ticking is the hot path —

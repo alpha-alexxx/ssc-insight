@@ -23,7 +23,9 @@ Completions must not rewrite this schedule or create duplicate schedule rows.
 The dashboard keeps today's assignments separate from the selected personal-task date and the calendar selection.
 Its overdue preview excludes the selected personal date.
 The dashboard day stepper stays inside the plan window; from an outside date (today after the plan ends), stepping back enters on the window's last day and stepping forward from before the window enters on its first day.
-The day workspace and dashboard do not include custom schedule rows.
+The day workspace and dashboard compose **Today's plan** from all three planner stores: the built-in study plan, the visitor's own schedule rows, and personal tasks.
+A schedule row is read through `planItemEntriesForDate` in `calendar-entries.ts` and rendered with the shared `PlanItemRow` from `src/features/plans/client/plan-item-row.tsx`, so it keeps the calendar's dashed rule and time gutter.
+Ticking a schedule row writes only that row's schedule item; no surface moves work between stores.
 
 ## Day and week workspaces
 
@@ -33,7 +35,8 @@ The day workspace and dashboard do not include custom schedule rows.
 - Next.js already decodes the pathname. A second `decodeURIComponent` can throw on a stray percent sign.
 
 The day view composes its masthead, work tree, habits/revision, notes, logged attempts, and context cards.
-`day/work-blocks.tsx` builds nodes; `day/work-tree.tsx` renders the Hyperblur branched-menu adaptation.
+The work tree holds three ruled blocks in order — the built-in **Study plan**, the visitor's **Schedules**, and personal **Tasks** — and the masthead's work figure counts all three.
+`day/work-blocks.tsx` builds the plan and task nodes; `day/schedule-block.tsx` owns the Schedules block; `day/work-tree.tsx` renders the Hyperblur branched-menu adaptation.
 Keep connector motion reduced-motion aware, roving `tabIndex`, `aria-checked`, and the role's `aria-selected` state.
 Plan assignments expose completion and revision passes; personal tasks expose status and subtasks.
 
@@ -59,6 +62,8 @@ The shared masonry grid serves context cards and variable-height attempt cards.
 - Undated personal tasks stay outside the date index. Any calendar date remains addressable; there is no plan-window clamp.
 - `dayUnits` includes subtask-weighted personal units, built-in tasks, revisions, and one unit per custom schedule row.
 - `heatmapValues` combines completed units and logged mocks. Every surface reads these shared derivations.
+- The dashboard week band runs `dayUnits(entriesFor(index, date, CALENDAR_LAYERS))` over an index built from all four layers, so each cell reconciles with the calendar ring; the lead block's **Assignments** reading stays built-in-plan-only.
+- `nextScheduleToday(plans, today, nowMinute)` picks the earliest unfinished timed schedule row for today whose end has not passed; the dashboard lead prefers it for its Next line.
 - Custom rows sort after built-in tasks and before revisions, with timed rows first.
 - Layer selection mirrors to the URL. Four toggles can fold to two columns below 420 px of toolbar width.
 
@@ -98,7 +103,8 @@ Use the same editor from My Tasks and the calendar.
 
 ## Custom schedules
 
-User-facing copy says custom schedule and row, not plan, which denotes the built-in study plan.
+User-facing copy calls these rows **Schedules** and a row **row**, not plan, which denotes the built-in study plan.
+The full title **Custom schedules** stays on the `/plans` page and its navigation child.
 Routes, models, and cache keys retain their `plans` names.
 The navigation row is a compact child of Study calendar when expanded and an icon when folded.
 
@@ -116,7 +122,7 @@ Kinds are `mock`, `sectional`, `topic`, `revision`, `practice`, `class`, and `ot
 - Keep those parser packages in `serverExternalPackages`. Scanned PDFs and legacy DOC/XLS fail with an actionable message.
 
 `/plans` manages schedules with the house data table and confirmed deletion.
-Shared row/import editors live under the plans feature's `client/` surface because the calendar also uses them.
+Shared row/import editors and the shared `PlanItemRow` live under the plans feature's `client/` surface because the calendar, `/plan/<date>` and the dashboard also use them.
 Key each dialog by its parent identity; do not reset form state from an effect.
 `usePlansData` and both server pages use the same `plans` query factory.
 

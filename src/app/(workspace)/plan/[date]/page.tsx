@@ -3,6 +3,8 @@ import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import { getQueryClient } from "@/platform/query-client";
 import { prefetchInto, safely } from "@/platform/rsc/prefetch";
 import { requireUser } from "@/features/auth/require-user";
+import { listPlans } from "@/features/plans/server/prisma-plan-store";
+import { planCollectionKeys } from "@/features/plans/queries";
 import { loadScopedAttemptsOrNull } from "@/features/attempts/server/read-attempts";
 import { loadExamContext } from "@/platform/exam-settings";
 import { getPlanPayload } from "@/features/study-plan/progress";
@@ -25,6 +27,10 @@ export const metadata = { title: "Study plan" };
  * An unparseable date segment renders the route's `not-found.tsx` rather than
  * redirecting: the URL is shareable, so the visitor must see that this exact
  * address has no day behind it.
+ *
+ * Prefetches the study plan, personal tasks, user schedules and logged
+ * attempts so the composite day renders its Schedules block from the same
+ * cache keys the calendar and dashboard use.
  *
  * The segment is already decoded by Next. Decoding it again throws on a stray
  * `%` and used to take the whole view down, so the check is a plain shape test.
@@ -49,6 +55,10 @@ export default async function PlanDayPage({ params }: { params: Promise<{ date: 
     {
       key: todoTasksQueryOptions.queryKey,
       load: () => listPersonalTasks(userId),
+    },
+    {
+      key: planCollectionKeys.current(),
+      load: async () => (await safely(() => listPlans(userId))) ?? undefined,
     },
     {
       key: attemptKeys.full(),

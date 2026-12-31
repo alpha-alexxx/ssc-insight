@@ -5,11 +5,19 @@ import { PlainIcon } from "@/components/ui/icon";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   addIsoDays,
-  dayAssignmentStats,
   isoWeekdayShort,
   isMockType,
-  type PlanDayView,
+  type PersonalTaskView,
 } from "@/features/study-plan/view-model";
+import {
+  buildCalendarIndex,
+  CALENDAR_LAYERS,
+  dayUnits,
+  entriesFor,
+} from "@/features/study-plan/calendar-entries";
+import type { PlanView } from "@/features/plans/domain";
+import type { Attempt } from "@/features/attempts/domain";
+import type { CalendarUnits } from "@/platform/band-color";
 import { longDate, shortDate } from "@/platform/format";
 import type { PlanWithToday } from "./dashboard-plan-sections";
 import { cn } from "@/components/ui/class-names";
@@ -20,21 +28,35 @@ const SIDE_DAYS = 3;
  * The dashboard's week band: a rolling "3 before + today + 3 after" window,
  * titled by its date range, as seven ruled cells rather than seven cards.
  *
- * Every cell derives from the same merged plan payload as the rest of the
- * dashboard; dates outside the 50-day window render muted. This is a rolling
- * window around today, not a calendar week, so the description says so. It is
- * schedule awareness only — /calendar covers browsing beyond this window.
+ * Every cell's count derives from the shared calendar index (`dayUnits` over
+ * all four layers), so the band reconciles with the calendar ring; dates
+ * outside the 50-day window render muted. This is a rolling window around
+ * today, not a calendar week, so the description says so. It is schedule
+ * awareness only — /calendar covers browsing beyond this window.
  */
 export function WeekStripPanel({
   plan,
   today,
+  plans,
+  todos,
+  attempts,
   onOpenDay,
 }: {
   plan: PlanWithToday;
   today: string;
+  plans: readonly PlanView[];
+  todos: readonly PersonalTaskView[];
+  attempts: readonly Attempt[];
   onOpenDay: (date: string) => void;
 }) {
   const byDate = new Map(plan.days.map((day) => [day.date, day]));
+  const index = buildCalendarIndex({
+    days: plan.days,
+    plans,
+    personalTasks: todos,
+    attempts,
+    todayIso: today,
+  });
   const dates = Array.from({ length: SIDE_DAYS * 2 + 1 }, (_, index) =>
     addIsoDays(today, index - SIDE_DAYS),
   );
@@ -68,7 +90,9 @@ export function WeekStripPanel({
           return day ? (
             <WeekCell
               key={date}
-              day={day}
+              date={date}
+              units={dayUnits(entriesFor(index, date, CALENDAR_LAYERS))}
+              hasMock={day.tasks.some((task) => isMockType(task.type))}
               today={today}
               isToday={date === today}
               onOpenDay={onOpenDay}
@@ -99,25 +123,28 @@ export function WeekStripPanel({
 }
 
 function WeekCell({
-  day,
+  date,
+  units,
+  hasMock,
   today,
   isToday,
   onOpenDay,
 }: {
-  day: PlanDayView;
+  date: string;
+  units: CalendarUnits;
+  hasMock: boolean;
   today: string;
   isToday: boolean;
   onOpenDay: (date: string) => void;
 }) {
-  const stats = dayAssignmentStats(day);
-  const hasMock = day.tasks.some((task) => isMockType(task.type));
-  const past = day.date < today && !isToday;
+  const allDone = units.total > 0 && units.done === units.total;
+  const past = date < today && !isToday;
   return (
     <button
       type="button"
-      onClick={() => onOpenDay(day.date)}
+      onClick={() => onOpenDay(date)}
       aria-current={isToday ? "date" : undefined}
-      aria-label={`${day.weekday} ${day.date}: ${stats.completed} of ${stats.total} assignments done${hasMock ? ", includes a mock test" : ""}`}
+      aria-label={`${isoWeekdayShort(date)} ${date}: ${units.done} of ${units.total} done${hasMock ? ", includes a mock test" : ""}`}
       className={cn(
         /* A ruled cell: no inner card, so seven columns breathe at 375px.
            Today is marked by a 2px accent rule and an accent date. */
@@ -135,7 +162,7 @@ function WeekCell({
               : "text-muted-foreground",
         )}
       >
-        {isoWeekdayShort(day.date)}
+        {isoWeekdayShort(date)}
       </span>
       <span
         className={cn(
@@ -143,19 +170,19 @@ function WeekCell({
           isToday ? "font-semibold text-primary" : "text-foreground",
         )}
       >
-        {Number(day.date.slice(-2))}
+        {Number(date.slice(-2))}
       </span>
       <span
         className="flex h-2.5 items-center justify-center gap-attached sm:w-full sm:justify-between"
         aria-hidden="true"
       >
         <span className="flex items-center gap-attached">
-          {stats.total > 0 && (
+          {units.total > 0 && (
             <DoneDot
               className={
-                stats.allTasksDone
+                allDone
                   ? "border-success bg-success"
-                  : stats.completed > 0
+                  : units.done > 0
                     ? "border-primary bg-primary"
                     : "border-border bg-card"
               }
@@ -164,7 +191,7 @@ function WeekCell({
           {hasMock && <span className="size-2.5 rounded-full bg-primary" />}
         </span>
         <span className="hidden text-xs tabular-nums text-muted-foreground sm:block">
-          {stats.total ? `${stats.completed}/${stats.total}` : "—"}
+          {units.total ? `${units.done}/${units.total}` : "—"}
         </span>
       </span>
     </button>

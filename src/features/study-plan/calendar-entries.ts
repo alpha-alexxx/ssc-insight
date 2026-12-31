@@ -331,6 +331,35 @@ export function buildCalendarIndex(input: {
   };
 }
 
+/**
+ * One date's schedule rows from the user's own plans, in the same shape and
+ * order as `buildCalendarIndex`'s `plan-item` entries: timed rows first by
+ * start minute, then untimed rows, ties broken by plan title. Surfaces that
+ * show a single day (the day workspace, the dashboard's Schedules panel) read
+ * this instead of flattening plans themselves. Pure and client-safe.
+ */
+export function planItemEntriesForDate(plans: readonly PlanView[], date: string): PlanItemEntry[] {
+  const entries: PlanItemEntry[] = [];
+  for (const plan of plans) {
+    for (const item of plan.items) {
+      if (item.date !== date) continue;
+      entries.push({
+        kind: "plan-item",
+        layer: "plans",
+        id: `planitem:${item.id}`,
+        date,
+        plan,
+        item,
+      });
+    }
+  }
+  return entries.sort((a, b) => {
+    const time = comparePlanItems(a.item, b.item);
+    if (time !== 0) return time;
+    return a.plan.title.localeCompare(b.plan.title);
+  });
+}
+
 function emptyCounts(): EntryCounts {
   return {
     plan: { total: 0, done: 0 },

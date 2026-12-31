@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
+import { usePlansData } from "@/features/plans/client/use-plans-data";
 import { usePlanData } from "@/features/study-plan/client/use-plan-data";
 import { useAiWorkspace } from "@/features/ai/client/use-ai-workspace";
 import { AiCoachCard } from "@/features/ai/client/ai-coach-card";
@@ -27,6 +28,7 @@ const NO_FILTERS = {};
 export function DashboardRoute() {
   const router = useRouter();
   const planApi = usePlanData();
+  const plansApi = usePlansData();
   const ai = useAiWorkspace();
 
   // The dashboard's preview is a fixed cross-type read; it takes no record
@@ -75,6 +77,7 @@ export function DashboardRoute() {
     <div className="mx-auto w-full max-w-[1560px]">
       <DashboardView
         planApi={planApi}
+        plansApi={plansApi}
         analytics={analytics}
         attempts={dashboardAttempts}
         target={target}

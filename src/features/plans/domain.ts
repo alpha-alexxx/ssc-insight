@@ -63,6 +63,9 @@ export const PLAN_LIMITS = {
   durationMinutes: 720,
 } as const;
 
+/** A timed row without an explicit duration still occupies this long. */
+export const PLAN_DEFAULT_DURATION_MINUTES = 60;
+
 export type PlanSource = "manual" | "import";
 
 export type PlanItemView = {
@@ -185,6 +188,43 @@ export function groupPlanItemsByDate(items: readonly PlanItemView[]): Map<string
     else byDate.set(item.date, [item]);
   }
   return byDate;
+}
+
+export type NextScheduleToday = {
+  plan: PlanView;
+  item: PlanItemView;
+};
+
+/**
+ * The next unfinished timed schedule row for `today` whose end has not passed.
+ *
+ * `nowMinute` is minutes after IST midnight (see `istNowMinute()`). Rows are
+ * ordered like the calendar's day list — earliest start first, ties by title,
+ * then plan title. Untimed rows have no "next" moment and are ignored, and a
+ * row whose end (`startMinute + durationMinutes`, default
+ * `PLAN_DEFAULT_DURATION_MINUTES`) is at or before `nowMinute` has already
+ * finished.
+ */
+export function nextScheduleToday(
+  plans: readonly PlanView[],
+  today: string,
+  nowMinute: number,
+): NextScheduleToday | null {
+  if (!Number.isFinite(nowMinute)) return null;
+  const candidates: NextScheduleToday[] = [];
+  for (const plan of plans) {
+    for (const item of plan.items) {
+      if (item.date !== today || item.completed || item.startMinute == null) continue;
+      const endMinute = item.startMinute + (item.durationMinutes ?? PLAN_DEFAULT_DURATION_MINUTES);
+      if (endMinute <= nowMinute) continue;
+      candidates.push({ plan, item });
+    }
+  }
+  candidates.sort((a, b) => {
+    const order = comparePlanItems(a.item, b.item);
+    return order !== 0 ? order : a.plan.title.localeCompare(b.plan.title);
+  });
+  return candidates[0] ?? null;
 }
 
 /** The one summary every surface shows (a calendar chip, a plan card). */

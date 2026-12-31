@@ -5,12 +5,12 @@ import { cn } from "@/components/ui/class-names";
 import { CategoryChip, CompleteToggle, ResultLine } from "@/features/study-plan/client/plan-shared";
 import { PlanTaskRow } from "@/features/study-plan/client/plan-task-row";
 import { PLAN_CATEGORIES, type PlanTaskView } from "@/features/study-plan/view-model";
-import { PLAN_KIND_META, planItemTime, type PlanItemView } from "@/features/plans/domain";
 import { istDateKey, mockTypeLabel } from "@/platform/format";
 import { describeDeadline } from "@/platform/deadline-descriptor";
 import type { Attempt } from "@/features/attempts/domain";
-import type { PersonalEntry, PlanItemEntry } from "@/features/study-plan/calendar-entries";
-import { planItemRowClass, planRowClass } from "./visuals";
+import type { PersonalEntry } from "@/features/study-plan/calendar-entries";
+import { PlanItemRow } from "@/features/plans/client/plan-item-row";
+import { planRowClass } from "./visuals";
 
 /**
  * The four entry row forms. One component per layer, because the layers are
@@ -19,8 +19,9 @@ import { planItemRowClass, planRowClass } from "./visuals";
  * - `PlanEntryRow` reuses the shared `PlanTaskRow` (the same row as the daily
  *   workspace and My Tasks) so completion, the detail dialog and "Log attempt"
  *   behave identically everywhere.
- * - `PlanItemRow` is the user's own plan: a time gutter and a **dashed** rule,
- *   so it never reads as the built-in schedule.
+ * - `PlanItemRow` is shared from the plans feature and re-exported below for
+ *   the day ledger: a time gutter and a **dashed** rule, so it never reads as
+ *   the built-in study plan.
  * - `PersonalEntryRow` is a margin note: outlined, a status dot, no tint.
  * - `AttemptEntryRow` is a stamp: neutral, with the score as a serif figure.
  */
@@ -46,88 +47,6 @@ export function PlanEntryRow({
       onToggleCompleted={onToggle}
       onLogAttempt={onLogAttempt}
     />
-  );
-}
-
-/**
- * One row of a user-owned plan. The **time gutter** is the surface's promise:
- * a plan item may carry a slot, and a timed row leads with it. The dashed rule
- * comes from `planItemRowClass`, which is the whole difference between this
- * layer and the built-in plan.
- *
- * The plan title appears as a caption so a day holding two plans never reads as
- * one list of unrelated work.
- */
-export function PlanItemRow({
-  entry,
-  onOpen,
-  onToggle,
-  dense,
-}: {
-  entry: PlanItemEntry;
-  onOpen: () => void;
-  onToggle: (next: boolean) => void;
-  dense?: boolean;
-}) {
-  const item: PlanItemView = entry.item;
-  const time = planItemTime(item);
-  const completed = item.completed;
-  return (
-    <li className={cn("px-4", dense ? "py-2" : "py-2.5", planItemRowClass(item))}>
-      <div className="flex items-start gap-2.5">
-        <CompleteToggle
-          completed={completed}
-          label={`Mark ${item.title} ${completed ? "incomplete" : "complete"}`}
-          onToggle={() => onToggle(!completed)}
-        />
-        <button
-          type="button"
-          onClick={onOpen}
-          className="flex min-w-0 flex-1 items-start gap-2.5 text-left"
-          aria-label={`${item.title} — edit plan item`}
-        >
-          <span
-            className={cn(
-              "w-11 shrink-0 pt-0.5 text-xs tabular-nums",
-              completed ? "text-muted-foreground" : "text-muted-foreground",
-            )}
-          >
-            {time}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span
-              className={cn(
-                "block break-words text-[13px] font-medium leading-snug",
-                completed ? "text-muted-foreground line-through" : "text-foreground",
-              )}
-            >
-              {item.title}
-            </span>
-            <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-muted-foreground">
-              <span>{PLAN_KIND_META[item.kind].label}</span>
-              {entry.plan.title && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span className="truncate">{entry.plan.title}</span>
-                </>
-              )}
-              {item.notes && <span className="truncate">{item.notes}</span>}
-            </span>
-          </span>
-          {item.url && (
-            <span className="mt-0.5 shrink-0 text-muted-foreground">
-              <PlainIcon name="bookmark" size={12} aria-hidden="true" />
-              <span className="sr-only">Has a link</span>
-            </span>
-          )}
-          <PlainIcon
-            name="chevronRight"
-            size={13}
-            className="mt-0.5 shrink-0 text-muted-foreground"
-          />
-        </button>
-      </div>
-    </li>
   );
 }
 
@@ -326,3 +245,4 @@ export function categoryLabel(task: PlanTaskView): string {
 }
 
 export { CategoryChip, ResultLine, planRowClass };
+export { PlanItemRow };

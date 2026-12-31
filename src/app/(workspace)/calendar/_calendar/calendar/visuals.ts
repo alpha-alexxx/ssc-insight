@@ -3,7 +3,6 @@ import type { CalendarViewMode } from "@/platform/calendar-url";
 import type { PlanTaskType } from "@/features/study-plan/schema";
 import type { CalendarLayer } from "@/features/study-plan/calendar-entries";
 import { isMockType } from "@/features/study-plan/view-model";
-import { planKindHue, type PlanItemView } from "@/features/plans/domain";
 
 /**
  * Calendar presentation helpers. Pure class/data functions with no JSX, so the
@@ -49,14 +48,14 @@ export const LAYER_META: Record<
     tick: "bg-primary",
   },
   plans: {
-    label: "Custom schedules",
+    label: "Schedules",
     icon: "book",
     /* Written in pencil: a dashed rule on the paper surface, no wash. */
     swatch: "bg-background border-l-2 border-dashed border-l-primary",
     tick: "bg-primary/70",
   },
   tasks: {
-    label: "Personal",
+    label: "Tasks",
     icon: "check",
     /* A margin note: outline only, no tint. */
     swatch: "bg-background border border-border",
@@ -152,53 +151,15 @@ export function planPillClass(task: { type: PlanTaskType; completed: boolean }):
 
 /* ---------- user plans: the pencil layer ---------- */
 
-/** The subject rule alone, so a plan item can carry a hue without a wash. */
-const SUBJECT_RULE: Record<PlanSubjectHue, string> = {
-  1: "border-l-chart-1",
-  2: "border-l-chart-2",
-  3: "border-l-chart-3",
-  4: "border-l-chart-4",
-  5: "border-l-chart-5",
-};
-
-/** Text hue for a plan item's chip, reusing the global subject identity. */
-const SUBJECT_ITEM_TEXT: Record<PlanSubjectHue, string> = {
-  1: "text-chart-1",
-  2: "text-chart-2",
-  3: "text-chart-3",
-  4: "text-chart-4",
-  5: "text-chart-5",
-};
-
-type PlanItemInk = Pick<PlanItemView, "kind" | "subject" | "completed">;
-
 /**
- * The ledger/week row for a user-plan item: a **dashed** left rule on the paper
- * surface. The dash is what separates "my plans" from the printed study plan at
- * a glance, so a plan item never borrows the built-in plan's tinted body.
+ * The calendar's schedule-row ink now lives in the plans feature so the day
+ * workspace and the dashboard can render `PlanItemRow` without importing
+ * route-private code. Re-exported here so the month and week views keep one
+ * import site.
  */
-export function planItemRowClass(item: PlanItemInk): string {
-  if (item.completed) return "border-l-2 border-dashed border-l-success text-muted-foreground";
-  const hue = planKindHue(item);
-  if (hue) return `border-l-2 border-dashed ${SUBJECT_RULE[hue]} text-foreground`;
-  if (item.kind === "mock" || item.kind === "class")
-    return "border-l-2 border-dashed border-l-primary text-foreground";
-  return "border-l-2 border-dashed border-l-border text-foreground";
-}
-
-/** The solid bar drawn inside a month cell, matching the row's hue. */
-export function planItemTickClass(item: PlanItemInk): string {
-  if (item.completed) return "bg-success";
-  const hue = planKindHue(item);
-  if (hue) return SUBJECT_TICK[hue];
-  if (item.kind === "mock" || item.kind === "class") return "bg-primary/70";
-  return "bg-border";
-}
-
-/** The month-grid pill: paper with a dashed rule, not a tinted wash. */
-export function planItemPillClass(item: PlanItemInk): string {
-  if (item.completed) return "text-muted-foreground";
-  const hue = planKindHue(item);
-  if (hue) return SUBJECT_ITEM_TEXT[hue];
-  return "text-foreground";
-}
+export {
+  planItemRowClass,
+  planItemTickClass,
+  planItemPillClass,
+  type PlanItemInk,
+} from "@/features/plans/client/plan-item-ink";

@@ -109,6 +109,19 @@ export function istTimeLabel(value: string | Date = new Date()): string {
   return safeFormat(istClock, value);
 }
 
+/**
+ * Minutes after IST midnight (0–1439), for comparing the clock with a plan
+ * row's `startMinute`/duration. Asia/Kolkata is a fixed UTC+05:30 offset with
+ * no daylight saving, so plain arithmetic is exact. An invalid date yields
+ * NaN so callers fall back instead of inventing a time.
+ */
+export function istNowMinute(value: string | Date = new Date()): number {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return Number.NaN;
+  const minuteUtc = Math.floor(date.getTime() / 60_000);
+  return (((minuteUtc + 330) % 1_440) + 1_440) % 1_440;
+}
+
 /** Validate an ISO calendar date without accepting datetime strings. */
 export function isIsoDate(value: string): boolean {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);

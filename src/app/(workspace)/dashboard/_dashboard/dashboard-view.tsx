@@ -12,7 +12,9 @@ import { PerformancePreview } from "@/features/analytics/client/performance-prev
 import { PlanErrorCard } from "@/features/study-plan/client/plan-shared";
 import { StudyPipelinePanel, TodayFocusPanel, type PlanWithToday } from "./dashboard-plan-sections";
 import { DashboardLead } from "./dashboard-lead";
+import { SchedulePanel } from "./schedule-panel";
 import { WeekStripPanel, WeekStripSkeleton } from "./week-strip";
+import type { PlansDataApi } from "@/features/plans/client/use-plans-data";
 import type { usePlanData } from "@/features/study-plan/client/use-plan-data";
 import type { Analytics } from "@/platform/analytics";
 import type { Attempt } from "@/features/attempts/domain";
@@ -39,6 +41,7 @@ import { StudyContextControl } from "@/app/(workspace)/_shell/study-context-cont
  */
 export function DashboardView({
   planApi,
+  plansApi,
   analytics,
   attempts,
   target,
@@ -51,6 +54,7 @@ export function DashboardView({
   onOpenPersonalAi,
 }: {
   planApi: ReturnType<typeof usePlanData>;
+  plansApi: PlansDataApi;
   analytics: Analytics | null;
   attempts: Attempt[];
   target: number | null;
@@ -95,6 +99,7 @@ export function DashboardView({
         day={activeDay}
         totalDays={totalDays}
         phaseName={phaseName}
+        plans={plansApi.plans}
         onOpenDay={onOpenDay}
         onAdd={onAdd}
         onStep={shiftFocus}
@@ -152,6 +157,9 @@ export function DashboardView({
                 />
               </Swap>
             )}
+            <div className="mt-region">
+              <SchedulePanel date={activeDate} plansApi={plansApi} onOpenDay={onOpenDay} />
+            </div>
           </div>
           <div
             id="pane-personal"
@@ -176,7 +184,14 @@ export function DashboardView({
 
       <section className="mt-region" aria-label="This week">
         {plan ? (
-          <WeekStripPanel plan={plan} today={today} onOpenDay={onOpenDay} />
+          <WeekStripPanel
+            plan={plan}
+            today={today}
+            plans={plansApi.plans}
+            todos={planApi.personalTasks ?? []}
+            attempts={attempts}
+            onOpenDay={onOpenDay}
+          />
         ) : (
           <WeekStripSkeleton />
         )}

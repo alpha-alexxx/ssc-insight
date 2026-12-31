@@ -79,8 +79,8 @@ export function DaySections({
   return (
     <div>
       {plan.length > 0 && (
-        <section aria-label="Scheduled">
-          <SectionHead label="Scheduled" count={plan.length} />
+        <section aria-label="Study plan">
+          <SectionHead label="Study plan" count={plan.length} />
           <ul className="border-t border-border">
             {plan.map((entry) => (
               <PlanEntryRow
@@ -97,11 +97,8 @@ export function DaySections({
       )}
 
       {planItems.length > 0 && (
-        <section aria-label="Custom schedules">
-          <SectionHead
-            label="Custom schedules"
-            count={`${counts.plans.done}/${counts.plans.total}`}
-          />
+        <section aria-label="Schedules">
+          <SectionHead label="Schedules" count={`${counts.plans.done}/${counts.plans.total}`} />
           <ul className="border-t border-border">
             {planItems.map((entry) => (
               <PlanItemRow
@@ -135,8 +132,8 @@ export function DaySections({
       )}
 
       {personal.length > 0 && (
-        <section aria-label="Personal tasks">
-          <SectionHead label="Personal" count={personal.length} />
+        <section aria-label="Tasks">
+          <SectionHead label="Tasks" count={personal.length} />
           <ul className="border-t border-border">
             {personal.map((entry) => (
               <PersonalEntryRow

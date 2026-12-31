@@ -1,5 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
+import { usePlansData } from "@/features/plans/client/use-plans-data";
 import { usePlanData } from "@/features/study-plan/client/use-plan-data";
 import { useAllAttempts } from "@/features/analytics/client";
 import { useUiStore } from "@/stores/ui-store";
@@ -16,6 +17,7 @@ import { PlanDayView } from "./plan-day-view";
 export function PlanDayRoute({ date }: { date: string }) {
   const router = useRouter();
   const planApi = usePlanData();
+  const plansApi = usePlansData();
   const attempts = useAllAttempts();
 
   /** Planner → Add Mock. The attempt date is prefilled but stays editable. */
@@ -31,6 +33,7 @@ export function PlanDayRoute({ date }: { date: string }) {
       <PlanDayView
         date={date}
         planApi={planApi}
+        plansApi={plansApi}
         attempts={attempts}
         onAddMock={addMockForDate}
         onOpenAttempt={(attempt) => useUiStore.getState().openAttempt(attempt.id)}

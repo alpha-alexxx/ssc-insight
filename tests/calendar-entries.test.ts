@@ -15,6 +15,7 @@ import {
   layersToMask,
   maskToLayers,
   outOfPlan,
+  planItemEntriesForDate,
   sortLayers,
 } from "../src/features/study-plan/calendar-entries";
 import type { Attempt } from "../src/features/attempts/domain";
@@ -667,6 +668,56 @@ test("a plan item's entry carries its owning plan", () => {
   const [entry] = entriesFor(index, "2026-11-04", ["plans"]);
   assert.equal(entry?.kind, "plan-item");
   assert.equal(entry?.kind === "plan-item" ? entry.plan.title : "", "Institute schedule");
+});
+
+test("planItemEntriesForDate matches the index entries and ordering for one date", () => {
+  const plans = [
+    userPlan({
+      id: "p-b",
+      title: "Beta",
+      items: [
+        planItem({ id: "b-timed", date: TODAY, startMinute: 480, planId: "p-b" }),
+        planItem({ id: "b-untimed", date: TODAY, planId: "p-b" }),
+        planItem({ id: "b-other", date: "2026-11-05", planId: "p-b" }),
+      ],
+    }),
+    userPlan({
+      id: "p-a",
+      title: "Alpha",
+      items: [
+        planItem({ id: "a-timed", date: TODAY, startMinute: 480, planId: "p-a" }),
+        planItem({ id: "a-early", date: TODAY, startMinute: 420, planId: "p-a" }),
+        planItem({ id: "a-untimed", date: TODAY, planId: "p-a" }),
+      ],
+    }),
+  ];
+  const derived = planItemEntriesForDate(plans, TODAY);
+  const indexed = entriesFor(build({ plans }), TODAY, ["plans"]);
+  assert.deepEqual(derived, indexed);
+  assert.deepEqual(
+    derived.map((entry) => entry.id),
+    [
+      "planitem:a-early",
+      "planitem:a-timed",
+      "planitem:b-timed",
+      "planitem:a-untimed",
+      "planitem:b-untimed",
+    ],
+  );
+  assert.equal(derived[0]?.kind, "plan-item");
+  assert.equal(derived[0]?.layer, "plans");
+  assert.equal(derived[0]?.kind === "plan-item" ? derived[0].plan.title : "", "Alpha");
+});
+
+test("planItemEntriesForDate is empty for a date with no schedule rows", () => {
+  const plans = [
+    userPlan({
+      id: "p1",
+      items: [planItem({ id: "row", date: "2026-11-06" })],
+    }),
+  ];
+  assert.deepEqual(planItemEntriesForDate(plans, TODAY), []);
+  assert.deepEqual(planItemEntriesForDate([], TODAY), []);
 });
 
 test("an all-layers day counts every layer exactly once", () => {

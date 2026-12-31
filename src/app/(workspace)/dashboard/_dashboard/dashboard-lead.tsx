@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Icon, PlainIcon } from "@/components/ui/icon";
 import { Tooltip } from "@/components/ui/tooltip";
 import { ProgressRing } from "@/components/ui/progress-ring";
-import { longDate, shortDate } from "@/platform/format";
+import { istNowMinute, longDate, shortDate } from "@/platform/format";
 import { cn } from "@/components/ui/class-names";
 import {
   dayAssignmentStats,
@@ -13,6 +13,12 @@ import {
   nextRecommendedAction,
   type PlanDayView,
 } from "@/features/study-plan/view-model";
+import {
+  nextScheduleToday,
+  planItemTime,
+  type PlanView,
+  type NextScheduleToday,
+} from "@/features/plans/domain";
 import type { PlanWithToday } from "./dashboard-plan-sections";
 
 /**
@@ -36,6 +42,8 @@ export function DashboardLead({
   day,
   totalDays,
   phaseName,
+  plans,
+  nowMinute,
   onOpenDay,
   onAdd,
   onStep,
@@ -50,6 +58,10 @@ export function DashboardLead({
   totalDays: number;
   /** Human phase name for the shown day. */
   phaseName: string | null;
+  /** The visitor's own schedule rows across every plan. */
+  plans?: readonly PlanView[];
+  /** Minutes after IST midnight; tests pin it, the app reads the clock. */
+  nowMinute?: number;
   onOpenDay: (date: string) => void;
   onAdd: () => void;
   /** Steps the shown day by ±1, clamped by the caller. */
@@ -59,6 +71,7 @@ export function DashboardLead({
   const isToday = date === today;
   const stats = day ? dayAssignmentStats(day) : null;
   const focus = plan ? nextRecommendedAction(plan.days, today) : null;
+  const nextSchedule = nextScheduleToday(plans ?? [], today, nowMinute ?? istNowMinute());
   const checklist = day ? day.checklist : [];
   const checklistDone = checklist.filter((item) => item.done).length;
   const remaining = stats ? stats.total - stats.completed : 0;
@@ -156,7 +169,7 @@ export function DashboardLead({
               )}
             </div>
             <p className="mt-related max-w-2xl text-[13px] leading-relaxed text-muted-foreground">
-              {findingsLine({ plan, focus, stats, remaining, isToday })}
+              {findingsLine({ plan, focus, stats, remaining, isToday, nextSchedule })}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-x-related gap-y-grouped">
@@ -241,15 +254,24 @@ function findingsLine({
   stats,
   remaining,
   isToday,
+  nextSchedule,
 }: {
   plan: PlanWithToday | null;
   focus: ReturnType<typeof nextRecommendedAction>;
   stats: ReturnType<typeof dayAssignmentStats> | null;
   remaining: number;
   isToday: boolean;
+  nextSchedule: NextScheduleToday | null;
 }): string {
   if (!plan) return "Study-plan data could not be loaded. Retry below.";
   if (!stats) return "This date sits outside the 50-day plan window.";
+  // A timed schedule row is more specific than the plan's next assignment, and
+  // on a rest day it is the only work there is. Untimed rows never qualify.
+  if (nextSchedule) {
+    const next = `Next: ${nextSchedule.item.title} · ${planItemTime(nextSchedule.item)}`;
+    if (stats.total === 0) return isToday ? next : "Nothing is scheduled for this day.";
+    return `${remaining} of ${stats.total} assignments left${isToday ? " today" : ""} · ${next}`;
+  }
   if (stats.total === 0) {
     return isToday
       ? "Nothing is scheduled today. Open the calendar to look ahead."

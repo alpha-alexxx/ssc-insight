@@ -19,6 +19,8 @@ import { toast } from "@/components/ui/toast-stack";
 import { PlanErrorCard } from "@/features/study-plan/client/plan-shared";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { usePlanData } from "@/features/study-plan/client/use-plan-data";
+import type { PlansDataApi } from "@/features/plans/client/use-plans-data";
+import { planItemEntriesForDate } from "@/features/study-plan/calendar-entries";
 import { useTodoList, useTodoMutations } from "@/features/tasks/client/use-todos-data";
 import type { Task, TaskListResponse, TaskStatus } from "@/features/tasks/client/types";
 import { useHorizontalSwipe } from "@/components/ui/hooks/use-horizontal-swipe";
@@ -38,6 +40,7 @@ import {
 import type { Attempt } from "@/features/attempts/domain";
 import { DayMasthead } from "./day/day-masthead";
 import { PlanBlock, TodoBlock, type TodoFilter } from "./day/work-blocks";
+import { ScheduleBlock } from "./day/schedule-block";
 import { ContextRail } from "./day/context-cards";
 import { AttemptsBand } from "./day/attempts-band";
 import { ResultEditor } from "./day/result-editor";
@@ -46,31 +49,34 @@ import { PlanDaySkeleton } from "./day-skeleton";
 /**
  * Daily study workspace (/plan/[date]) — one day's work.
  *
- * The page answers two questions in one place: *what does the served plan ask
- * of this day*, and *what did I add myself*. They share a row grammar and a
- * branched tree (a plan task opens into its revision passes, a todo opens into
- * its subtasks), but they stay two stores: ticking a plan assignment never
- * touches the todo list, and nothing here re-orders the 50-day schedule.
+ * The page answers one question in one place: *what is on this day*. It is a
+ * composite of three stores: the served study plan, the visitor's own schedule
+ * rows, and personal tasks. They share a row grammar and a branched tree (a
+ * plan task opens into its revision passes, a todo opens into its subtasks),
+ * but they stay separate stores: ticking a plan assignment never touches the
+ * todo list or a schedule row, and nothing here re-orders the 50-day schedule.
  *
  * Composition, in DOM order at every breakpoint:
- *   masthead → today's work (plan block, todos block) → habits & revision →
- *   day notes → logged attempts → context cards (the right rail at `lg`,
- *   a tiled band below the work on narrower screens).
+ *   masthead → today's work (plan block, schedules block, todos block) →
+ *   habits & revision → day notes → logged attempts → context cards (the right
+ *   rail at `lg`, a tiled band below the work on narrower screens).
  *
  * Writes are explicit: plan ticks and revision passes go to /api/plan/progress,
- * todo status and subtasks to /api/todos, results through the task's own result
- * editor, notes through the day's notes endpoint. The plan itself is read-only
- * source data.
+ * schedule ticks to /api/plans/{id}/items/{itemId}, todo status and subtasks to
+ * /api/todos, results through the task's own result editor, notes through the
+ * day's notes endpoint. The plan itself is read-only source data.
  */
 export function PlanDayView({
   date,
   planApi,
+  plansApi,
   attempts,
   onAddMock,
   onOpenAttempt,
 }: {
   date: string;
   planApi: ReturnType<typeof usePlanData>;
+  plansApi: PlansDataApi;
   attempts: Attempt[];
   onAddMock: (date: string, task?: PlanTaskView) => void;
   onOpenAttempt: (attempt: Attempt) => void;
@@ -135,6 +141,15 @@ export function PlanDayView({
   });
 
   const work = dayWorkItems(current, personalTasks);
+  const scheduleEntries = planItemEntriesForDate(plansApi.plans, current.date);
+  const scheduleDone = scheduleEntries.filter((entry) => entry.item.completed).length;
+  const scheduleTotal = scheduleEntries.length;
+  const dayEmpty = work.stats.empty && scheduleTotal === 0;
+  const totalWork = work.plan.length + work.todos.length + scheduleTotal;
+  const allDone =
+    totalWork > 0 &&
+    work.stats.planDone + scheduleDone === work.plan.length + scheduleTotal &&
+    work.stats.todoDone === work.todos.length;
   // Stable handles for the write handlers: a hoisted `function` declaration
   // does not see the narrowing above, so the day identity is captured here.
   const dayDate = current.date;
@@ -304,7 +319,10 @@ export function PlanDayView({
         previous={previous ? { date: previous.date, day: previous.day } : undefined}
         next={next ? { date: next.date, day: next.day } : undefined}
         figures={{
-          work: { done: work.stats.planDone, total: work.stats.planTotal },
+          work: {
+            done: work.stats.planDone + scheduleDone,
+            total: work.stats.planTotal + scheduleTotal,
+          },
           habits: { done: checklistDone, total: current.checklist.length },
           attempts: dayAttempts.length,
         }}
@@ -324,7 +342,7 @@ export function PlanDayView({
                 Tick what you did, then record how it went — checking an assignment opens its
                 revision passes.
               </p>
-              {work.stats.allDone ? (
+              {allDone ? (
                 <ProgressRing
                   progress={1}
                   size={16}
@@ -345,7 +363,7 @@ export function PlanDayView({
               ) : null}
             </div>
 
-            {work.stats.empty ? (
+            {dayEmpty ? (
               <RestDay onSubmit={addPersonalTask} adding={adding} error={addError} />
             ) : (
               <div className="flex flex-col gap-5">
@@ -366,6 +384,7 @@ export function PlanDayView({
                     !task.completed ? onAddMock(current.date, task) : undefined
                   }
                 />
+                <ScheduleBlock date={current.date} plansApi={plansApi} />
                 <TodoBlock
                   todos={work.todos}
                   stats={work.stats}

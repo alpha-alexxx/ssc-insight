@@ -2,6 +2,8 @@ import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import { getQueryClient } from "@/platform/query-client";
 import { prefetchInto, safely } from "@/platform/rsc/prefetch";
 import { requireUser } from "@/features/auth/require-user";
+import { listPlans } from "@/features/plans/server/prisma-plan-store";
+import { planCollectionKeys } from "@/features/plans/queries";
 import { loadScopedAttemptsOrNull } from "@/features/attempts/server/read-attempts";
 import { getPlanPayload } from "@/features/study-plan/progress";
 import { istTodayIso } from "@/features/study-plan/view-model";
@@ -20,10 +22,12 @@ export const metadata = { title: "Dashboard" };
 /**
  * `/dashboard` — the daily workspace, served as a Server Component.
  *
- * Prefetches the three resources the first screen needs: the merged plan (so
- * "Today's Plan" is populated in the HTML), the `all` analytics projection, and
- * the unfiltered attempt list the outcome cards are joined against. Keys come
- * from the same factories the client hooks import.
+ * Prefetches the resources the first screen needs: the merged plan (so
+ * "Today's Plan" is populated in the HTML), the user's own schedules (so the
+ * Schedules panel and week band agree with the calendar ring on first paint),
+ * the `all` analytics projection, and the unfiltered attempt list the outcome
+ * cards are joined against. Keys come from the same factories the client hooks
+ * import.
  */
 export default async function DashboardPage() {
   const { id: userId } = await requireUser();
@@ -41,6 +45,10 @@ export default async function DashboardPage() {
         ...(await getPlanPayload(userId)),
         today: istTodayIso(),
       }),
+    },
+    {
+      key: planCollectionKeys.current(),
+      load: async () => (await safely(() => listPlans(userId))) ?? undefined,
     },
     {
       key: analyticsKeys.request(params),

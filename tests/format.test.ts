@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   isIsoDate,
   istDateKey,
+  istNowMinute,
   longDate,
   shortDate,
   timeOfDayLabel,
@@ -20,6 +21,16 @@ test("invalid legacy dates render safely without inventing a date", () => {
   assert.equal(istDateKey("not-a-date"), "");
   assert.equal(shortDate("not-a-date"), "—");
   assert.equal(longDate("not-a-date"), "—");
+});
+
+test("the IST clock reads minutes after IST midnight across the UTC day", () => {
+  assert.equal(istNowMinute("2026-11-04T00:00:00+05:30"), 0);
+  assert.equal(istNowMinute("2026-11-04T09:30:00+05:30"), 570);
+  assert.equal(istNowMinute("2026-11-04T18:29:00Z"), 1_439);
+  assert.equal(istNowMinute("2026-11-04T18:30:00Z"), 0);
+  assert.equal(istNowMinute("2026-11-04T12:00:00+05:30"), 720);
+  assert.equal(istNowMinute(new Date("2026-11-04T00:00:00Z")), 330);
+  assert.ok(Number.isNaN(istNowMinute("not-a-date")));
 });
 
 test("ISO date validation rejects datetime strings and impossible dates", () => {

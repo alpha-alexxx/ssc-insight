@@ -2,23 +2,24 @@
 title: Dashboard
 status: Active
 phase-introduced: 7
-last-updated: 2026-12-20
+last-updated: 2026-12-31
 last-updated-in: 7b
 related: [authentication.md, ../architecture/api-contracts.md]
 ---
 
 # Dashboard — Feature Documentation
 
-The daily workspace home: today's plan sections, week strip, recent
-attempts, outcome cards, and the AI coach card.
+The daily workspace home: today's plan sections (study plan, Schedules,
+personal tasks), week strip, recent attempts, outcome cards, and the AI
+coach card.
 
 ## Data flow (verified)
 
 - Server `page.tsx` authenticates (`requireUser()`), prefetches plan +
-  "all"-scope analytics + attempts into the TanStack Query cache via
-  `prefetchInto`/`safely`, and renders the client shell inside
-  `HydrationBoundary` — the dashboard paints with data, no client fetch
-  waterfall.
+  schedules (`planCollectionKeys.current()`) + "all"-scope analytics + attempts
+  into the TanStack Query cache via `prefetchInto`/`safely`, and renders the
+  client shell inside `HydrationBoundary` — the dashboard paints with data, no
+  client fetch waterfall.
 - The client view reads only from the query cache; mutations elsewhere
   (logging an attempt, checking plan items) invalidate the feature keys and
   the dashboard re-renders from fresh queries.
@@ -30,7 +31,8 @@ attempts, outcome cards, and the AI coach card.
 | Widget                                            | Source                                                           |
 | ------------------------------------------------- | ---------------------------------------------------------------- |
 | Today's plan sections (plan work, revision queue) | study-plan queries (IST-day scoped)                              |
-| Week strip                                        | plan progress per day; `WeekStripSkeleton` while loading         |
+| Schedules panel                                   | plans collection query (prefetched); shared `PlanItemRow` rows   |
+| Week strip                                        | `dayUnits` over all four calendar layers; `WeekStripSkeleton`    |
 | Recent attempts panel                             | attempts list (truncated flag honored)                           |
 | Outcome cards                                     | analytics (active exam/tier scope)                               |
 | AI coach card                                     | AI feature (BYO key or deployment key; hidden when unconfigured) |
@@ -54,6 +56,10 @@ attempts, outcome cards, and the AI coach card.
   page's demo data is the only synthetic surface, by design).
 - Analytics are scoped to the active exam/tier (`ExamScopeProvider`).
 - Dates are IST-day keys (Asia/Kolkata), consistent with plan/calendar.
+- The Schedules panel reads `planItemEntriesForDate` and `PlanItemRow`;
+  ticking writes only the schedule item, and Add row opens `PlanItemEditor`.
+- The week band counts the same `dayUnits` as the calendar ring; the lead
+  block's Assignments reading and the Next fallback stay plan-only.
 
 ## Obligations
 

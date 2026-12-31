@@ -165,7 +165,7 @@ export function PlanItemEditor({
           <DialogDescription>
             {item
               ? "A row of your own schedule — separate from the study plan and your personal tasks."
-              : "Schedule rows appear on the calendar under Custom schedules."}
+              : "Schedule rows appear on the calendar under Schedules."}
           </DialogDescription>
         </DialogHeader>
         <DialogBody>

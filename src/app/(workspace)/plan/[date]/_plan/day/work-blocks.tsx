@@ -330,7 +330,7 @@ export function TodoBlock({
 
 /* ------------------------------- frame -------------------------------- */
 
-function BlockFrame({
+export function BlockFrame({
   title,
   count,
   done,
