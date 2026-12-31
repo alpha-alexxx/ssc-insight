@@ -65,11 +65,21 @@ export type TodoHistoryDraft = {
   suggestedGroupName?: string;
 };
 
+/** Why a history row still asks for attention; settled, checked rows have none. */
+export type ToolHistoryAttention = "unchecked" | "failed" | "cancelled";
+
 type ToolHistoryBase = {
   id: string;
   title?: string;
   prompt: string;
   status: ToolHistoryStatus;
+  /**
+   * True once the person has seen the settled run (the panel was visible when
+   * it completed, or they opened the saved entry). Failed/cancelled runs and
+   * results that landed while the tab was hidden stay `false` and carry a
+   * stale/attention marker until checked.
+   */
+  checked?: boolean;
   reasoning?: string;
   stages?: string[];
   error?: string;
@@ -111,6 +121,7 @@ export type ToolHistorySnapshot =
       prompt: string;
       window: MockAnalysisWindow;
       result?: MockAnalysisResult;
+      checked?: boolean;
       reasoning?: string;
       stages?: string[];
       error?: string;
@@ -124,6 +135,7 @@ export type ToolHistorySnapshot =
       endDate?: string;
       draft?: TodoHistoryDraft;
       applied?: { count: number; labels: string[] };
+      checked?: boolean;
       reasoning?: string;
       stages?: string[];
       error?: string;
@@ -135,6 +147,7 @@ export type ToolHistorySnapshot =
       prompt: string;
       setup?: ToolHistoryMockSetup | null;
       draft?: ExtractionDraft;
+      checked?: boolean;
       reasoning?: string;
       stages?: string[];
       error?: string;
@@ -150,6 +163,7 @@ const baseShape = {
   title: z.string().max(TITLE_MAX_CHARS).optional(),
   prompt: z.string().max(MAX_TOOL_PROMPT_CHARS),
   status: z.enum(["completed", "failed", "cancelled"]),
+  checked: z.boolean().optional(),
   reasoning: z.string().max(MAX_TOOL_REASONING_CHARS).optional(),
   stages: z.array(z.string().max(32)).max(MAX_STAGES).optional(),
   error: z.string().max(MAX_TOOL_ERROR_CHARS).optional(),
@@ -291,6 +305,39 @@ export function toolHistoryStatusLabel(status: ToolHistoryStatus): string {
     case "cancelled":
       return "Cancelled";
   }
+}
+
+/**
+ * A settled tool entry asks for attention only when it was left in mid or its
+ * result has not been checked yet: failed/cancelled runs until opened or
+ * retried, and completed results that landed while the tab was hidden.
+ * Legacy records without `checked` treat completed as checked and
+ * failed/cancelled as still needing attention.
+ */
+export function toolHistoryAttention(record: ToolHistoryRecord): ToolHistoryAttention | null {
+  if (record.checked === true) return null;
+  if (record.status === "completed") return record.checked === false ? "unchecked" : null;
+  return record.status === "failed" ? "failed" : "cancelled";
+}
+
+/** Whether a settled status is checked by default (the flow completes in view). */
+export function settledRunChecked(status: ToolHistoryStatus): boolean {
+  if (status !== "completed") return false;
+  return typeof document === "undefined" || document.visibilityState !== "hidden";
+}
+
+/** Mark one saved entry as checked, preserving list order and timestamps. */
+export function markToolHistoryChecked(
+  records: ToolHistoryRecord[],
+  id: string,
+): ToolHistoryRecord[] {
+  let changed = false;
+  const next = records.map((record) => {
+    if (record.id !== id || record.checked === true) return record;
+    changed = true;
+    return { ...record, checked: true };
+  });
+  return changed ? next : records;
 }
 
 function truncateTitle(text: string): string {
@@ -457,11 +504,13 @@ export function upsertToolHistory(
   const previous = records.find((record) => record.id === sessionId);
   const existing = previous && previous.kind === snapshot.kind ? previous : undefined;
   const timestamp = now.toISOString();
+  const checked = snapshot.checked ?? (snapshot.status === "completed" ? true : false);
   const base: ToolHistoryBase = {
     id: sessionId,
     ...(existing?.title ? { title: existing.title } : {}),
     prompt: clean(snapshot.prompt, MAX_TOOL_PROMPT_CHARS) || existing?.prompt || "",
     status: snapshot.status,
+    checked,
     ...(snapshot.reasoning !== undefined
       ? clean(snapshot.reasoning, MAX_TOOL_REASONING_CHARS)
         ? { reasoning: clean(snapshot.reasoning, MAX_TOOL_REASONING_CHARS) }

@@ -28,6 +28,8 @@ import { SearchInput } from "@/components/ui/search-input";
 export type ChatSummaryKind = "chat" | "analyse" | "todos" | "extract";
 export type ChatSummaryStatus =
   "queued" | "running" | "completed" | "failed" | "cancelled" | "expired";
+/** Only entries left in mid or not checked carry a marker; settled rows stay quiet. */
+export type ChatAttention = "running" | "unchecked" | "failed" | "cancelled" | "expired";
 
 export interface ChatSummary {
   id: string;
@@ -41,9 +43,15 @@ export interface ChatSummary {
   messages?: Array<{ content: string }>;
   /** Which Ask surface produced this entry: a chat or a saved/active tool run. */
   kind?: ChatSummaryKind;
-  /** Run state; saved tool entries are completed, live background runs pulse. */
+  /** Run state; saved tool entries keep their settled status. */
   status?: ChatSummaryStatus;
-  /** A live background run: selecting resumes it and row management stays closed. */
+  /**
+   * Stale/attention marker for incomplete work only: running, a result that
+   * has not been checked yet, a failed run, or a cancelled run. Omit for
+   * ordinary completed/checked entries so their row shows no dot.
+   */
+  attention?: ChatAttention | null;
+  /** A live/resumable background run: selecting resumes it and management stays closed. */
   live?: boolean;
 }
 
@@ -77,30 +85,30 @@ const HISTORY_STATUS_LABEL: Record<ChatSummaryStatus, string> = {
   expired: "Expired",
 };
 
-/** The row's themed dot: type color for a settled entry, status ink for an active or failed run. */
-function historyDotClass(chat: ChatSummary): string {
-  if (chat.status === "queued" || chat.status === "running")
-    return "bg-primary animate-pulse motion-reduce:animate-none";
-  if (chat.status === "failed") return "bg-destructive";
-  if (chat.status === "cancelled" || chat.status === "expired") return "bg-muted-foreground/50";
-  switch (chat.kind) {
-    case "analyse":
-      return "bg-chart-2";
-    case "todos":
-      return "bg-success";
-    case "extract":
-      return "bg-warning";
-    default:
-      return "bg-primary/60";
-  }
-}
+const ATTENTION_DOT: Record<ChatAttention, string> = {
+  running: "bg-primary animate-pulse motion-reduce:animate-none",
+  unchecked: "bg-warning",
+  failed: "bg-destructive",
+  cancelled: "bg-warning",
+  expired: "bg-muted-foreground/50",
+};
+
+const ATTENTION_LABEL: Record<ChatAttention, string> = {
+  running: "In progress",
+  unchecked: "Not checked yet",
+  failed: "Failed — needs attention",
+  cancelled: "Cancelled before finishing",
+  expired: "Expired",
+};
 
 function historyKindNote(chat: ChatSummary): string {
   const kind = chat.kind ?? "chat";
   const parts: string[] = [];
   if (kind !== "chat") parts.push(HISTORY_KIND_LABEL[kind]);
-  if (chat.status && chat.status !== "completed") parts.push(HISTORY_STATUS_LABEL[chat.status]);
-  else if (chat.live) parts.push("Running in background");
+  const attention = chat.attention ?? null;
+  if (attention) parts.push(ATTENTION_LABEL[attention]);
+  else if (chat.status && chat.status !== "completed")
+    parts.push(HISTORY_STATUS_LABEL[chat.status]);
   return parts.join(", ");
 }
 
@@ -286,6 +294,7 @@ function Row({
   const generating = Boolean(chat.generating || !chat.title);
   const title = useArrivingTitle(chat.title, generating, reduced);
   const kind = chat.kind ?? "chat";
+  const attention = chat.attention ?? null;
   const kindNote = historyKindNote(chat);
   const excerpt = chat.messages
     ?.at(-1)
@@ -410,8 +419,10 @@ function Row({
           ref={rowRef}
           type="button"
           data-chat=""
+          data-chat-id={chat.id}
           data-chat-kind={kind}
           data-chat-status={chat.status ?? undefined}
+          data-chat-attention={attention ?? undefined}
           aria-current={active ? "page" : undefined}
           onClick={onSelect}
           className={`focus-ring cursor-pointer flex ${rowHeight} min-w-0 flex-1 items-center gap-2 rounded-[var(--radius-control)] py-1 pl-1.5 pr-1 text-left text-ask text-foreground/85 transition-colors duration-200 motion-reduce:transition-none`}
@@ -434,21 +445,13 @@ function Row({
           </span>
           <span className="block min-w-0 flex-1">
             <span
-              className={`flex min-w-0 items-center gap-1.5 leading-5 ${active ? "font-semibold" : "font-medium"}`}
+              className={`block truncate leading-5 ${active ? "font-semibold" : "font-medium"}`}
             >
-              <span
-                aria-hidden="true"
-                data-history-dot={kind}
-                data-history-status={chat.status ?? "completed"}
-                className={`size-1.5 shrink-0 rounded-full ${historyDotClass(chat)}`}
-              />
-              <span className="min-w-0 truncate">
-                {generating ? (
-                  <span className={SHIMMER}>New chat</span>
-                ) : (
-                  <Mark text={title} query={query} />
-                )}
-              </span>
+              {generating ? (
+                <span className={SHIMMER}>New chat</span>
+              ) : (
+                <Mark text={title} query={query} />
+              )}
             </span>
             {showExcerpt && excerpt ? (
               <span className="mt-px block truncate text-ask font-normal leading-4 text-muted-foreground">
@@ -456,6 +459,13 @@ function Row({
               </span>
             ) : null}
           </span>
+          {attention ? (
+            <span
+              aria-hidden="true"
+              data-history-attention={attention}
+              className={`ml-auto size-1.5 shrink-0 rounded-full ${ATTENTION_DOT[attention]}`}
+            />
+          ) : null}
         </IconDriveButton>
         {!generating && actions.length > 0 && (
           <span className="pointer-events-none flex shrink-0 items-center opacity-0 transition-opacity duration-150 group-focus-within/row:opacity-100 group-hover/row:opacity-100 [@media(hover:none)]:opacity-100 [@media(hover:none)]:pointer-events-auto group-hover/row:pointer-events-auto group-focus-within/row:pointer-events-auto">

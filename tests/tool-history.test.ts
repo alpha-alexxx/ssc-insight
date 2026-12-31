@@ -5,10 +5,13 @@ import {
   TOOL_HISTORY_STORAGE_KEY,
   loadToolHistory,
   liveToolTitle,
+  markToolHistoryChecked,
   parseToolHistory,
   removeToolHistory,
   renameToolHistory,
   saveToolHistory,
+  settledRunChecked,
+  toolHistoryAttention,
   toolHistoryKindLabel,
   toolHistoryMessages,
   toolHistoryStatusLabel,
@@ -332,4 +335,124 @@ test("invalid persisted analyse payloads are rejected instead of leaking into th
     },
   ]);
   assert.equal(parsed.length, 0);
+});
+
+test("completed runs are checked by default; failed and cancelled stay flagged", () => {
+  const completed = upsertToolHistory([], {
+    kind: "analyse",
+    sessionId: "done-1",
+    status: "completed",
+    prompt: "",
+    window: "last-20",
+    result: emptyResult,
+  });
+  assert.equal(completed[0]!.checked, true);
+  assert.equal(toolHistoryAttention(completed[0]!), null);
+
+  const failed = upsertToolHistory([], {
+    kind: "analyse",
+    sessionId: "failed-1",
+    status: "failed",
+    prompt: "",
+    window: "last-20",
+    error: "Provider busy",
+  });
+  assert.equal(failed[0]!.checked, false);
+  assert.equal(toolHistoryAttention(failed[0]!), "failed");
+
+  const cancelled = upsertToolHistory([], {
+    kind: "todos",
+    sessionId: "cancelled-1",
+    status: "cancelled",
+    prompt: "Plan week",
+  });
+  assert.equal(cancelled[0]!.checked, false);
+  assert.equal(toolHistoryAttention(cancelled[0]!), "cancelled");
+});
+
+test("a result that lands while the tab is hidden is unchecked until opened", () => {
+  const hidden = upsertToolHistory(
+    [],
+    {
+      kind: "extract",
+      sessionId: "hidden-1",
+      status: "completed",
+      prompt: "",
+      checked: false,
+      draft: {
+        name: "CGL Mock 4",
+        platform: "Testbook",
+        date: "2026-12-30",
+        type: "full",
+        subjects: [],
+        rank: null,
+        participants: null,
+        percentile: null,
+        modelWarnings: [],
+        issues: [],
+        confidence: "medium",
+      },
+    },
+    now("2026-12-31T10:00:00.000Z"),
+  );
+  assert.equal(hidden[0]!.checked, false);
+  assert.equal(toolHistoryAttention(hidden[0]!), "unchecked");
+
+  const marked = markToolHistoryChecked(hidden, "hidden-1");
+  assert.equal(marked[0]!.checked, true);
+  assert.equal(toolHistoryAttention(marked[0]!), null);
+  assert.equal(marked[0]!.updatedAt, "2026-12-31T10:00:00.000Z", "checking keeps ordering");
+  assert.equal(markToolHistoryChecked(marked, "hidden-1"), marked, "checking twice is a no-op");
+});
+
+test("legacy stored records without a checked flag infer attention from status", () => {
+  const parsed = parseToolHistory([
+    {
+      id: "legacy-done",
+      kind: "analyse",
+      status: "completed",
+      prompt: "Old analysis",
+      window: "last-20",
+      createdAt: "2026-12-30T10:00:00.000Z",
+      updatedAt: "2026-12-30T10:00:00.000Z",
+    },
+    {
+      id: "legacy-failed",
+      kind: "extract",
+      status: "failed",
+      prompt: "Old failure",
+      error: "Timed out",
+      createdAt: "2026-12-30T11:00:00.000Z",
+      updatedAt: "2026-12-30T11:00:00.000Z",
+    },
+  ]);
+  assert.equal(toolHistoryAttention(parsed.find((r) => r.id === "legacy-done")!), null);
+  assert.equal(toolHistoryAttention(parsed.find((r) => r.id === "legacy-failed")!), "failed");
+});
+
+test("settledRunChecked is true for completed runs in a visible tab and false otherwise", () => {
+  const original = globalThis.document;
+  try {
+    // No document (SSR/tests): completed is treated as checked.
+    assert.equal(settledRunChecked("completed"), true);
+    assert.equal(settledRunChecked("failed"), false);
+    assert.equal(settledRunChecked("cancelled"), false);
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: { visibilityState: "hidden" },
+    });
+    assert.equal(settledRunChecked("completed"), false);
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: { visibilityState: "visible" },
+    });
+    assert.equal(settledRunChecked("completed"), true);
+    assert.equal(settledRunChecked("failed"), false);
+  } finally {
+    if (original === undefined) {
+      delete (globalThis as { document?: unknown }).document;
+    } else {
+      Object.defineProperty(globalThis, "document", { configurable: true, value: original });
+    }
+  }
 });

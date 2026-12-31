@@ -21,7 +21,11 @@ import { cancelAiRun, followAiRun, getAiRun, startAiRun } from "@/features/ai/cl
 import { rememberLocalRun, updateLocalRun } from "@/features/ai/client/run-registry";
 import { partialExtractionPreview, type PartialExtractionPreview } from "@/features/ai/partial";
 import { SavedToolProcess } from "@/features/ai/client/saved-tool-process";
-import type { MockHistoryRecord, ToolHistorySnapshot } from "@/features/ai/tool-history";
+import {
+  settledRunChecked,
+  type MockHistoryRecord,
+  type ToolHistorySnapshot,
+} from "@/features/ai/tool-history";
 import { stagePlanFor } from "@/features/ai/tool-stages";
 import { AiSettingsForm } from "@/features/ai/client/ai-settings-form";
 import { ExtractionReview } from "@/features/attempts/client/extraction-review";
@@ -575,6 +579,7 @@ export function LogMockFlow({
       status,
       prompt: lastPayload.current?.text ?? "",
       setup: extra?.setup ?? lastPayload.current?.setup ?? null,
+      checked: settledRunChecked(status),
       ...(extra?.draft ? { draft: extra.draft } : {}),
       ...(reasoningRef.current ? { reasoning: reasoningRef.current } : {}),
       ...(stagesRef.current.length ? { stages: stagesRef.current } : {}),

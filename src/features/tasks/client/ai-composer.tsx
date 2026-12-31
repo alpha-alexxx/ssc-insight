@@ -20,10 +20,11 @@ import { api, ApiError } from "@/platform/http/browser-api-client";
 import { cancelAiRun, followAiRun, getAiRun, startAiRun } from "@/features/ai/client/run-client";
 import { rememberLocalRun, updateLocalRun } from "@/features/ai/client/run-registry";
 import { partialTodoPreview, type PartialTodoPreview } from "@/features/ai/partial";
-import type {
-  TodoHistoryDraft,
-  TodoHistoryRecord,
-  ToolHistorySnapshot,
+import {
+  settledRunChecked,
+  type TodoHistoryDraft,
+  type TodoHistoryRecord,
+  type ToolHistorySnapshot,
 } from "@/features/ai/tool-history";
 import { stagePlanFor } from "@/features/ai/tool-stages";
 import { MAX_TODO_PROMPT_CHARS, type AiCredentialSummary } from "@/features/ai/client-types";
@@ -1522,6 +1523,7 @@ function TodoAiComposerInner({
       sessionId,
       status,
       prompt: meta?.prompt ?? promptRef.current ?? "",
+      checked: extra?.applied ? true : settledRunChecked(status),
       ...(meta?.date ? { date: meta.date } : {}),
       ...(meta?.endDate ? { endDate: meta.endDate } : {}),
       ...(latestDraft ? { draft: draftToHistoryDraft(latestDraft) } : {}),

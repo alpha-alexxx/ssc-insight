@@ -935,7 +935,7 @@ const SPECS: ApiRouteSpec[] = [
     auth: "session",
     surface: "ai",
     factors: ["core-read"],
-    note: "Owner-scoped active and recent background AI run summaries for Resume run.",
+    note: "Owner-scoped active and recent background AI run summaries shown as history rows.",
   },
   {
     key: "GET /api/ai/runs/[id]",

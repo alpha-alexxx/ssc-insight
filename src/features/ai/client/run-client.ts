@@ -160,7 +160,7 @@ export async function followAiRun(
         continue;
       }
       throw new ApiError(
-        "Could not reconnect to the AI run. Tap Resume run.",
+        "Could not reconnect to the AI run. Open it from history to try again.",
         503,
         "REQUEST_ERROR",
       );

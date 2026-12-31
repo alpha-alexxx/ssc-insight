@@ -543,6 +543,7 @@ describe("MockAnalysisFlow", () => {
         prompt: "focus on GA",
         window: "last-50",
         result,
+        checked: true,
         reasoning: "Checking the trend.",
         stages: ["read"],
       }),
@@ -564,6 +565,7 @@ describe("MockAnalysisFlow", () => {
         kind: "analyse",
         sessionId: "run-failed",
         status: "failed",
+        checked: false,
         error: "Network down",
       }),
     );

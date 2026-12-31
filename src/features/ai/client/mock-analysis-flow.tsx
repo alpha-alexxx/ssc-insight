@@ -8,7 +8,11 @@ import { AiSettingsForm } from "@/features/ai/client/ai-settings-form";
 import { ThinkingTrace } from "@/features/ai/client/thinking-trace";
 import { MockAnalysisReportView } from "@/features/ai/client/mock-analysis-report";
 import { SavedToolProcess } from "@/features/ai/client/saved-tool-process";
-import type { AnalyseHistoryRecord, ToolHistorySnapshot } from "@/features/ai/tool-history";
+import {
+  settledRunChecked,
+  type AnalyseHistoryRecord,
+  type ToolHistorySnapshot,
+} from "@/features/ai/tool-history";
 import { ApiError } from "@/platform/http/browser-api-client";
 import { stagePlanFor } from "@/features/ai/tool-stages";
 import {
@@ -118,6 +122,7 @@ export function MockAnalysisFlow({
       status,
       prompt: last?.prompt ?? "",
       window: last?.window ?? "last-20",
+      checked: settledRunChecked(status),
       ...(extra?.result ? { result: extra.result } : {}),
       ...(reasoningRef.current ? { reasoning: reasoningRef.current } : {}),
       ...(stagesRef.current.length ? { stages: stagesRef.current } : {}),

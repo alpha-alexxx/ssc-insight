@@ -11,7 +11,11 @@ import {
 } from "@/features/ai/client/prompt-composer";
 import { ChatScroll } from "@/features/ai/client/chat-scroll";
 import { ChatNotice } from "@/features/ai/client/chat-notice";
-import { ChatHistory, type ChatSummary } from "@/features/ai/client/chat-history";
+import {
+  ChatHistory,
+  type ChatAttention,
+  type ChatSummary,
+} from "@/features/ai/client/chat-history";
 import { UsageMeter } from "@/components/ui/usage-meter";
 import { UsageLimits, type ContextPart, type PlanLimit } from "@/components/ui/usage-limits";
 import { ApprovalCard } from "@/components/ui/approval-card";
@@ -72,19 +76,21 @@ import { cn } from "@/components/ui/class-names";
 import { addIsoDays, istTodayIso } from "@/features/study-plan/view-model";
 import { AskMessage } from "./ask-message";
 import { AnalysisDataPicker } from "./analysis-data-picker";
-import { RunResumeBar } from "@/features/ai/client/run-resume-bar";
 import {
   getLocalRunsSnapshot,
   subscribeLocalRuns,
   type LocalRunDescriptor,
 } from "@/features/ai/client/run-registry";
-import { isActiveRunStatus } from "@/features/ai/runs";
+import { listAiRuns } from "@/features/ai/client/run-client";
+import { isActiveRunStatus, type AiRunSummary } from "@/features/ai/runs";
 import {
   liveToolTitle,
   loadToolHistory,
+  markToolHistoryChecked,
   removeToolHistory,
   renameToolHistory,
   saveToolHistory,
+  toolHistoryAttention,
   toolHistoryKindLabel,
   toolHistoryMessages,
   toolHistoryTitle,
@@ -314,6 +320,19 @@ export function AskView({
     getLocalRunsSnapshot,
     () => EMPTY_LOCAL_RUNS,
   );
+  /** Active/recent owned runs not known to this device; listed only in history. */
+  const [serverRuns, setServerRuns] = React.useState<AiRunSummary[]>([]);
+  React.useEffect(() => {
+    let cancelled = false;
+    void listAiRuns()
+      .then((runs) => {
+        if (!cancelled) setServerRuns(runs.filter((run) => run.feature !== "chat"));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   /** Attachments prepared for the next turn (already downscaled). Chat sends
    * them with the turn; Mock reads them as the run's screenshots. */
   const [attachments, setAttachments] = React.useState<ChatAttachment[]>([]);
@@ -469,7 +488,8 @@ export function AskView({
         title: conversation.title,
         updatedAt: new Date(conversation.updatedAt),
         kind: "chat",
-        ...(running ? { status: "running" as const } : {}),
+        status: running ? ("running" as const) : undefined,
+        attention: running ? ("running" as const) : null,
         // Search matches the conversation body, not just its title.
         messages: conversation.messages.map((message) => ({
           content: message.content,
@@ -482,30 +502,67 @@ export function AskView({
       updatedAt: new Date(record.updatedAt),
       kind: record.kind,
       status: record.status,
+      attention: toolHistoryAttention(record),
       messages: toolHistoryMessages(record),
     }));
     const savedIds = new Set(toolHistory.map((record) => record.id));
-    const activeEntries: ChatSummary[] = localRuns
-      .filter(
-        (run) => run.feature !== "chat" && isActiveRunStatus(run.status) && !savedIds.has(run.id),
-      )
+    const localIds = new Set(localRuns.map((run) => run.id));
+    // Runs still live in the device registry (running, or left unsettled after
+    // a tab closed) surface in history only; no bar above the composer.
+    const localEntries: ChatSummary[] = localRuns
+      .filter((run) => run.feature !== "chat" && !savedIds.has(run.id) && run.status !== "expired")
       .map((run) => {
         const kind = run.feature as "analyse" | "todos" | "extract";
+        const attention: ChatAttention = isActiveRunStatus(run.status)
+          ? "running"
+          : run.status === "failed"
+            ? "failed"
+            : run.status === "cancelled"
+              ? "cancelled"
+              : "unchecked";
         return {
           id: run.id,
           title: liveToolTitle(kind, run.prompt ?? "", run.window),
           updatedAt: new Date(run.updatedAt),
           kind,
           status: run.status,
+          attention,
           live: true,
           messages: [
             { content: run.prompt ?? "" },
-            { content: `${toolHistoryKindLabel(kind)} · Running in background` },
+            {
+              content: `${toolHistoryKindLabel(kind)} · ${
+                attention === "running" ? "Running in background" : "Not checked yet"
+              }`,
+            },
           ],
         };
       });
-    return [...activeEntries, ...savedEntries, ...chatEntries];
-  }, [ai.chat.history.conversations, toolHistory, localRuns]);
+    // Runs from another device or before local storage existed: active runs and
+    // finished results awaiting review, still listed only inside history.
+    const serverEntries: ChatSummary[] = serverRuns
+      .filter(
+        (run) =>
+          !savedIds.has(run.id) &&
+          !localIds.has(run.id) &&
+          (isActiveRunStatus(run.status) || (run.status === "completed" && run.hasResult)),
+      )
+      .map((run) => {
+        const kind = run.feature as "analyse" | "todos" | "extract";
+        const attention: ChatAttention = isActiveRunStatus(run.status) ? "running" : "unchecked";
+        return {
+          id: run.id,
+          title: liveToolTitle(kind, "", null),
+          updatedAt: new Date(run.updatedAt),
+          kind,
+          status: run.status,
+          attention,
+          live: true,
+          messages: [{ content: `${toolHistoryKindLabel(kind)} · Not checked yet` }],
+        };
+      });
+    return [...localEntries, ...serverEntries, ...savedEntries, ...chatEntries];
+  }, [ai.chat.history.conversations, toolHistory, localRuns, serverRuns]);
 
   const activeChatTitle = restoredTool
     ? toolHistoryTitle(restoredTool)
@@ -801,8 +858,8 @@ export function AskView({
    */
   const changeMode = (next: ComposerMode) => {
     attachmentAbort.current.abort();
-    // Leaving a mode only detaches its reader. Background AI runs keep going;
-    // the local registry/owner list offers Resume run when you return.
+    // Leaving a mode only detaches its reader. Background AI runs keep going
+    // and reappear as history rows (device registry + owner-scoped run list).
     toolAbort.current = null;
     setToolBusy(false);
     setTodoRun(null);
@@ -868,7 +925,11 @@ export function AskView({
           }
         : null,
     );
-    setRestoredTool(record);
+    const checkedRecord = record.checked === true ? record : { ...record, checked: true };
+    if (record.checked !== true) {
+      updateToolHistory((current) => markToolHistoryChecked(current, record.id));
+    }
+    setRestoredTool(checkedRecord);
     setActiveToolSessionId(record.id);
   };
 
@@ -924,13 +985,30 @@ export function AskView({
       openToolHistoryRecord(record);
       return;
     }
-    const activeRun = localRuns.find(
-      (run) => run.id === id && run.feature !== "chat" && isActiveRunStatus(run.status),
+    const localRun = localRuns.find(
+      (run) => run.id === id && run.feature !== "chat" && run.status !== "expired",
     );
-    if (activeRun) {
+    if (localRun) {
       ai.chat.history.newChat();
-      resumeBackgroundRun(activeRun);
-      setActiveToolSessionId(activeRun.id);
+      resumeBackgroundRun(localRun);
+      setActiveToolSessionId(localRun.id);
+      return;
+    }
+    const remoteRun = serverRuns.find(
+      (run) =>
+        run.id === id &&
+        (isActiveRunStatus(run.status) || (run.status === "completed" && run.hasResult)),
+    );
+    if (remoteRun) {
+      ai.chat.history.newChat();
+      resumeBackgroundRun({
+        id: remoteRun.id,
+        feature: remoteRun.feature,
+        status: remoteRun.status,
+        createdAt: remoteRun.createdAt,
+        updatedAt: remoteRun.updatedAt,
+      });
+      setActiveToolSessionId(remoteRun.id);
       return;
     }
     if (!ai.chat.history.conversations.some((conversation) => conversation.id === id)) return;
@@ -965,6 +1043,7 @@ export function AskView({
       return;
     }
     if (localRuns.some((run) => run.id === id)) return;
+    if (serverRuns.some((run) => run.id === id)) return;
     ai.chat.history.remove(id);
   };
 
@@ -1942,19 +2021,6 @@ export function AskView({
                 }}
               />
             ) : null}
-
-            <RunResumeBar
-              skipFeature={
-                mode === "analyse" && analysisRun
-                  ? "analyse"
-                  : mode === "todos" && todoRun
-                    ? "todos"
-                    : mode === "mock" && mockRun
-                      ? "extract"
-                      : undefined
-              }
-              onResume={resumeBackgroundRun}
-            />
 
             <PromptComposer
               key="ask-composer"
