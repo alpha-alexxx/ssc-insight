@@ -226,8 +226,13 @@ export function useAiWorkspace() {
         window.qaState.chatStops++;
         setState((current) => ({ ...current, streaming: false, phase: "ready" }));
       },
-      regenerate: () => {},
+      versionIndexes: {},
+      selectVersion: () => {},
+      editResend: () => {},
+      regenerateLast: () => {},
       retryLast: () => {},
+      updateAnswer: () => {},
+      regenerate: () => {},
       rewrite: () => {},
       history: {
         activeId: null,

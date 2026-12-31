@@ -32,6 +32,7 @@ import { SecurityPanel } from "./security-panel";
 import { ConnectionsPanel } from "./connections-panel";
 import { AppearancePanel } from "@/features/settings/client/appearance-panel";
 import { AiSettingsForm } from "@/features/ai/client/ai-settings-form";
+import { AiKnowledgePanel } from "@/features/ai/client/ai-knowledge-panel";
 
 /* ------------------------------------------------------------------ */
 /*  Section registry                                                  */
@@ -174,13 +175,22 @@ function SettingsBody({
             {section === "reminders" && <RemindersPanel />}
             {section === "appearance" && <AppearancePanel />}
             {section === "ai" && (
-              <PanelCard
-                icon="sparkles"
-                title="AI provider"
-                description="Optional. The tracker stays fully usable without it."
-              >
-                <AiSettingsForm showHeading={false} />
-              </PanelCard>
+              <div className="flex flex-col gap-4">
+                <PanelCard
+                  icon="sparkles"
+                  title="AI provider"
+                  description="Optional. The tracker stays fully usable without it."
+                >
+                  <AiSettingsForm showHeading={false} />
+                </PanelCard>
+                <PanelCard
+                  icon="folder"
+                  title="AI knowledge"
+                  description="Opt-in sources for owner-scoped search with citations."
+                >
+                  <AiKnowledgePanel />
+                </PanelCard>
+              </div>
             )}
             {section === "security" && <SecurityPanel userName={userName} userEmail={userEmail} />}
             {section === "connections" && <ConnectionsPanel />}

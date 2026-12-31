@@ -164,3 +164,21 @@ export function readAiConfig(env: Env): AiConfig | null {
     visionEnabled: ["1", "true", "yes"].includes(env.AI_VISION?.trim().toLowerCase() ?? ""),
   };
 }
+
+/** Runtime feature flags read once from an env snapshot (pure; no process.env). */
+export type AiRuntimeFlags = {
+  transport: "legacy" | "sdk";
+  tools: boolean;
+  partialStreaming: boolean;
+  rag: boolean;
+};
+
+export function readAiRuntimeFlags(env: Record<string, string | undefined>): AiRuntimeFlags {
+  const truthy = (name: string) => env[name]?.trim().toLowerCase() === "true";
+  return {
+    transport: env.AI_SDK_TRANSPORT?.trim().toLowerCase() === "sdk" ? "sdk" : "legacy",
+    tools: truthy("AI_TOOLS_ENABLED"),
+    partialStreaming: truthy("AI_PARTIAL_STREAMING"),
+    rag: truthy("AI_RAG_ENABLED"),
+  };
+}

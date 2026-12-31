@@ -19,6 +19,7 @@ import { cn } from "@/components/ui/class-names";
 import { ApiError } from "@/platform/http/browser-api-client";
 import { cancelAiRun, followAiRun, getAiRun, startAiRun } from "@/features/ai/client/run-client";
 import { rememberLocalRun, updateLocalRun } from "@/features/ai/client/run-registry";
+import { partialExtractionPreview, type PartialExtractionPreview } from "@/features/ai/partial";
 import { stagePlanFor } from "@/features/ai/tool-stages";
 import { AiSettingsForm } from "@/features/ai/client/ai-settings-form";
 import { ExtractionReview } from "@/features/attempts/client/extraction-review";
@@ -490,6 +491,7 @@ export function LogMockFlow({
   const [reasoning, setReasoning] = useState("");
   /** Real server stage checkpoints reached for this run. */
   const [stages, setStages] = useState<string[]>([]);
+  const [partialExtraction, setPartialExtraction] = useState<PartialExtractionPreview | null>(null);
   /** The AI parse failed (as opposed to a hand-off refusal). */
   const [aiFailed, setAiFailed] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
@@ -578,6 +580,7 @@ export function LogMockFlow({
     setReasoning("");
     setStages([]);
     setStartedAt(Date.now());
+    setPartialExtraction(null);
     let runId = next.resumeRunId ?? null;
     let result: { draft?: ExtractionDraft } | null = null;
     let streamedResult: unknown;
@@ -616,6 +619,11 @@ export function LogMockFlow({
           onStage: (stage) =>
             setStages((current) => (current.includes(stage.id) ? current : [...current, stage.id])),
           onReasoning: (text) => setReasoning((prev) => prev + text),
+          onPartial: (partial) => {
+            if (partial.kind !== "extract-draft") return;
+            const preview = partialExtractionPreview(partial.data);
+            if (preview.name || preview.subjects.length) setPartialExtraction(preview);
+          },
           onResult: (data) => {
             streamedResult = data;
           },
@@ -951,6 +959,22 @@ export function LogMockFlow({
       {(busy || aiFailed) && (
         <div className="flex flex-col gap-2">
           <Plan title="Reading your mock report" tasks={tasks} />
+          {busy && partialExtraction ? (
+            <div className="rounded-xl bg-muted/40 px-3 py-2.5 text-xs leading-relaxed text-foreground shadow-[inset_0_0_0_1px_var(--border)]">
+              <p className="font-medium">Drafting scorecard preview</p>
+              <p className="mt-0.5 text-muted-foreground">
+                {[partialExtraction.name, partialExtraction.date, partialExtraction.type]
+                  .filter(Boolean)
+                  .join(" · ") || "Reading scorecard fields"}
+                {partialExtraction.subjects.length
+                  ? ` · ${partialExtraction.subjects.length} subject${partialExtraction.subjects.length === 1 ? "" : "s"} recognized`
+                  : ""}
+              </p>
+              <p className="mt-1.5 text-muted-foreground">
+                Continue stays blocked until the full draft is validated.
+              </p>
+            </div>
+          ) : null}
           <div className="flex justify-end">
             {busy ? (
               <Button type="button" variant="outline" size="sm" onClick={cancelActiveRun}>

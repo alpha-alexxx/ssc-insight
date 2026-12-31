@@ -3,6 +3,7 @@ import { ok, readBody } from "@/platform/http/server-http";
 import { defineRoute } from "@/platform/route-handler";
 import { TRASH_BULK_MAX } from "@/features/recovery/retention";
 import { softDeleteFiles } from "@/features/storage/server";
+import { deleteKnowledgeSourceByFile } from "@/features/ai/rag/repository";
 
 export const runtime = "nodejs";
 
@@ -22,5 +23,6 @@ export const POST = defineRoute({ kind: "write" }, async ({ request, user }) => 
   // Ids the caller does not own simply do not match, so a foreign id is not
   // reported differently from an already-deleted one.
   const deleted = await softDeleteFiles(user.id, body.ids);
+  for (const id of body.ids) await deleteKnowledgeSourceByFile(user.id, id).catch(() => undefined);
   return ok({ deleted });
 });

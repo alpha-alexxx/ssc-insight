@@ -296,10 +296,12 @@ export function MockAnalysisReportView({
   analysis,
   report,
   onReviewTodos,
+  preview = false,
 }: {
   analysis: MockAnalysisMeasured;
   report: MockAnalysisReport;
   onReviewTodos?: (suggestions: MockAnalysisTodoSuggestion[]) => void;
+  preview?: boolean;
 }) {
   const { coverage, sample, forecast, target } = analysis;
   const smallSample = sample.scopeUnder20 || sample.fullMockBasisUnder20;
@@ -358,7 +360,14 @@ export function MockAnalysisReportView({
 
       <ForecastSection forecast={forecast} explanation={report.forecastExplanation} />
       <WeakAreaSection analysis={analysis} report={report} />
-      <SuggestionsSection suggestions={report.todoSuggestions} onReviewTodos={onReviewTodos} />
+      {preview ? (
+        <p className="border-t border-border pt-4 text-xs leading-5 text-muted-foreground">
+          Still drafting the explanation and suggested to-dos. Review unlocks when the analysis
+          finishes.
+        </p>
+      ) : (
+        <SuggestionsSection suggestions={report.todoSuggestions} onReviewTodos={onReviewTodos} />
+      )}
     </section>
   );
 }

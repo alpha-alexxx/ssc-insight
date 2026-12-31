@@ -12,6 +12,10 @@ import {
 
 export type RunEventHandlers = {
   onStart?: (contextVersion?: string) => void;
+  onToolCall?: (call: { id: string; name: string; input: unknown }) => void;
+  onToolResult?: (call: { id: string; name: string; output: unknown }) => void;
+  onToolError?: (call: { id: string; name: string; code: string; message: string }) => void;
+  onPartial?: (partial: { kind: string; data: unknown }) => void;
   onStage?: (stage: { id: string; label: string }) => void;
   onReasoning?: (text: string) => void;
   onDelta?: (text: string) => void;
@@ -211,6 +215,28 @@ export async function followAiRun(
         case "stage":
           if (typeof event.id === "string" && typeof event.label === "string")
             options.onStage?.({ id: event.id, label: event.label });
+          return;
+        case "tool-call":
+          if (typeof event.id === "string" && typeof event.name === "string")
+            options.onToolCall?.({ id: event.id, name: event.name, input: event.input });
+          return;
+        case "tool-result":
+          if (typeof event.id === "string" && typeof event.name === "string")
+            options.onToolResult?.({ id: event.id, name: event.name, output: event.output });
+          return;
+        case "tool-error":
+          if (typeof event.id === "string" && typeof event.name === "string")
+            options.onToolError?.({
+              id: event.id,
+              name: event.name,
+              code: typeof event.code === "string" ? event.code : "TOOL_ERROR",
+              message:
+                typeof event.message === "string" ? event.message : "The tool could not complete.",
+            });
+          return;
+        case "partial":
+          if (typeof event.kind === "string")
+            options.onPartial?.({ kind: event.kind, data: event.data });
           return;
         case "reasoning":
           if (typeof event.text === "string") options.onReasoning?.(event.text);

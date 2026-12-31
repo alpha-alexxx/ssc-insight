@@ -1467,10 +1467,28 @@ export function AskView({
                       stopped: message.stopped,
                       truncated: message.truncated,
                       versions: message.versions,
+                      toolCalls: message.toolCalls,
+                      sources: message.sources,
                     }}
                     ai={ai}
                     onRetry={() => ai.chat.retryLast()}
                     onReviewTask={reviewTask}
+                    onReviewToolTodos={(suggestions) => {
+                      setPendingMode(null);
+                      setToolSuggestion(null);
+                      setToolSuggestions(
+                        suggestions.map((item) =>
+                          analysisTodoSuggestionToTaskSuggestion({
+                            title: item.title,
+                            notes: item.notes,
+                            priority: item.priority,
+                          }),
+                        ),
+                      );
+                      setToolDirty(false);
+                      if (!todoWindow.date) setTodoWindow(initialTodoWindow());
+                      setMode("todos");
+                    }}
                     screenContext={screen}
                     phase={!isActiveTurn ? "idle" : ai.chat.phase}
                     waitingSince={isActiveTurn ? waitingSince : undefined}

@@ -55,6 +55,66 @@ function parseAnswerVersion(value: unknown): ChatAnswerVersion | null {
   };
 }
 
+function safeBoundedJson(value: unknown, max = 4_000): unknown {
+  try {
+    const text = JSON.stringify(value);
+    if (text === undefined) return undefined;
+    return text.length <= max ? JSON.parse(text) : { truncated: true };
+  } catch {
+    return undefined;
+  }
+}
+
+function parseToolCalls(value: unknown): ChatMessage["toolCalls"] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const calls: NonNullable<ChatMessage["toolCalls"]> = [];
+  for (const item of value.slice(0, 12)) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const record = item as Record<string, unknown>;
+    if (
+      typeof record.id !== "string" ||
+      !record.id ||
+      typeof record.name !== "string" ||
+      !record.name
+    )
+      continue;
+    const status =
+      record.status === "done" || record.status === "error" || record.status === "running"
+        ? record.status
+        : "done";
+    const call: NonNullable<ChatMessage["toolCalls"]>[number] = {
+      id: record.id.slice(0, 120),
+      name: record.name.slice(0, 80),
+      status,
+    };
+    const input = safeBoundedJson(record.input);
+    if (input !== undefined) call.input = input;
+    const output = safeBoundedJson(record.output);
+    if (output !== undefined) call.output = output;
+    if (typeof record.code === "string" && record.code) call.code = record.code.slice(0, 64);
+    if (typeof record.message === "string" && record.message)
+      call.message = record.message.slice(0, 400);
+    calls.push(call);
+  }
+  return calls.length ? calls : undefined;
+}
+
+function parseSources(value: unknown): ChatMessage["sources"] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const sources = value.slice(0, 8).flatMap((item) => {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return [];
+    const record = item as Record<string, unknown>;
+    const name = typeof record.name === "string" ? record.name.trim().slice(0, 160) : "";
+    if (!name) return [];
+    const href =
+      typeof record.href === "string" && /^(https?:\/\/|\/)/.test(record.href)
+        ? record.href.slice(0, 300)
+        : undefined;
+    return [{ name, ...(href ? { href } : {}) }];
+  });
+  return sources.length ? sources : undefined;
+}
+
 function parseMessage(value: unknown): ChatMessage | null {
   if (!value || typeof value !== "object") return null;
   const record = value as Record<string, unknown>;
@@ -68,6 +128,10 @@ function parseMessage(value: unknown): ChatMessage | null {
   if (record.stopped === true) message.stopped = true;
   if (typeof record.runId === "string" && record.runId && record.runId.length <= 80)
     message.runId = record.runId;
+  const toolCalls = parseToolCalls(record.toolCalls);
+  if (toolCalls) message.toolCalls = toolCalls;
+  const sources = parseSources(record.sources);
+  if (sources) message.sources = sources;
   if (typeof record.at === "string" && record.at) message.at = record.at;
   if (Array.isArray(record.versions)) {
     const versions = record.versions

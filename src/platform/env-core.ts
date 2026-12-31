@@ -328,6 +328,41 @@ export const ENV_VARS = [
     description: "relative models-discovery path override.",
   },
   {
+    name: "AI_SDK_TRANSPORT",
+    group: "ai",
+    requirement: "optional",
+    description: 'Transport backend: "sdk" uses the Vercel AI SDK adapter; legacy remains default.',
+    validate: oneOf(["legacy", "sdk"]),
+  },
+  {
+    name: "AI_EMBEDDING_MODEL",
+    group: "ai",
+    requirement: "optional",
+    description:
+      "Optional embedding model id used by owner-scoped RAG (lexical fallback if unset).",
+  },
+  {
+    name: "AI_TOOLS_ENABLED",
+    group: "ai",
+    requirement: "optional",
+    description: '"true" enables model-driven read-only Chat tools.',
+    validate: oneOf(["true", "false"]),
+  },
+  {
+    name: "AI_PARTIAL_STREAMING",
+    group: "ai",
+    requirement: "optional",
+    description: '"true" streams partial structured tool previews.',
+    validate: oneOf(["true", "false"]),
+  },
+  {
+    name: "AI_RAG_ENABLED",
+    group: "ai",
+    requirement: "optional",
+    description: '"true" enables owner-scoped knowledge retrieval and citations in Chat.',
+    validate: oneOf(["true", "false"]),
+  },
+  {
     name: "AI_JSON_MODE",
     group: "ai",
     requirement: "optional",

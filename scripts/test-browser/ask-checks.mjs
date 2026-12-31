@@ -640,6 +640,79 @@ export async function runAskBrowserChecks({
     },
   );
 
+  await run(
+    "Read-only tool cards and citations render and hand a to-do proposal to review",
+    async () => {
+      await reset();
+      await page.evaluate(() => {
+        window.qaState.setChat({
+          messages: [
+            {
+              id: "synthetic-user-1",
+              role: "user",
+              content: "What is my forecast?",
+              at: "2026-12-30T10:00:00.000Z",
+            },
+            {
+              id: "synthetic-assistant-1",
+              role: "assistant",
+              content: "Your forecast is measured from your saved mocks [Quant Notes].",
+              at: "2026-12-30T10:00:01.000Z",
+              toolCalls: [
+                {
+                  id: "call-forecast",
+                  name: "calculateForecast",
+                  status: "done",
+                  input: { window: "last-20" },
+                  output: { forecast: { available: false, reason: "needs-two-full-mocks" } },
+                },
+                {
+                  id: "call-todos",
+                  name: "proposeTodoReview",
+                  status: "done",
+                  output: {
+                    kind: "todo-review-proposal",
+                    needsUserReview: true,
+                    created: false,
+                    suggestions: [
+                      { title: "Quant accuracy drill", notes: "20 questions", priority: "high" },
+                    ],
+                  },
+                },
+              ],
+              sources: [{ name: "Quant Notes" }],
+            },
+          ],
+        });
+      });
+      const forecastCard = page.locator('[data-tool-call="calculateForecast"]');
+      await forecastCard.waitFor();
+      assert.match(await forecastCard.innerText(), /Next-mock forecast/);
+      assert.match(await forecastCard.innerText(), /Done/);
+      const todoCard = page.locator('[data-tool-call="proposeTodoReview"]');
+      await todoCard.waitFor();
+      assert.match(await todoCard.innerText(), /Quant accuracy drill/);
+      const sourceSummary = page.locator("summary").filter({ hasText: "Sources (1)" });
+      await sourceSummary.waitFor();
+      await sourceSummary.click();
+      await page.getByText("Quant Notes", { exact: true }).last().waitFor();
+      assert.equal(await page.evaluate(() => window.qaState.toolStarts), 0);
+      assert.equal(await page.evaluate(() => window.qaState.analysisStarts), 0);
+      await page.getByRole("button", { name: "Review in Plan Todo", exact: true }).click();
+      await page.waitForFunction(() => window.qaState.todoSuggestions?.length === 1);
+      assert.deepEqual(await page.evaluate(() => window.qaState.todoSuggestions), [
+        "Quant accuracy drill",
+      ]);
+      await scope().waitFor();
+      await shot("synthetic-tool-cards-citations");
+      return {
+        cards: ["Next-mock forecast", "Suggested to-dos"],
+        sources: ["Quant Notes"],
+        reviewSeeded: await page.evaluate(() => window.qaState.todoSuggestions),
+      };
+    },
+  );
+
   await run("Real CDP IME and Enter do not submit; Mock has no Todo capsule", async () => {
     await reset();
     await text().fill("Keep prefix: ");

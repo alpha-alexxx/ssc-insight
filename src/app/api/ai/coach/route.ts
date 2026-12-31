@@ -7,7 +7,7 @@ import {
   reservationTokens,
 } from "@/features/ai/quota";
 import { coachMessages, findingMessages } from "@/features/ai/prompts";
-import { createAiProvider } from "@/features/ai/provider";
+import { createRuntimeAiProvider } from "@/features/ai/runtime";
 import { resolveAiConfig } from "@/features/ai/resolve";
 import { outputReserveForSource } from "@/features/ai/resolve-core";
 import {
@@ -151,7 +151,7 @@ export async function POST(request: Request) {
     const deadline = AbortSignal.timeout(ROUTE_AI_DEADLINE_MS);
     let result;
     try {
-      result = await createAiProvider(config).completeJson({
+      result = await createRuntimeAiProvider(config).completeJson({
         messages: anchor
           ? findingMessages(bundle.context, bundle.shape, anchor, viewBlock, bundle.examName)
           : coachMessages(bundle.context, bundle.shape, bundle.examName),

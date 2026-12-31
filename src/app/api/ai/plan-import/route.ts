@@ -14,7 +14,8 @@ import {
   classifyDeadlineError,
   combinedSignal,
 } from "@/features/ai/route-deadline";
-import { createAiProvider, messageText } from "@/features/ai/provider";
+import { messageText } from "@/features/ai/provider";
+import { createRuntimeAiProvider } from "@/features/ai/runtime";
 import { resolveAiConfig } from "@/features/ai/resolve";
 import { outputReserveForSource } from "@/features/ai/resolve-core";
 import { aiLimits } from "@/features/ai/server";
@@ -154,7 +155,7 @@ export async function POST(request: Request) {
     const deadline = AbortSignal.timeout(PLAN_IMPORT_AI_DEADLINE_MS);
     let result;
     try {
-      result = await createAiProvider(config).completeJson({
+      result = await createRuntimeAiProvider(config).completeJson({
         messages,
         // No maxOutputTokens cap — the provider's own default applies.
         // Document parsing has already spent part of the 120s platform ceiling,

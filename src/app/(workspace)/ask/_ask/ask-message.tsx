@@ -18,6 +18,8 @@ import { cn } from "@/components/ui/class-names";
 import { shortDate } from "@/platform/format";
 import { AskMarkdown, markdownColumnClass } from "./ask-markdown";
 import { AskActionBlock } from "./ask-action-block";
+import { ToolInvocationCard, type ReviewableTodoSuggestion } from "./tool-invocation-card";
+import type { ChatToolCall } from "@/features/ai/client-types";
 
 interface AIChat {
   streaming: boolean;
@@ -53,10 +55,12 @@ export interface AskMessageProps {
     error?: string;
     sources?: AnswerSource[];
     followUps?: string[];
+    toolCalls?: ChatToolCall[];
   };
   ai: { chat: AIChat };
   onRetry: () => void;
   onReviewTask: (suggestion: TaskSuggestion) => void;
+  onReviewToolTodos?: (suggestions: ReviewableTodoSuggestion[]) => void;
   screenContext: AiScreenContext;
   phase?: "connecting" | "thinking" | "writing" | "idle" | null;
   waitingSince?: number;
@@ -116,11 +120,12 @@ function AssistantTurn({
   ai,
   onRetry,
   onReviewTask,
+  onReviewToolTodos,
   phase,
   waitingSince,
 }: Pick<
   AskMessageProps,
-  "message" | "ai" | "onRetry" | "onReviewTask" | "phase" | "waitingSince"
+  "message" | "ai" | "onRetry" | "onReviewTask" | "onReviewToolTodos" | "phase" | "waitingSince"
 >) {
   const lastId = ai.chat.messages[ai.chat.messages.length - 1]?.id;
   const isLast = message.id === lastId;
@@ -145,6 +150,7 @@ function AssistantTurn({
         .map((label) => ({ label }))
     : [];
   const hasAnswer = plain.trim().length > 0;
+  const toolCalls = message.toolCalls ?? [];
   const time = clock(message.at);
   const parsed = parseTaskSuggestions(plain);
   /**
@@ -236,7 +242,7 @@ function AssistantTurn({
     </>
   );
 
-  if (!hasAnswer && !live && !message.reasoning) return null;
+  if (!hasAnswer && !live && !message.reasoning && toolCalls.length === 0) return null;
 
   return (
     <article aria-label="Coach reply" className="group/turn flex w-full flex-col pt-0.5">
@@ -263,7 +269,20 @@ function AssistantTurn({
         />
       ) : null}
 
-      {live && !hasAnswer && !message.reasoning ? (
+      {toolCalls.length ? (
+        <div className="mb-2 flex flex-col gap-1.5">
+          {toolCalls.map((call) => (
+            <ToolInvocationCard
+              key={call.id}
+              call={call}
+              live={live}
+              onReviewTodos={onReviewToolTodos}
+            />
+          ))}
+        </div>
+      ) : null}
+
+      {live && !hasAnswer && !message.reasoning && toolCalls.length === 0 ? (
         <ThinkingIndicator
           variant="orbit"
           label={phase === "thinking" ? "Thinking it through" : "Reading your workspace"}
@@ -295,6 +314,31 @@ function AssistantTurn({
           </button>
         </p>
       ) : null}
+      {hasAnswer && !live && message.sources?.length ? (
+        <details className="mt-2 border-t border-border pt-2 text-xs leading-relaxed text-muted-foreground">
+          <summary className="cursor-pointer font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40">
+            Sources ({message.sources.length})
+          </summary>
+          <ul className="mt-1.5 flex list-disc flex-col gap-1 pl-4">
+            {message.sources.map((source) => (
+              <li key={source.name}>
+                {source.href ? (
+                  <a
+                    href={source.href}
+                    className="underline decoration-border underline-offset-2 hover:text-foreground"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {source.name}
+                  </a>
+                ) : (
+                  source.name
+                )}
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
       {hasAnswer && !live ? (
         <div
           className={cn(
@@ -321,6 +365,7 @@ export function AskMessage({
   ai,
   onRetry,
   onReviewTask,
+  onReviewToolTodos,
   phase,
   waitingSince,
 }: AskMessageProps) {
@@ -340,6 +385,7 @@ export function AskMessage({
       ai={ai}
       onRetry={onRetry}
       onReviewTask={onReviewTask}
+      onReviewToolTodos={onReviewToolTodos}
       phase={phase}
       waitingSince={waitingSince}
     />

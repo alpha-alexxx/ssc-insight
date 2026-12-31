@@ -40,6 +40,7 @@ export type AiCredentialInput = {
   thinking?: string;
   historyTurns?: number | null;
   visionEnabled?: boolean;
+  embeddingModel?: string | null;
 };
 
 /** Client-safe description. Contains no secret material. */
@@ -59,6 +60,7 @@ export type AiCredentialSummary = {
   thinking: string;
   historyTurns: number | null;
   visionEnabled: boolean;
+  embeddingModel?: string | null;
   updatedAt: string | null;
 };
 
@@ -95,6 +97,7 @@ export async function describeAiCredential(userId: string): Promise<AiCredential
       thinking: true,
       historyTurns: true,
       visionEnabled: true,
+      embeddingModel: true,
       updatedAt: true,
     },
   });
@@ -115,6 +118,7 @@ export async function describeAiCredential(userId: string): Promise<AiCredential
     thinking: isAiThinking(row.thinking) ? row.thinking : "default",
     historyTurns: row.historyTurns,
     visionEnabled: row.visionEnabled,
+    embeddingModel: row.embeddingModel ?? null,
     updatedAt: row.updatedAt.toISOString(),
   };
 }
@@ -142,6 +146,7 @@ export async function getAiCredential(userId: string) {
       thinking: true,
       historyTurns: true,
       visionEnabled: true,
+      embeddingModel: true,
     },
   });
   if (!row) return null;
@@ -167,6 +172,7 @@ export async function getAiCredential(userId: string) {
     thinking: isAiThinking(row.thinking) ? row.thinking : "default",
     historyTurns: row.historyTurns,
     visionEnabled: row.visionEnabled,
+    embeddingModel: row.embeddingModel ?? null,
   };
 }
 
@@ -231,6 +237,7 @@ export async function saveAiCredential(
       thinking: input.thinking ?? "default",
       historyTurns: input.historyTurns ?? null,
       visionEnabled: input.visionEnabled ?? false,
+      embeddingModel: input.embeddingModel?.trim().slice(0, 120) || null,
     },
     update: {
       provider: input.provider,
@@ -248,6 +255,9 @@ export async function saveAiCredential(
       thinking: input.thinking ?? "default",
       historyTurns: input.historyTurns ?? null,
       visionEnabled: input.visionEnabled ?? false,
+      ...(input.embeddingModel !== undefined
+        ? { embeddingModel: input.embeddingModel?.trim().slice(0, 120) || null }
+        : {}),
     },
     select: {
       provider: true,
@@ -264,6 +274,7 @@ export async function saveAiCredential(
       thinking: true,
       historyTurns: true,
       visionEnabled: true,
+      embeddingModel: true,
       updatedAt: true,
     },
   });
@@ -284,6 +295,7 @@ export async function saveAiCredential(
     thinking: isAiThinking(row.thinking) ? row.thinking : "default",
     historyTurns: row.historyTurns,
     visionEnabled: row.visionEnabled,
+    embeddingModel: row.embeddingModel ?? null,
     updatedAt: row.updatedAt.toISOString(),
   };
 }

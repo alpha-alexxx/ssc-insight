@@ -10,11 +10,15 @@ import { MockAnalysisReportView } from "@/features/ai/client/mock-analysis-repor
 import { ApiError } from "@/platform/http/browser-api-client";
 import { stagePlanFor } from "@/features/ai/tool-stages";
 import {
+  mockAnalysisMeasuredSchema,
   mockAnalysisResultSchema,
+  type MockAnalysisMeasured,
+  type MockAnalysisReport,
   type MockAnalysisResult,
   type MockAnalysisTodoSuggestion,
   type MockAnalysisWindow,
 } from "@/features/ai/mock-analysis";
+import { partialMockAnalysisReport } from "@/features/ai/partial";
 import type { AiCredentialSummary } from "@/features/ai/client-types";
 import { cancelAiRun, followAiRun, getAiRun, startAiRun } from "@/features/ai/client/run-client";
 import { rememberLocalRun, updateLocalRun } from "@/features/ai/client/run-registry";
@@ -63,6 +67,8 @@ export function MockAnalysisFlow({
   const [reasoning, setReasoning] = useState("");
   const [stages, setStages] = useState<string[]>([]);
   const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [partialMeasured, setPartialMeasured] = useState<MockAnalysisMeasured | null>(null);
+  const [partialReport, setPartialReport] = useState<Partial<MockAnalysisReport>>({});
   const abortRef = useRef<AbortController | null>(null);
   const runIdRef = useRef<string | null>(null);
   const lastRun = useRef<string | null>(null);
@@ -99,6 +105,8 @@ export function MockAnalysisFlow({
     setReasoning("");
     setStages([]);
     setStartedAt(Date.now());
+    setPartialMeasured(null);
+    setPartialReport({});
     let runId = next.resumeRunId ?? null;
     let streamedResult: unknown;
     let streamError: { code: string; message: string; retryAfter?: number } | null = null;
@@ -132,6 +140,18 @@ export function MockAnalysisFlow({
         onStage: (stage) =>
           setStages((current) => (current.includes(stage.id) ? current : [...current, stage.id])),
         onReasoning: (text) => setReasoning((previous) => previous + text),
+        onPartial: (partial) => {
+          if (partial.kind === "analyse-measured") {
+            const parsed = mockAnalysisMeasuredSchema.safeParse(partial.data);
+            if (parsed.success) setPartialMeasured(parsed.data);
+            return;
+          }
+          if (partial.kind === "analyse-report") {
+            const sanitized = partialMockAnalysisReport(partial.data);
+            if (Object.keys(sanitized).length)
+              setPartialReport((current) => ({ ...current, ...sanitized }));
+          }
+        },
         onResult: (data) => {
           streamedResult = data;
         },
@@ -259,6 +279,19 @@ export function MockAnalysisFlow({
         />
       ) : null}
       <Plan title="Analysing your mocks" tasks={tasks} />
+      {busy && partialMeasured ? (
+        <MockAnalysisReportView
+          analysis={partialMeasured}
+          report={{
+            headline: partialReport.headline ?? "Analysing your saved mocks…",
+            summary: partialReport.summary ?? "",
+            forecastExplanation: partialReport.forecastExplanation ?? "",
+            weakAreas: partialReport.weakAreas ?? [],
+            todoSuggestions: [],
+          }}
+          preview
+        />
+      ) : null}
       <div className="flex justify-end">
         {busy ? (
           <Button

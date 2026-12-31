@@ -1,7 +1,7 @@
 import { defineRoute } from "@/platform/route-handler";
 import { readBody, RequestError } from "@/platform/http/server-http";
 import { resolveAiConfig } from "@/features/ai/resolve";
-import { createAiProvider } from "@/features/ai/provider";
+import { createRuntimeAiProvider } from "@/features/ai/runtime";
 import { AiError } from "@/features/ai/errors";
 import { SsrfError } from "@/features/ai/ssrf-core";
 import { aiCredentialSchema } from "@/features/ai/connection-input";
@@ -98,7 +98,7 @@ export const POST = defineRoute({ kind: "write" }, async ({ request, user }) => 
   }
 
   try {
-    const provider = createAiProvider(resolved.config);
+    const provider = createRuntimeAiProvider(resolved.config);
     const completeController = new AbortController();
     const completeTimer = setTimeout(() => completeController.abort(), PROBE_TIMEOUT_MS);
     let latencyMs: number;

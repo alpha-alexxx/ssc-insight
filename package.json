@@ -45,6 +45,9 @@
     "node": ">=22.20.0"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.129",
+    "@ai-sdk/openai": "^4.0.145",
+    "@ai-sdk/openai-compatible": "^3.0.112",
     "@animateicons/react": "^0.13.1",
     "@base-ui/react": "^1.9.0",
     "@fontsource-variable/roboto": "^5.3.0",
@@ -65,6 +68,7 @@
     "@upstash/redis": "^1.41.0",
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.0.0",
+    "ai": "^7.1.23",
     "border-beam": "^1.4.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

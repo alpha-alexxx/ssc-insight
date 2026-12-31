@@ -97,6 +97,16 @@ export type ChatRunResult = {
   reasoning: string;
   reasoningSeconds: number | null;
   truncated: boolean;
+  toolCalls?: Array<{
+    id: string;
+    name: string;
+    status: "running" | "done" | "error";
+    input?: unknown;
+    output?: unknown;
+    code?: string;
+    message?: string;
+  }>;
+  sources?: Array<{ name: string; href?: string }>;
   usage: {
     inputTokens: number;
     outputTokens: number;

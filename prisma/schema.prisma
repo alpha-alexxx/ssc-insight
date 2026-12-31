@@ -46,6 +46,7 @@ enum AiFeature {
   // Ask Analyse Mocks: read-only forecast and weak-area explanation
   // (/api/ai/analyse). It never writes attempts, tasks or targets.
   analyse
+  embedding
   test
 
   @@schema("ssc_insight")
@@ -295,6 +296,7 @@ model AiCredential {
   generationPath String?  @db.VarChar(200)
   modelsPath     String?  @db.VarChar(200)
   model          String   @db.VarChar(120)
+  embeddingModel String?  @db.VarChar(120)
   apiKeyEnc      String   @db.Text
   keyHint        String   @default("") @db.VarChar(8)
   jsonMode       Boolean  @default(true)
@@ -812,4 +814,40 @@ model JournalCheckin {
  @@unique([userId, date])
  @@index([userId, date])
  @@schema("ssc_insight")
+}
+
+// Owner-scoped knowledge sources opted into RAG. Only cloud documents and
+// the built-in study plan may become sources; journal, notes, credentials,
+// backups, trash and other accounts are never indexed.
+model AiKnowledgeSource {
+  id        String   @id @default(uuid())
+  userId    String
+  kind      String   @db.VarChar(24)
+  sourceId  String   @db.VarChar(200)
+  title     String   @db.VarChar(200)
+  status    String   @default("pending") @db.VarChar(16)
+  checksum  String?  @db.VarChar(64)
+  errorCode String?  @db.VarChar(64)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  chunks    AiKnowledgeChunk[]
+
+  @@unique([userId, kind, sourceId])
+  @@index([userId, status])
+  @@schema("ssc_insight")
+}
+
+model AiKnowledgeChunk {
+  id         String           @id @default(uuid())
+  sourceId   String
+  userId     String
+  ordinal    Int
+  content    String           @db.Text
+  tokenCount Int
+  embedding  Json?
+  createdAt  DateTime         @default(now()) @db.Timestamptz(3)
+  source     AiKnowledgeSource @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+
+  @@index([userId, sourceId])
+  @@schema("ssc_insight")
 }

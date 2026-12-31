@@ -19,6 +19,7 @@ import { AiSettingsForm } from "@/features/ai/client/ai-settings-form";
 import { api, ApiError } from "@/platform/http/browser-api-client";
 import { cancelAiRun, followAiRun, getAiRun, startAiRun } from "@/features/ai/client/run-client";
 import { rememberLocalRun, updateLocalRun } from "@/features/ai/client/run-registry";
+import { partialTodoPreview, type PartialTodoPreview } from "@/features/ai/partial";
 import { stagePlanFor } from "@/features/ai/tool-stages";
 import { MAX_TODO_PROMPT_CHARS, type AiCredentialSummary } from "@/features/ai/client-types";
 import { addIsoDays, istTodayIso } from "@/features/study-plan/view-model";
@@ -1132,6 +1133,8 @@ function PanelView({
   stages,
   startedAt,
   draft,
+  partialPreview,
+  partialContext,
   answering,
   onAnswer,
   onSkip,
@@ -1146,6 +1149,8 @@ function PanelView({
   stages: string[];
   startedAt: number | null;
   draft: DraftResponse | null;
+  partialPreview: PartialTodoPreview | null;
+  partialContext: { todoCount: number; groupCount: number } | null;
   answering: { ids: string[]; labels: string[] } | null;
   onAnswer: (chosen: { ids: string[] }) => void;
   onSkip: () => void;
@@ -1185,6 +1190,26 @@ function PanelView({
         onCancel={onCancel}
       />
 
+      {busy && partialContext ? (
+        <p className="text-xs leading-5 text-muted-foreground">
+          Read {partialContext.todoCount} active task
+          {partialContext.todoCount === 1 ? "" : "s"} and {partialContext.groupCount} group
+          {partialContext.groupCount === 1 ? "" : "s"}.
+        </p>
+      ) : null}
+      {busy && partialPreview ? (
+        <div className="rounded-xl bg-muted/40 px-3 py-2.5 text-xs leading-relaxed text-foreground shadow-[inset_0_0_0_1px_var(--border)]">
+          <p className="font-medium">Drafting proposals ({partialPreview.operations.length})</p>
+          <ul className="mt-1 flex list-disc flex-col gap-1 pl-4 text-muted-foreground">
+            {partialPreview.operations.slice(0, 4).map((op, index) => (
+              <li key={`${op.title}-${index}`}>{op.title || op.type}</li>
+            ))}
+          </ul>
+          <p className="mt-1.5 text-muted-foreground">
+            Review and Apply unlock after the draft is validated.
+          </p>
+        </div>
+      ) : null}
       {error && !genFailed && (
         <StatusCard tone="error" title="Could not prepare todos" description={error} />
       )}
@@ -1342,6 +1367,11 @@ function TodoAiComposerInner({
   const [success, setSuccess] = useState("");
   const [expanded, setExpanded] = useState<Record<number, boolean>>({});
   const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [partialPreview, setPartialPreview] = useState<PartialTodoPreview | null>(null);
+  const [partialContext, setPartialContext] = useState<{
+    todoCount: number;
+    groupCount: number;
+  } | null>(null);
   const [reasoning, setReasoning] = useState("");
   /** Real server stage checkpoints reached for this run. */
   const [stages, setStages] = useState<string[]>([]);
@@ -1474,6 +1504,8 @@ function TodoAiComposerInner({
     setReasoning("");
     setStages([]);
     setStartedAt(Date.now());
+    setPartialPreview(null);
+    setPartialContext(null);
     let runId = overrides?.resumeRunId ?? null;
     let result: DraftResponse | null = null;
     let streamedResult: unknown;
@@ -1513,6 +1545,20 @@ function TodoAiComposerInner({
           onStage: (stage) =>
             setStages((current) => (current.includes(stage.id) ? current : [...current, stage.id])),
           onReasoning: (text) => setReasoning((prev) => prev + text),
+          onPartial: (partial) => {
+            if (partial.kind === "todo-context") {
+              const record = partial.data as Record<string, unknown> | null;
+              if (record && typeof record.todoCount === "number")
+                setPartialContext({
+                  todoCount: record.todoCount,
+                  groupCount: typeof record.groupCount === "number" ? record.groupCount : 0,
+                });
+            }
+            if (partial.kind === "todo-draft") {
+              const preview = partialTodoPreview(partial.data);
+              if (preview.operations.length) setPartialPreview(preview);
+            }
+          },
           onResult: (data) => {
             streamedResult = data;
           },
@@ -1698,6 +1744,8 @@ function TodoAiComposerInner({
         stages={stages}
         startedAt={startedAt}
         draft={draft}
+        partialPreview={partialPreview}
+        partialContext={partialContext}
         answering={clarifyingAnswer}
         onAnswer={answer}
         onSkip={() => {
@@ -1905,6 +1953,22 @@ function TodoAiComposerInner({
               onRetry={() => void generate()}
               onCancel={cancelActiveRun}
             />
+
+            {busy && partialPreview ? (
+              <div className="rounded-xl bg-muted/40 px-3 py-2.5 text-xs leading-relaxed text-foreground shadow-[inset_0_0_0_1px_var(--border)]">
+                <p className="font-medium">
+                  Drafting proposals ({partialPreview.operations.length})
+                </p>
+                <ul className="mt-1 flex list-disc flex-col gap-1 pl-4 text-muted-foreground">
+                  {partialPreview.operations.slice(0, 4).map((op, index) => (
+                    <li key={`${op.title}-${index}`}>{op.title || op.type}</li>
+                  ))}
+                </ul>
+                <p className="mt-1.5 text-muted-foreground">
+                  Review and Apply unlock after the draft is validated.
+                </p>
+              </div>
+            ) : null}
 
             {error && !genFailed && (
               <StatusCard tone="error" title="Could not prepare todos" description={error} />

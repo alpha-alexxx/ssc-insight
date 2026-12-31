@@ -316,6 +316,16 @@ const SPECS: ApiRouteSpec[] = [
     note: "Explains a selected mock window's forecast and weak areas; never writes.",
   },
   {
+    key: "GET /api/ai/knowledge",
+    path: "/api/ai/knowledge",
+    methods: ["GET", "POST"],
+    probe: { kind: "live", expect: [200] },
+    auth: "session",
+    surface: "ai",
+    factors: ["mutating", "external-dependency"],
+    note: "Owner-scoped knowledge sources: opt-in document indexing status and removal only; never journal or notes.",
+  },
+  {
     key: "POST /api/ai/models",
     path: "/api/ai/models",
     methods: ["POST"],

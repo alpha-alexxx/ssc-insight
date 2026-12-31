@@ -56,6 +56,7 @@ export type AiCredentialSummary = {
   historyTurns: number | null;
   /** Gates image input in chat and report extraction. */
   visionEnabled: boolean;
+  embeddingModel?: string | null;
   updatedAt: string | null;
 };
 
@@ -124,6 +125,18 @@ export type ChatAnswerVersion = Pick<
   "content" | "reasoning" | "reasoningSeconds" | "stopped" | "truncated" | "at"
 >;
 
+export type ChatToolCall = {
+  id: string;
+  name: string;
+  status: "running" | "done" | "error";
+  input?: unknown;
+  output?: unknown;
+  code?: string;
+  message?: string;
+};
+
+export type ChatSource = { name: string; href?: string };
+
 export type ChatMessage = {
   id: string;
   role: "user" | "assistant";
@@ -148,6 +161,10 @@ export type ChatMessage = {
   /** Pending background run id while an assistant answer is still in flight;
    * cleared once the final result is merged into local history. */
   runId?: string;
+  /** Read-only server tool invocations surfaced during this turn. */
+  toolCalls?: ChatToolCall[];
+  /** Retrieved knowledge sources cited by a RAG-assisted answer. */
+  sources?: ChatSource[];
   /** Client-clock ISO timestamp of the turn; used by the conversation
    * history and the streaming "thinking" indicator. Older stored messages
    * may omit it. */

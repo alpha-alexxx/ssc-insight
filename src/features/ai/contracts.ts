@@ -25,6 +25,7 @@ export const aiSettingsSchema = z.object({
     }, "Enter a valid http(s) URL."),
   generationPath: z.string(),
   model: z.string().trim().min(1, "Choose or enter a model ID."),
+  embeddingModel: z.string().trim().max(120),
   apiKey: z.string(),
   jsonMode: z.boolean(),
   allowPrivate: z.boolean(),

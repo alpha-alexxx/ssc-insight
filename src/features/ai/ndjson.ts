@@ -8,6 +8,10 @@ export type ChatUsage = {
 
 export type AiChatEvent =
   | { type: "start"; contextVersion: string }
+  | { type: "tool-call"; id: string; name: string; input: unknown }
+  | { type: "tool-result"; id: string; name: string; output: unknown }
+  | { type: "tool-error"; id: string; name: string; code: string; message: string }
+  | { type: "partial"; kind: string; data: unknown }
   /**
    * Keepalive written on a timer while the provider is silent. Proxies and
    * the client's own clock both stay honest during a thinking model's long
@@ -102,6 +106,46 @@ export function parseChatEvent(line: string): AiChatEvent | null {
   if (event.type === "start" && typeof event.contextVersion === "string")
     return { type: "start", contextVersion: event.contextVersion };
   if (event.type === "ping") return { type: "ping" };
+  if (
+    event.type === "tool-call" &&
+    typeof event.id === "string" &&
+    event.id.length > 0 &&
+    event.id.length <= 120 &&
+    typeof event.name === "string" &&
+    event.name.length > 0 &&
+    event.name.length <= 80
+  )
+    return { type: "tool-call", id: event.id, name: event.name, input: event.input };
+  if (
+    event.type === "tool-result" &&
+    typeof event.id === "string" &&
+    event.id.length > 0 &&
+    event.id.length <= 120 &&
+    typeof event.name === "string" &&
+    event.name.length > 0 &&
+    event.name.length <= 80
+  )
+    return { type: "tool-result", id: event.id, name: event.name, output: event.output };
+  if (
+    event.type === "tool-error" &&
+    typeof event.id === "string" &&
+    typeof event.name === "string" &&
+    typeof event.message === "string"
+  )
+    return {
+      type: "tool-error",
+      id: event.id.slice(0, 120),
+      name: event.name.slice(0, 80),
+      code: typeof event.code === "string" ? event.code.slice(0, 64) : "TOOL_ERROR",
+      message: event.message.slice(0, 400),
+    };
+  if (
+    event.type === "partial" &&
+    typeof event.kind === "string" &&
+    event.kind.length > 0 &&
+    event.kind.length <= 80
+  )
+    return { type: "partial", kind: event.kind, data: event.data };
   if (event.type === "reasoning" && typeof event.text === "string")
     return { type: "reasoning", text: event.text };
   if (event.type === "delta" && typeof event.text === "string")

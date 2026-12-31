@@ -435,6 +435,13 @@ Check shared controls in the app with keyboard input, phone widths, and light an
   and offscreen time, lowers resolution after twelve slow frames and settles
   decorative motion static after one further slow window.
 
+## AI SDK surfaces
+
+- Read-only tool invocations in Chat use one unboxed transcript card per call: a small `listChecks` icon, the human-readable tool label, a text status (`Running`/`Done`/`Failed`), an inline warning message for failures, and a native `<details>` disclosure for input/output. The card uses `bg-muted/40` plus the hairline inset border, semantic tokens and the 12px reading floor; it never owns a second scroller or a new palette. A proposal result lists its bounded suggestions and one outline **Review in Plan Todo** button that opens the existing editable review; nothing is saved by the card.
+- Chat answers with validated knowledge citations show a compact native `<details>` **Sources (N)** disclosure beneath the answer, with source titles and optional http(s)/relative links. The existing `AnswerActions` source count still renders when sources exist. Citation labels in prose remain model text inside the same reading column.
+- Settings → AI knowledge uses the existing panel-card grammar: a short disclosure paragraph, embedding-status line, one bordered divided list of eligible cloud documents with status badge and outline/ghost actions, and the same list treatment for any other live source. It uses shared Button/Badge/Input/Icon primitives, 44px coarse hit areas, and no custom modal or color system.
+- Progressive partial previews in Analyse, Plan Todo and Add Mock use the existing muted inset panel pattern with one bold drafting title and at most four preview rows; they never enable Review, Apply or Continue. The full validated result replaces the preview when the run finishes.
+
 ## Journal surface
 
 [Notebook Studio R2](docs/design/coverage.md) uses the existing immersive workspace. The Journal link opens Overview. A separate chevron controls Overview, Today, Timeline, Insights and Letters, with the active child using the sidebar indicator. A popover serves the narrow desktop rail and the existing drawer serves phones. The notebook picker and privacy disclosure sit above the page.

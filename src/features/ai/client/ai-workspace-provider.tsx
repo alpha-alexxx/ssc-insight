@@ -525,6 +525,8 @@ function useAiWorkspaceState() {
                     ? { reasoningSeconds: result.reasoningSeconds }
                     : undefined),
                   truncated: result.truncated === true,
+                  ...(result.toolCalls?.length ? { toolCalls: result.toolCalls } : undefined),
+                  ...(result.sources?.length ? { sources: result.sources } : undefined),
                   runId: undefined,
                 }
               : message,
@@ -533,8 +535,44 @@ function useAiWorkspaceState() {
         return true;
       };
 
+      const updateToolCall = (
+        callId: string,
+        name: string,
+        patch: {
+          status: "running" | "done" | "error";
+          input?: unknown;
+          output?: unknown;
+          code?: string;
+          message?: string;
+        },
+      ) => {
+        if (!isCurrent()) return;
+        applyMessages((current) =>
+          current.map((message) => {
+            if (message.id !== assistantId || message.role !== "assistant") return message;
+            const existing = message.toolCalls ?? [];
+            const index = existing.findIndex((call) => call.id === callId);
+            const next =
+              index >= 0
+                ? existing.map((call, i) => (i === index ? { ...call, ...patch, name } : call))
+                : [...existing, { id: callId, name, ...patch }];
+            return { ...message, toolCalls: next.slice(-12) };
+          }),
+        );
+      };
+
       const outcome = await followAiRun(runId, {
         signal: abort.signal,
+        onToolCall: (call) =>
+          updateToolCall(call.id, call.name, { status: "running", input: call.input }),
+        onToolResult: (call) =>
+          updateToolCall(call.id, call.name, { status: "done", output: call.output }),
+        onToolError: (call) =>
+          updateToolCall(call.id, call.name, {
+            status: "error",
+            code: call.code,
+            message: call.message,
+          }),
         onPing: () => {
           if (isCurrent() && !writing) setChatPhase("thinking");
         },

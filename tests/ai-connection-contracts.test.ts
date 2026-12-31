@@ -274,3 +274,30 @@ test("Prisma schema and additive migration carry protocol metadata without expos
   assert.match(preferences, /ADD COLUMN\s+"visionEnabled"/);
   assert.doesNotMatch(preferences, /DROP\s+(TABLE|COLUMN)/i);
 });
+
+test("RAG schema is owner-scoped and its migration is additive only", () => {
+  const schema = readFileSync(join(root, "prisma/schema.prisma"), "utf8");
+  assert.match(schema, /enum AiFeature \{[\s\S]*\bembedding\b/);
+  assert.match(schema, /model AiKnowledgeSource \{[\s\S]*userId\s+String/);
+  assert.match(schema, /model AiKnowledgeChunk \{[\s\S]*onDelete: Cascade/);
+  assert.doesNotMatch(schema, /AiKnowledgeSource[\s\S]{0,600}JournalEntry/);
+  const migration = readFileSync(
+    join(root, "prisma/migrations/20261231120000_ai_knowledge_rag/migration.sql"),
+    "utf8",
+  );
+  assert.match(migration, /ADD VALUE IF NOT EXISTS 'embedding'/);
+  assert.match(migration, /CREATE TABLE "ssc_insight"\."AiKnowledgeSource"/);
+  assert.match(migration, /CREATE TABLE "ssc_insight"\."AiKnowledgeChunk"/);
+  assert.match(migration, /ADD COLUMN\s+"embeddingModel"/);
+  assert.doesNotMatch(migration, /DROP\s+(TABLE|COLUMN|TYPE)/i);
+  assert.doesNotMatch(migration, /journal/i);
+
+  const parsed = aiCredentialSchema.parse({
+    provider: "openai",
+    protocol: "openai-responses",
+    baseUrl: "https://api.openai.com/v1",
+    model: "gpt-test",
+    embeddingModel: "text-embedding-3-small",
+  });
+  assert.equal(parsed.embeddingModel, "text-embedding-3-small");
+});

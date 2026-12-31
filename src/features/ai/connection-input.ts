@@ -51,6 +51,7 @@ const connectionFields = {
   thinking: z.enum(AI_THINKING_VALUES).optional(),
   historyTurns: z.number().int().min(2).max(16).nullable().optional(),
   visionEnabled: z.boolean().optional(),
+  embeddingModel: z.string().trim().max(120).nullable().optional(),
 };
 
 type RawConnection = z.infer<z.ZodObject<typeof connectionFields>>;

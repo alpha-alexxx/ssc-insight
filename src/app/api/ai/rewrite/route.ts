@@ -3,7 +3,7 @@ import { readBody, ok } from "@/platform/http/server-http";
 import { defineRoute } from "@/platform/route-handler";
 import { resolveAiConfig } from "@/features/ai/resolve";
 import { outputReserveForSource } from "@/features/ai/resolve-core";
-import { createAiProvider } from "@/features/ai/provider";
+import { createRuntimeAiProvider } from "@/features/ai/runtime";
 import { aiNotConfigured, AiError, aiProviderError } from "@/features/ai/errors";
 import { aiLimits } from "@/features/ai/server";
 import { chargedForAiFailure, reservationTokens } from "@/features/ai/quota";
@@ -63,7 +63,7 @@ export const POST = defineRoute({ kind: "write" }, async ({ request, user }) => 
   const deadline = AbortSignal.timeout(ROUTE_AI_DEADLINE_MS);
   let result;
   try {
-    result = await createAiProvider(config).complete({
+    result = await createRuntimeAiProvider(config).complete({
       messages: rewriteMessages(input),
       // No maxOutputTokens cap — the provider's own default applies.
       signal: combinedSignal(request.signal, deadline),

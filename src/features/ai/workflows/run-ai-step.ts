@@ -1,16 +1,17 @@
 import { getWritable } from "workflow";
+import { parsePartialJson } from "ai";
+import {
+  partialExtractionPreview,
+  partialMockAnalysisReport,
+  partialTodoPreview,
+} from "@/features/ai/partial";
 import { database } from "@/platform/db";
 import { normalizeSubtasks } from "@/features/tasks/domain";
 import { todoBoardStats, todoDayLoad } from "@/features/tasks/server/task-repository";
 import { resolveAiConfig } from "@/features/ai/resolve";
-import { createAiProvider } from "@/features/ai/provider";
+import { createRuntimeAiProvider } from "@/features/ai/runtime";
 import { aiNotConfigured, AiError } from "@/features/ai/errors";
-import {
-  aiLimits,
-  loadAiBundle,
-  loadMockAnalysisBundle,
-  loadAiContext,
-} from "@/features/ai/server";
+import { loadAiBundle, loadMockAnalysisBundle, loadAiContext } from "@/features/ai/server";
 import { chargedForAiFailure } from "@/features/ai/quota";
 import { TOOL_AI_DEADLINE_MS, combinedSignal } from "@/features/ai/route-deadline";
 import { settleSafely, releaseSafely } from "@/features/ai/usage";
@@ -50,6 +51,9 @@ import {
   recordRunStage,
 } from "@/features/ai/run-repository";
 import { classifyToolStreamFailure } from "@/features/ai/tool-stream";
+import { aiRuntimeFlags } from "@/features/ai/runtime";
+import { streamChatWithTools } from "@/features/ai/tools/chat-tools";
+import { citedKnowledge, retrieveKnowledge } from "@/features/ai/rag/retrieval";
 import { audit } from "@/platform/audit";
 import { WorkflowStreamWriter } from "@/features/ai/workflows/stream-writer";
 import { toolStageEvent, type ToolStageKind } from "@/features/ai/tool-stages";
@@ -74,6 +78,43 @@ function reservationCharge(input: {
 }) {
   if (!input.providerStarted) return 0;
   return chargedForAiFailure(input.failure, input.reservedTokens);
+}
+
+function partialEnabled(): boolean {
+  return aiRuntimeFlags().partialStreaming;
+}
+
+function partialEmitter<T>(
+  kind: string,
+  build: (raw: unknown) => T,
+  emit: (event: AiRunWireEvent, immediate?: boolean) => void,
+) {
+  let accumulated = "";
+  let chain = Promise.resolve();
+  let lastLength = 0;
+  let lastAt = 0;
+  return {
+    onText: (text: string) => {
+      accumulated += text;
+      const now = Date.now();
+      if (accumulated.length - lastLength < 160 && now - lastAt < 250) return;
+      lastLength = accumulated.length;
+      lastAt = now;
+      const snapshot = accumulated;
+      chain = chain.then(async () => {
+        try {
+          const parsed = await parsePartialJson(snapshot);
+          if (parsed.value === undefined) return;
+          const data = build(parsed.value);
+          if (!data || JSON.stringify(data) === "{}") return;
+          emit({ type: "partial", kind, data });
+        } catch {
+          // Partial parse is best effort; the final result is authoritative.
+        }
+      });
+    },
+    flush: () => chain,
+  };
 }
 
 /** Execute one validated AI feature request in a durable step. */
@@ -176,6 +217,18 @@ export async function executeAiRunStep(input: AiRunWorkflowInput): Promise<AiRun
           "none",
         );
       const bundle = await loadAiBundle(input.userId);
+      const runtimeFlags = aiRuntimeFlags();
+      const toolsEnabled = runtimeFlags.tools;
+      const ragEnabled = runtimeFlags.rag;
+      const latestUserTurn =
+        [...history].reverse().find((message) => message.role === "user")?.content ?? "";
+      const retrieved = ragEnabled
+        ? await retrieveKnowledge(input.userId, latestUserTurn.slice(-1_200)).catch(() => ({
+            chunks: [],
+            mode: "lexical" as const,
+          }))
+        : { chunks: [], mode: "lexical" as const };
+      const knowledgeChunks = retrieved.chunks ?? [];
       const messages = chatMessages(
         bundle.context,
         history,
@@ -183,6 +236,7 @@ export async function executeAiRunStep(input: AiRunWorkflowInput): Promise<AiRun
         bundle.shape,
         bundle.examName,
         images.length ? images : undefined,
+        { knowledge: knowledgeChunks, toolsEnabled },
       );
       emit({ type: "start", contextVersion: bundle.context.contextVersion }, true);
       deadline = AbortSignal.timeout(CHAT_WORKFLOW_DEADLINE_MS);
@@ -190,28 +244,120 @@ export async function executeAiRunStep(input: AiRunWorkflowInput): Promise<AiRun
       let reasoning = "";
       let reasoningStartedAt: number | null = null;
       let reasoningSeconds: number | null = null;
+      const toolCalls: Array<{
+        id: string;
+        name: string;
+        status: "running" | "done" | "error";
+        input?: unknown;
+        output?: unknown;
+        code?: string;
+        message?: string;
+      }> = [];
       providerStarted = true;
-      const result = await createAiProvider(config).stream({
-        messages,
-        signal: combinedSignal(NO_CANCEL, deadline),
-        onDelta: (text) => {
-          if (reasoningStartedAt != null && reasoningSeconds == null)
-            reasoningSeconds = Math.max(1, Math.round((Date.now() - reasoningStartedAt) / 1000));
-          content += text;
-          emit({ type: "delta", text });
-        },
-        onReasoning: (text) => {
-          if (reasoningStartedAt == null) reasoningStartedAt = Date.now();
-          reasoning += text;
-          emit({ type: "reasoning", text });
-        },
-      });
+      let result: {
+        text: string;
+        usage: {
+          inputTokens: number;
+          outputTokens: number;
+          totalTokens: number;
+          estimated: boolean;
+        };
+        providerCalls: number;
+        truncated: boolean;
+      };
+      if (toolsEnabled) {
+        const toolResult = await streamChatWithTools({
+          config,
+          messages,
+          context: { userId: input.userId, requestId: input.runId },
+          signal: combinedSignal(NO_CANCEL, deadline),
+          onDelta: (text) => {
+            if (reasoningStartedAt != null && reasoningSeconds == null)
+              reasoningSeconds = Math.max(1, Math.round((Date.now() - reasoningStartedAt) / 1000));
+            content += text;
+            emit({ type: "delta", text });
+          },
+          onReasoning: (text) => {
+            if (reasoningStartedAt == null) reasoningStartedAt = Date.now();
+            reasoning += text;
+            emit({ type: "reasoning", text });
+          },
+          onToolEvent: (event) => {
+            emit(event, true);
+            if (event.type === "tool-call") {
+              toolCalls.push({
+                id: event.id,
+                name: event.name,
+                status: "running",
+                input: event.input,
+              });
+            } else if (event.type === "tool-result") {
+              const existing = toolCalls.find((call) => call.id === event.id);
+              if (existing) {
+                existing.status = "done";
+                existing.output = event.output;
+              } else {
+                toolCalls.push({
+                  id: event.id,
+                  name: event.name,
+                  status: "done",
+                  output: event.output,
+                });
+              }
+            } else {
+              const existing = toolCalls.find((call) => call.id === event.id);
+              if (existing) {
+                existing.status = "error";
+                existing.code = event.code;
+                existing.message = event.message;
+              } else {
+                toolCalls.push({
+                  id: event.id,
+                  name: event.name,
+                  status: "error",
+                  code: event.code,
+                  message: event.message,
+                });
+              }
+            }
+          },
+        });
+        content = toolResult.text || content;
+        reasoning = toolResult.reasoning || reasoning;
+        reasoningSeconds = toolResult.reasoningSeconds ?? reasoningSeconds;
+        result = {
+          text: content,
+          usage: toolResult.usage,
+          providerCalls: toolResult.providerCalls,
+          truncated: toolResult.truncated,
+        };
+      } else {
+        const streamed = await createRuntimeAiProvider(config).stream({
+          messages,
+          signal: combinedSignal(NO_CANCEL, deadline),
+          onDelta: (text) => {
+            if (reasoningStartedAt != null && reasoningSeconds == null)
+              reasoningSeconds = Math.max(1, Math.round((Date.now() - reasoningStartedAt) / 1000));
+            content += text;
+            emit({ type: "delta", text });
+          },
+          onReasoning: (text) => {
+            if (reasoningStartedAt == null) reasoningStartedAt = Date.now();
+            reasoning += text;
+            emit({ type: "reasoning", text });
+          },
+        });
+        result = streamed;
+      }
+      const cited = citedKnowledge(content, knowledgeChunks);
       const payload: ChatRunResult = {
         kind: "chat",
         content,
         reasoning,
         reasoningSeconds,
         truncated: result.truncated,
+        ...(toolCalls.length ? { toolCalls } : {}),
+        ...(cited.length ? { sources: cited.map((chunk) => ({ name: chunk.title })) } : {}),
         usage: { ...result.usage, providerCalls: result.providerCalls },
       };
       await settleSuccess(result, bundle.context.contextVersion);
@@ -264,15 +410,28 @@ export async function executeAiRunStep(input: AiRunWorkflowInput): Promise<AiRun
         await stream.close();
         return { ok: completed };
       }
+      if (partialEnabled()) {
+        emit({ type: "partial", kind: "analyse-measured", data: payload.measured }, true);
+      }
+      const partial = partialEmitter(
+        "analyse-report",
+        (raw) =>
+          partialMockAnalysisReport(
+            raw,
+            payload.measured.subjects.filter((row) => !row.qualifying).map((row) => row.subjectId),
+          ),
+        emit,
+      );
       const messages = mockAnalysisMessages(payload, bundle.shape, bundle.examName);
       deadline = AbortSignal.timeout(TOOL_AI_DEADLINE_MS);
       stage("explain");
       providerStarted = true;
       let checked = false;
-      const completion = await createAiProvider(config).streamJson({
+      const completion = await createRuntimeAiProvider(config).streamJson({
         messages,
         signal: combinedSignal(NO_CANCEL, deadline),
         onReasoning: (text) => emit({ type: "reasoning", text }),
+        ...(partialEnabled() ? { onText: partial.onText } : {}),
         parse: (raw: string) => {
           if (!checked) {
             checked = true;
@@ -281,6 +440,7 @@ export async function executeAiRunStep(input: AiRunWorkflowInput): Promise<AiRun
           return parseMockAnalysisReport(payload.measured, raw);
         },
       });
+      await partial.flush();
       await settleSuccess(completion);
       stage("ready");
       const data = {
@@ -347,14 +507,30 @@ export async function executeAiRunStep(input: AiRunWorkflowInput): Promise<AiRun
         performance,
         studyPlan: plan,
       });
+      if (partialEnabled()) {
+        emit(
+          {
+            type: "partial",
+            kind: "todo-context",
+            data: {
+              todoCount: todos.length,
+              groupCount: groups.length,
+              range: { date: request.date, endDate: request.endDate ?? request.date },
+            },
+          },
+          true,
+        );
+      }
+      const partial = partialEmitter("todo-draft", partialTodoPreview, emit);
       deadline = AbortSignal.timeout(TOOL_AI_DEADLINE_MS);
       stage("draft");
       providerStarted = true;
       let checked = false;
-      const completion = await createAiProvider(config).streamJson({
+      const completion = await createRuntimeAiProvider(config).streamJson({
         messages,
         signal: combinedSignal(NO_CANCEL, deadline),
         onReasoning: (text) => emit({ type: "reasoning", text }),
+        ...(partialEnabled() ? { onText: partial.onText } : {}),
         parse: (raw: string) => {
           if (!checked) {
             checked = true;
@@ -368,6 +544,7 @@ export async function executeAiRunStep(input: AiRunWorkflowInput): Promise<AiRun
           );
         },
       });
+      await partial.flush();
       await settleSuccess(completion);
       stage("ready");
       const ids = new Set(
@@ -464,14 +641,16 @@ export async function executeAiRunStep(input: AiRunWorkflowInput): Promise<AiRun
         pattern.examName,
         images.length ? images : undefined,
       );
+      const partial = partialEmitter("extract-draft", partialExtractionPreview, emit);
       deadline = AbortSignal.timeout(TOOL_AI_DEADLINE_MS);
       stage("match");
       providerStarted = true;
       let checked = false;
-      const completion = await createAiProvider(config).streamJson({
+      const completion = await createRuntimeAiProvider(config).streamJson({
         messages,
         signal: combinedSignal(NO_CANCEL, deadline),
         onReasoning: (text) => emit({ type: "reasoning", text }),
+        ...(partialEnabled() ? { onText: partial.onText } : {}),
         parse: (raw: string) => {
           if (!checked) {
             checked = true;
@@ -480,6 +659,7 @@ export async function executeAiRunStep(input: AiRunWorkflowInput): Promise<AiRun
           return parseExtraction(shape, raw);
         },
       });
+      await partial.flush();
       await settleSuccess(completion);
       stage("ready");
       const data: MockRunResult = {

@@ -145,26 +145,37 @@ available).
 Use `prisma/migrations/` as the authoritative history, not a copied total count.
 These migrations explain contracts retained from the old root guides:
 
-| Migration                                     | Contract                                                          |
-| --------------------------------------------- | ----------------------------------------------------------------- |
-| `20261025000000_ai_usage`                     | AI usage ledger.                                                  |
-| `20261027000000_study_planner`                | Built-in planner progress.                                        |
-| `20261029000000_personal_todos`               | Personal tasks and groups.                                        |
-| `20261102000000_targets_and_preferences`      | Versioned targets, preferences, and frozen legacy target mapping. |
-| `20261103000000_trash`                        | Live/trashed record boundary.                                     |
-| `20261119000000_ai_protocols`                 | Explicit protocol/auth/path fields and test usage.                |
-| `20261120000000_ai_preferences`               | Thinking, history, and vision preferences.                        |
-| `20261129000000_group_order_index`            | Persisted task-group order.                                       |
-| `20261130000000_user_plans`                   | Custom schedules and rows.                                        |
-| `20261130000000_error_log`                    | Grouped account diagnostics.                                      |
-| `20261205000000_api_status`                   | Daily status aggregates.                                          |
-| `20261207000000_mcp_tokens`                   | Hashed MCP credentials.                                           |
-| `20261208000000_private_journal`              | Original encrypted journal model.                                 |
-| `20261210000000_journal_collections_checkins` | Collections, shared check-ins, and independent letters.           |
-| `20261223120000_user_appearance`              | Per-account palette, surface, density and color mode.             |
+| Migration                                     | Contract                                                                    |
+| --------------------------------------------- | --------------------------------------------------------------------------- |
+| `20261025000000_ai_usage`                     | AI usage ledger.                                                            |
+| `20261027000000_study_planner`                | Built-in planner progress.                                                  |
+| `20261029000000_personal_todos`               | Personal tasks and groups.                                                  |
+| `20261102000000_targets_and_preferences`      | Versioned targets, preferences, and frozen legacy target mapping.           |
+| `20261103000000_trash`                        | Live/trashed record boundary.                                               |
+| `20261119000000_ai_protocols`                 | Explicit protocol/auth/path fields and test usage.                          |
+| `20261120000000_ai_preferences`               | Thinking, history, and vision preferences.                                  |
+| `20261129000000_group_order_index`            | Persisted task-group order.                                                 |
+| `20261130000000_user_plans`                   | Custom schedules and rows.                                                  |
+| `20261130000000_error_log`                    | Grouped account diagnostics.                                                |
+| `20261205000000_api_status`                   | Daily status aggregates.                                                    |
+| `20261207000000_mcp_tokens`                   | Hashed MCP credentials.                                                     |
+| `20261208000000_private_journal`              | Original encrypted journal model.                                           |
+| `20261210000000_journal_collections_checkins` | Collections, shared check-ins, and independent letters.                     |
+| `20261223120000_user_appearance`              | Per-account palette, surface, density and color mode.                       |
+| `20261230120000_ai_mock_analysis`             | Additive `AiFeature.analyse` enum value.                                    |
+| `20261230220000_ai_runs`                      | Durable background AI run lifecycle and retention.                          |
+| `20261231120000_ai_knowledge_rag`             | Optional embedding model, RAG enum value and owner-scoped knowledge tables. |
 
 The legacy `maxOutputTokens` column can remain for rollback compatibility although generation no longer reads or writes it.
 Any removal needs a separate reviewed migration; do not bundle it into a documentation change.
+
+## Owner-scoped AI knowledge (RAG)
+
+- `AiKnowledgeSource` stores one opt-in source per owner, kind (`cloud_file` only for user documents), source id, title, checksum, status (`pending|indexed|failed`) and safe error code. `AiKnowledgeChunk` stores deterministic bounded chunks with optional embedding vectors as JSONB and cascades on source delete.
+- The only user corpus is opted-in cloud documents selected through `POST /api/ai/knowledge` after an owner-scoped `getOwnedFile` check and readable-document MIME policy. The built-in 50-day study plan is searched from static data and is never copied into user rows. Journal entries, notes, credentials, backups, trash and other accounts are never read or indexed.
+- `AiCredential.embeddingModel` (nullable) and `AI_EMBEDDING_MODEL` select the optional embedding model; embeddings use AI SDK `embedMany`, reserve `AiFeature.embedding` usage (tokens only, no text) and fall back to lexical retrieval on missing config or failure. Vector search is bounded owner-scoped application cosine over JSONB chunks; no pgvector extension is required.
+- `listKnowledgeSources`/`loadIndexedChunks` filter out trashed or missing cloud files, and file delete/trash-purge routes explicitly remove the matching knowledge source. Retrieval never returns a chunk whose file is not live.
+- The migration is additive (`ADD VALUE IF NOT EXISTS 'embedding'`, nullable column, two new tables and indexes). There is no seed; global study-plan data stays static.
 
 ## File storage (Backblaze B2, optional)
 

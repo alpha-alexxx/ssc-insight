@@ -44,6 +44,7 @@ const EMPTY_FORM: AiSettingsValues = {
   baseUrl: "https://api.openai.com/v1",
   generationPath: "",
   model: "",
+  embeddingModel: "",
   apiKey: "",
   jsonMode: true,
   allowPrivate: false,
@@ -67,6 +68,7 @@ function credentialToValues(credential: AiCredentialSummary): AiSettingsValues {
     baseUrl: credential.baseUrl,
     generationPath: credential.generationPath ?? "",
     model: credential.model,
+    embeddingModel: credential.embeddingModel ?? "",
     apiKey: "",
     jsonMode: credential.jsonMode,
     allowPrivate: credential.allowPrivate,
@@ -180,6 +182,7 @@ export function AiSettingsForm({ onChanged, variant = "settings", showHeading = 
     ? Boolean(values.apiKey.trim() || values.model) || values.authMode === "none"
     : !sameCredentialTarget(stored, values) ||
       stored.model !== values.model.trim() ||
+      (stored.embeddingModel ?? "") !== values.embeddingModel.trim() ||
       stored.jsonMode !== values.jsonMode ||
       stored.allowPrivate !== values.allowPrivate ||
       stored.thinking !== values.thinking ||
@@ -249,6 +252,7 @@ export function AiSettingsForm({ onChanged, variant = "settings", showHeading = 
         baseUrl: source.baseUrl.trim(),
         generationPath: source.generationPath.trim() || undefined,
         model: source.model.trim(),
+        embeddingModel: source.embeddingModel.trim() || null,
         ...(source.apiKey.trim() ? { apiKey: source.apiKey.trim() } : {}),
         jsonMode: source.jsonMode,
         allowHttp: isLocal,
@@ -773,6 +777,15 @@ export function AiSettingsForm({ onChanged, variant = "settings", showHeading = 
               onCheckedChange={(checked) => patchFields({ visionEnabled: checked })}
               label="Allow image input"
               description="Attach screenshots in the chat and read scorecard images in the Log tab. Images are downscaled before sending."
+            />
+            <Input
+              id={`${id}-embedding-model`}
+              label="Embedding model (optional)"
+              value={values.embeddingModel}
+              onValueChange={(embeddingModel) => patchFields({ embeddingModel })}
+              placeholder="e.g. text-embedding-3-small"
+              autoComplete="off"
+              hint="Used for owner-scoped knowledge search. Leave blank for lexical search."
             />
           </div>
         </fieldset>

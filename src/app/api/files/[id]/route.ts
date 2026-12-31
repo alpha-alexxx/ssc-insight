@@ -10,6 +10,7 @@ import {
   softDeleteFiles,
 } from "@/features/storage/server";
 import { toFileView } from "@/features/storage/server";
+import { deleteKnowledgeSourceByFile } from "@/features/ai/rag/repository";
 
 export const runtime = "nodejs";
 
@@ -67,5 +68,6 @@ export const DELETE = defineRoute<{ id: string }>({ kind: "write" }, async ({ pa
   const id = idSchema.parse(params.id);
   const deleted = await softDeleteFiles(user.id, [id]);
   if (deleted === 0) throw new RequestError("File not found", 404);
+  await deleteKnowledgeSourceByFile(user.id, id).catch(() => undefined);
   return ok({ deleted });
 });

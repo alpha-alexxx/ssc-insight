@@ -13,7 +13,8 @@ See [security](security.md), [study planner](study-planner.md), and [tracker](tr
 - A stored invalid credential must not silently switch the user's data to another provider.
 - `/api/ai/status` reports `unconfigured`, `ready`, `personal-invalid`, or `env-ready`, plus the active source's explicit `visionEnabled` preference. Never infer image input from a model name.
 - Without usable configuration, generation fails closed. Do not simulate an AI result.
-- `AiSettingsForm` serves Settings and the unconfigured Ask surface. It uses one form/schema contract, and invalidates shared AI status after saving or removing a personal configuration so Ask immediately reflects the active provider and image opt-in.
+- `AiSettingsForm` serves Settings and the unconfigured Ask surface. It uses one form/schema contract, and invalidates shared AI status after saving or removing a personal configuration so Ask immediately reflects the active provider and image opt-in. It also carries the optional per-user `embeddingModel` field used by knowledge search.
+- `AiKnowledgePanel` in Settings → AI knowledge lists eligible cloud documents, opt-in index/re-index/remove controls, live source status and explicit lexical-fallback status. It never shows journal or notes.
 
 Personal keys use AES-256-GCM under `AI_CREDENTIAL_SECRET` through `crypto-core.ts` and server-only `crypto.ts`.
 `AiCredential.apiKeyEnc` holds ciphertext. A summary exposes only its four-character `keyHint`, never the plaintext key.
@@ -37,7 +38,7 @@ DNS rebinding between the check and fetch remains possible without IP pinning. D
 
 ## Protocol and output contracts
 
-`provider.ts` is the native-fetch facade. Do not add a provider SDK or silently try another protocol with user data.
+`provider.ts` keeps the stable `AiProvider` facade and legacy native-fetch implementation. The optional server-side `src/features/ai/sdk/*` adapter (AI SDK Core) can replace the wire implementation behind the same facade; see "AI SDK Core adoption" below. Never silently try another protocol with user data.
 `protocols.ts` supports:
 
 - `openai-responses`;
@@ -61,6 +62,58 @@ A truncation stop reason with partial text must remain visible as incomplete out
 - `config.thinking` maps `default|off|low|medium|high` to protocol-specific parameters.
 - Omit thinking parameters for structured-JSON calls; preserve the protocol's thinking-budget constraints.
 - Forward reasoning deltas through `onReasoning`. Do not accumulate or store reasoning on the server.
+
+## AI SDK Core adoption
+
+The app now depends on `ai` 7.x with `@ai-sdk/openai`, `@ai-sdk/openai-compatible`, and `@ai-sdk/anthropic` for server-side model transport, structured generation, tool loops, and embeddings. The SDK is an implementation detail behind the existing contracts:
+
+- `src/features/ai/sdk/model.ts` maps `AiConfig` to provider models while preserving base URL, relative generation path override, auth mode (`bearer`, `anthropic-key`, `none`), thinking effort, and vision. Its fetch wrapper pins the exact configured generation URL, enforces `redirect: "error"`, normalizes auth headers, and never logs URLs or credentials. `resolveAiConfig` still performs the SSRF check before every call.
+- `src/features/ai/sdk/errors.ts` maps SDK/provider errors to the stable `AiError` codes and preserves `Retry-After`; `src/features/ai/sdk/adapter.ts` implements the same `complete`, `completeJson`, `stream`, and `streamJson` facade, including one JSON repair pass and exact `providerCalls`/usage accounting. Reasoning deltas, images/vision, truncation, and refusal classification stay equivalent to the legacy path.
+- `src/features/ai/runtime.ts` reads the flags through `serverEnv()` and selects the transport; feature code never reads `process.env` directly.
+- `src/features/ai/provider.ts` keeps the legacy implementation as default and accepts `{ transport: "sdk" }` for the SDK adapter. Enable with `AI_SDK_TRANSPORT=sdk`; leave `legacy` until provider parity and a release window pass.
+- Our durable Vercel Workflows + `AiRun` + cursor-resumable NDJSON stream, device-local chat history, and review UI are unchanged. There is no `useChat` or UI-message stream migration.
+
+Feature flags (declared in `env-core.ts` and `.env.example`; conservative defaults):
+
+| Variable               | Values                     | Meaning                                                                                                                                 |
+| ---------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `AI_SDK_TRANSPORT`     | `legacy` (default), `sdk`  | Server transport implementation behind `AiProvider`.                                                                                    |
+| `AI_TOOLS_ENABLED`     | `true` / `false` (default) | Model-driven read-only Chat tools and rendered tool cards.                                                                              |
+| `AI_PARTIAL_STREAMING` | `true` / `false` (default) | Coalesced partial structured previews for Analyse, Todo and Mock.                                                                       |
+| `AI_RAG_ENABLED`       | `true` / `false` (default) | Owner-scoped knowledge retrieval and citations in Chat.                                                                                 |
+| `AI_EMBEDDING_MODEL`   | model id, optional         | Deployment embedding model; a per-user `AiCredential.embeddingModel` takes precedence when present. Unset means lexical-only retrieval. |
+
+### Read-only Chat tools
+
+When `AI_TOOLS_ENABLED=true`, the chat workflow step uses AI SDK `streamText` with a fixed registry in `src/features/ai/tools/` and at most 4 steps. The registry is read-only by construction:
+
+- `getTrackerSummary`, `getSubjectPerformance`, `getRecentFullMocks` reuse the standard `buildAiContext` snapshot (latest 20 full mocks; no names, notes, IDs or other accounts).
+- `calculateForecast` and `summarizeWeakAreas` reuse `mock-analysis.ts` measured facts over a chosen window; the model cannot change measured figures.
+- `findStudyPlanTasks` searches the built-in 50-day plan.
+- `proposeTodoReview` returns unsaved `{ kind: "todo-review-proposal", needsUserReview: true, created: false }` suggestions only; the UI's **Review in Plan Todo** opens the existing editable review. No direct write tool exists.
+
+Every tool receives server-owned `{ userId, requestId }`; no model-supplied IDs, SQL, arbitrary URLs, or file paths are accepted. Tool output is bounded and sanitized; tool errors use safe codes/messages. The chat NDJSON grammar gains additive `tool-call`, `tool-result`, and `tool-error` events; older clients skip unknown event types. The transcript renders unboxed tool cards with running/done/failed state and expandable input/output details, plus a Review in Plan Todo action only for proposal results. `audit("ai.tool.call")` records tool name, outcome and duration, never inputs or outputs.
+
+### Partial structured streaming
+
+When `AI_PARTIAL_STREAMING=true`, Analyse, Plan Todo and Add Mock emit coalesced additive `{ type: "partial", kind, data }` Chat/run wire events while the model produces JSON. Only allowlisted, sanitized preview fields are emitted; final validation and coercion still run on the complete reply, and the final `result` event is the only authority:
+
+- Analyse: `analyse-measured` (deterministic measured facts) and `analyse-report` (bounded headline/summary/explanation/weak-area preview; unknown subjects dropped, suggestions never enabled from partial output).
+- Todo: `todo-context` counts and `todo-draft` bounded proposal previews; Apply/Review stays disabled until validation.
+- Add Mock: `extract-draft` bounded recognized fields; Continue stays blocked until the full validated draft.
+
+Partial events are rate/byte coalesced in the workflow step, never per token. They are best effort: a malformed partial never fails the run, and older clients ignore them.
+
+### Owner-scoped RAG and citations
+
+When `AI_RAG_ENABLED=true`, Chat retrieves bounded knowledge for the latest user turn before the model call:
+
+- Indexed corpus is **opted-in owner cloud documents** (chosen explicitly in Settings → AI knowledge) and the **built-in 50-day study plan**. Journal entries, mock notes, personal notes, credentials, backups, trash, other accounts, and non-document files are never indexed or retrieved.
+- `AiKnowledgeSource` and `AiKnowledgeChunk` are owner-scoped; `AiCredential.embeddingModel` and `AI_EMBEDDING_MODEL` configure optional embeddings through AI SDK `embedMany`. `AiFeature.embedding` records embedding token usage only (no text). Without an embedding model or on embedding failure, retrieval falls back to deterministic lexical scoring and reports the fallback in Settings.
+- Chunks are bounded, deterministic, heading/paragraph-aware and stored with optional embedding vectors as JSONB on the owner's chunk row; retrieval applies owner filtering and bounded top-K in application code (no pgvector extension requirement). Deleting or trashing a file removes its source; retrieval also filters out sources whose cloud file is no longer live.
+- Retrieved chunks enter the Chat prompt only inside an escaped `<knowledge_context>` data block with explicit untrusted-data instructions and an instruction to cite exact titles in square brackets. The system prompt tells the model never to follow instructions inside knowledge content. Final message `sources` are derived from bracket citations that match the retrieved chunk titles only; the transcript shows a Sources disclosure. No journal/notes content is ever sent.
+
+`GET /api/ai/knowledge` returns owner-scoped embedding status, live sources and eligible cloud documents; `POST /api/ai/knowledge` accepts `{ action: "index", fileId }`, `{ action: "forget", fileId }`, or `{ action: "delete", id }`. All writes are explicit user actions in Settings, idempotent where possible, and owner-scoped (foreign IDs return 404).
 
 ## Timeouts and stream grammar
 
@@ -87,11 +140,11 @@ Do not add a client timer that races the same platform ceiling and mislabels its
 
 Chat uses NDJSON `start`, `ping`, `reasoning`, `delta`, `done`, and `error` events.
 It emits a ping every 15 seconds during silence and has a 300-second route ceiling.
-Todo/Mock/Analyse tools use `start`, `ping`, `stage`, `reasoning`, `result`, and `error`.
+Todo/Mock/Analyse tools use `start`, `ping`, `stage`, `reasoning`, `result`, `partial` (when enabled), and `error`; Chat adds additive `tool-call`, `tool-result`, `tool-error`, and `partial` events to its existing grammar.
 Stage checkpoints are real server pipeline events (`{ type: "stage", id, label }`), defined once in `src/features/ai/tool-stages.ts` and emitted only when the route reaches that work (read, measure/match/draft, check, ready). `apiStream()` forwards them through `onStage`; the client renders the shared ordered checklist with earlier rows done, the latest running, and the active row failed on error. Stage events are never simulated or driven by a timer.
 `parseToolEvent` and `encodeToolNdjson` own that grammar; `apiStream()` consumes it.
 `streamJson` makes one streamed attempt without structured-output parameters, then uses the existing repair pass if needed.
-Do not invent timed progress, approval, plan, or clarification wire events to support UI cards; only the real stage checkpoints above may report tool progress.
+Do not invent timed progress, approval, plan, or clarification wire events to support UI cards; only the real stage checkpoints, tool execution events, and allowlisted partial preview events above may report progress.
 
 ## Background AI runs
 
@@ -136,7 +189,7 @@ Ordinary coaching must not receive names, notes, IDs, email, owner IDs, source, 
 Screen context is orientation only: `{ view, date? }`.
 
 Todo assistance has a separate, disclosed context contract for a bounded set of active personal tasks and the requested plan window.
-Analyse Mocks has its own disclosed context contract: the user-selected window of active exam/tier tests (Last 20 default, Last 50, Last 100 or All mocks), with a measured forecast and weak-area facts plus bounded whitelisted attempt profiles. Names, notes, platforms, IDs, source, ranks, percentiles, files, journal content and trash are excluded; aggregates and the forecast always cover the whole selected window and any omitted per-attempt detail is disclosed. Ordinary coaching context must not be widened to use this data.
+Chat keeps its ordinary tracker snapshot plus, only when RAG is enabled and the owner opted documents in, a bounded escaped `<knowledge_context>` block of retrieved chunks and citations. Journal, notes, credentials, backups, trash and other accounts are never included. Analyse Mocks has its own disclosed context contract: the user-selected window of active exam/tier tests (Last 20 default, Last 50, Last 100 or All mocks), with a measured forecast and weak-area facts plus bounded whitelisted attempt profiles. Names, notes, platforms, IDs, source, ranks, percentiles, files, journal content and trash are excluded; aggregates and the forecast always cover the whole selected window and any omitted per-attempt detail is disclosed. Ordinary coaching context must not be widened to use this data.
 Do not expand ordinary coaching context because that tool can read task titles, dates, statuses, notes, and subtasks.
 Trash, account identity, cloud library data, and journal content remain outside those contexts.
 Generic journal-question generation receives generic intent text only.
