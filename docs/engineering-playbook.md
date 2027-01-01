@@ -17,7 +17,7 @@ Historical revamp records explain past work; they do not override the current so
 | Language        | TypeScript 5.9, `strict`                                                            | `moduleResolution: bundler`, path alias `@/* → ./src/*`    |
 | Styling         | Tailwind CSS **v4**, CSS-first (`src/app/globals.css` only; no `tailwind.config.*`) | Token rules in `DESIGN.md`                                 |
 | Data            | Prisma 7 + PostgreSQL (Neon); driver adapters                                       | See `docs/data-and-storage.md`                             |
-| Auth            | Neon Auth (better-auth wire) + `requireUser()` per route                            | Never trust the client alone; proxy is not the only layer  |
+| Auth            | Self-hosted Better Auth + `requireUser()` / `requireRole()` per route               | Never trust the client alone; proxy is not the only layer  |
 | Package manager | **npm** (`package-lock.json`); Node 22.20+ / 24                                     | Never introduce a second lockfile                          |
 | Tests           | Node test runner via `tsx --test tests/*.test.ts`                                   | Colocated `*.test.ts` also allowed next to pure modules    |
 | CI              | `.github/workflows/ci.yml` — install → typegen → typecheck → lint → test → build    | All must pass before merge                                 |

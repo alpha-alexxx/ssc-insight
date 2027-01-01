@@ -2,9 +2,9 @@
 title: Security Model
 status: Active
 phase-introduced: 4
-last-updated: 2026-12-20
-last-updated-in: 4d
-related: [api-contracts.md, data-model.md, decisions/adr-3-keep-neon-auth.md]
+last-updated: 2027-01-01
+last-updated-in: auth-better-auth
+related: [api-contracts.md, data-model.md, ../auth-migration.md]
 ---
 
 # Security Model — SSCINSIGHT
@@ -15,20 +15,44 @@ changes.
 
 ## 1. Authentication and sessions
 
-- **Provider**: Neon Auth (managed Better Auth) — ADR-3. The app proxies
-  `/api/auth/*` to the service; unsafe methods get an Origin rewrite to the
-  service's own origin (`withServiceOrigin`,
-  `src/app/api/auth/[...path]/route.ts:61-89`) because the managed service
-  cannot know per-branch preview URLs. All proxied answers are
-  `Cache-Control: private, no-store`.
-- **Sessions**: SDK-minted cookies — `httpOnly: true, secure: true,
-sameSite: "lax"` (default, configurable), `path: "/"`. The app only
-  supplies the signing secret: `NEON_AUTH_COOKIE_SECRET` ≥ 32 chars or auth
-  fails closed (`src/features/auth/server.ts:10-19`).
-- **Session resolution**: `requireUser()` disables cookie cache
-  (`disableCookieCache: "true"`) and pipes through `verifiedUser()`, which
-  rejects unverified accounts (AUTH_EMAIL_UNVERIFIED) —
-  `src/features/auth/session-policy.ts:9-38`.
+- **Provider**: self-hosted Better Auth 1.7.32 (`better-auth`) on the app's
+  own PostgreSQL schema, replacing the managed Neon Auth service.
+  `src/features/auth/server.ts` builds the instance (`createAuthServer`) with
+  `prismaAdapter(primaryDb(), { provider: "postgresql" })` and exports the
+  lazy singleton `auth()`. It fails closed with `AUTH_NOT_CONFIGURED` when
+  `BETTER_AUTH_SECRET` is shorter than 32 chars or `BETTER_AUTH_URL` is not
+  an absolute http(s) URL.
+- **Plugins**: email/password (8–128 chars), passkey, two-factor (TOTP +
+  backup codes), email OTP (sign-in, verification, password reset; delivered
+  through Resend only when `RESEND_API_KEY` and `EMAIL_FROM` are both set),
+  and admin with the fixed role table from `src/features/auth/roles.ts`
+  (`user`, `moderator`, `admin`; `adminRoles: ["admin"]`, default role
+  `user`). `nextCookies()` runs last. Google is registered only when both
+  `AUTH_GOOGLE_CLIENT_ID` and `AUTH_GOOGLE_CLIENT_SECRET` are set.
+- **Handler**: `src/app/api/auth/[...all]/route.ts` serves GET/POST through
+  Better Auth's `toNextJsHandler`. Non-GET requests pass through
+  `readBody(request.clone())` (same-origin + body-size guard) before the
+  handler reads the body. Every answer is `Cache-Control: private, no-store`
+  with `Vary: Origin`; unexpected failures return the safe 503
+  `AUTH_UNAVAILABLE` envelope. The local dev bypass short-circuits only
+  `get-session` and `sign-out` and is inert in production builds.
+- **Sessions**: Better Auth's session cookie (`better-auth.session_token`,
+  `__Secure-` prefix on HTTPS; HttpOnly, SameSite=Lax, Secure on HTTPS,
+  path `/`) is validated server-side against the `Session` row in
+  `ssc_insight`. Cookies are never trusted as opaque client tokens, and the
+  app never mints its own session cookie.
+- **Session resolution**: `requireUser()` (`src/features/auth/require-user.ts`)
+  calls `auth().api.getSession({ headers })` and pipes the result through
+  `verifiedUser()` (`src/features/auth/session-policy.ts`). A missing/blank
+  user id or an active ban returns 401 (an expired ban no longer blocks);
+  lookup failures or non-401/403 upstream errors return 503
+  `AUTH_UNAVAILABLE`. There is no unverified-email gate: `verifiedUser()`
+  does not reject unverified accounts (`emailVerified` is informational).
+- **Authorization**: `requireRole()` / `requirePermission()`
+  (`src/features/auth/require-role.ts`) fail closed with `ForbiddenError`
+  (403) when the session lacks a required role or permission; unknown stored
+  roles are denied. Roles are assigned server-side only — signup always
+  creates `user`.
 - **Sign-out cache isolation**: the `ssc:session-ended` event clears the
   entire TanStack cache (`src/components/ui/query-provider.tsx:19-26`).
 
@@ -118,5 +142,6 @@ orphaned S3 objects (legacy adr-004); backup format v8 with legacy import.
 2. New routes use `defineRoute` (envelopes, rate limits, headers for free).
 3. New secrets at rest follow the AES-256-GCM + env-keyring pattern.
 4. Any security-relevant change updates this file in the same PR.
-5. Blocked verification (live providers, managed-service internals) is
-   recorded as blocked, never claimed as tested.
+5. Blocked verification (live OAuth/Resend providers, hosted-service
+   internals, physical authenticators) is recorded as blocked, never claimed
+   as tested.

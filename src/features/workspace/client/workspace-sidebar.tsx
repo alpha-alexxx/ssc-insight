@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { ROUTE_BACK, ROUTE_FORWARD } from "@/components/ui/page-transition";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Avatar } from "@/components/ui/avatar";
@@ -31,6 +31,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { StorageUsageDialog } from "@/features/storage/client/storage-usage-dialog";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { authClient } from "@/features/auth/client";
+import { toast } from "@/components/ui/toast-stack";
 import { notificationQueryOptions } from "@/features/workspace/notification-queries";
 import {
   AI_COACH_ITEM,
@@ -484,14 +485,34 @@ export function SidebarUserMenu({
   onShowHelp?: () => void;
   triggerRef: RefObject<HTMLButtonElement | null>;
 }) {
+  const router = useRouter();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [storageOpen, setStorageOpen] = useState(false);
 
   const signOut = () => {
+    if (signingOut) return;
     setSigningOut(true);
-    void authClient.signOut({ callbackURL: "/" });
+    void (async () => {
+      try {
+        const result = await authClient.signOut();
+        if (result.error) {
+          setSigningOut(false);
+          toast.error("Couldn't log out", {
+            description: "Check your connection and try again.",
+          });
+          return;
+        }
+        router.replace("/");
+        router.refresh();
+      } catch {
+        setSigningOut(false);
+        toast.error("Couldn't log out", {
+          description: "Check your connection and try again.",
+        });
+      }
+    })();
   };
 
   const displayName = name || "My workspace";

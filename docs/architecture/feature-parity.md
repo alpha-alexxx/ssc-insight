@@ -2,8 +2,8 @@
 title: Feature Parity Matrix
 status: Active
 phase-introduced: 1
-last-updated: 2026-12-20
-last-updated-in: 1b
+last-updated: 2027-01-01
+last-updated-in: auth-better-auth
 related: [codebase-audit.md, implementation-roadmap.md]
 ---
 
@@ -46,22 +46,22 @@ MCP endpoint, public shares, backup export/import) — all are Preserve.
 
 ## Public and auth features
 
-| Feature             | Existing route      | Current behavior                                                            | Data dependencies       | Rewrite destination | Decision                                             | Verification              |
-| ------------------- | ------------------- | --------------------------------------------------------------------------- | ----------------------- | ------------------- | ---------------------------------------------------- | ------------------------- |
-| Landing page        | `/`                 | Orbit Zone marketing: fibre story, 9 chapters, interactive demo, five moons | None (static/synthetic) | `/`                 | **Preserve** (px migration candidate, see css-audit) | Phase 3 visual regression |
-| Sign in             | `/sign-in`          | Google, email+password, one-time emailed code, TOTP 2FA                     | Neon Auth service       | `/sign-in`          | **Preserve**                                         | Phase 6                   |
-| Sign up             | `/sign-up`          | Registration with verification                                              | Neon Auth               | `/sign-up`          | **Preserve**                                         | Phase 6                   |
-| Forgot password     | `/forgot-password`  | Recovery flow                                                               | Neon Auth               | `/forgot-password`  | **Preserve**                                         | Phase 6                   |
-| Public share viewer | `/s/[token]`        | Signed-URL file preview with expiry                                         | `CloudShare`            | `/s/[token]`        | **Preserve**                                         | Phase 4                   |
-| Custom 404          | `_errors/not-found` | Dog-artwork not-found view                                                  | None                    | 404                 | **Preserve**                                         | —                         |
-| Maintenance page    | `/maintenance`      | Static maintenance notice                                                   | None                    | `/maintenance`      | **Preserve**                                         | —                         |
+| Feature             | Existing route      | Current behavior                                                              | Data dependencies                        | Rewrite destination | Decision                                             | Verification              |
+| ------------------- | ------------------- | ----------------------------------------------------------------------------- | ---------------------------------------- | ------------------- | ---------------------------------------------------- | ------------------------- |
+| Landing page        | `/`                 | Orbit Zone marketing: fibre story, 9 chapters, interactive demo, five moons   | None (static/synthetic)                  | `/`                 | **Preserve** (px migration candidate, see css-audit) | Phase 3 visual regression |
+| Sign in             | `/sign-in`          | Google, email+password, one-time emailed code, TOTP 2FA, passkey              | Better Auth (`User`/`Session`/`Account`) | `/sign-in`          | **Preserve**                                         | Phase 6 (complete)        |
+| Sign up             | `/sign-up`          | Email+password registration; session issued immediately, no verification gate | Better Auth tables                       | `/sign-up`          | **Preserve**                                         | Phase 6 (complete)        |
+| Forgot password     | `/forgot-password`  | Recovery via emailed 6-digit reset code                                       | Better Auth + Resend OTP                 | `/forgot-password`  | **Preserve**                                         | Phase 6 (complete)        |
+| Public share viewer | `/s/[token]`        | Signed-URL file preview with expiry                                           | `CloudShare`                             | `/s/[token]`        | **Preserve**                                         | Phase 4                   |
+| Custom 404          | `_errors/not-found` | Dog-artwork not-found view                                                    | None                                     | 404                 | **Preserve**                                         | —                         |
+| Maintenance page    | `/maintenance`      | Static maintenance notice                                                     | None                                     | `/maintenance`      | **Preserve**                                         | —                         |
 
 ## Platform/API features (not user-visible pages but must survive)
 
 | Feature                              | Current behavior                                                                                        | Decision     | Verification                        |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------- | ------------ | ----------------------------------- |
-| Uniform API envelope (`defineRoute`) | 72/73 routes: origin check, session, rate limit (L1+L2), error normalization, request-id, Server-Timing | **Preserve** | Existing contract tests             |
-| Auth proxy with Origin rewrite       | Neon Auth forwarding + dev bypass                                                                       | **Preserve** | Phase 6                             |
+| Uniform API envelope (`defineRoute`) | 82/83 routes: origin check, session, rate limit (L1+L2), error normalization, request-id, Server-Timing | **Preserve** | Existing contract tests             |
+| Auth handler (`/api/auth/[...all]`)  | Local Better Auth GET/POST (`toNextJsHandler`), same-origin `readBody` guard, private no-store          | **Preserve** | Phase 6 (complete) + auth suites    |
 | MCP endpoint (`/api/mcp`)            | Stateless JSON-RPC, personal bearer tokens (SHA-256 digests), scoped read/write tools                   | **Preserve** | Existing MCP tests                  |
 | Backup export/import (format v8)     | Privacy-excluding export; legacy formats 1–7 import                                                     | **Preserve** | Existing backup tests               |
 | Cron jobs (3)                        | trash-cleanup, storage-cleanup, error-log-cleanup; bearer secret, fail-closed                           | **Preserve** | Existing cron tests                 |

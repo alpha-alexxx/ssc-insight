@@ -18,17 +18,11 @@ export const OAUTH_ERROR_PATH = "/sign-in";
  * Start the Google OAuth redirect. Shared by the landing masthead/CTAs and
  * the workspace header control so both use one callback contract.
  *
- * The callback URLs MUST be absolute. better-auth validates relative paths
- * (allowRelativePaths), so sign-in starts fine, but the managed Neon Auth
- * service resolves the stored callback against ITS OWN origin when the
- * browser returns from Google — a relative "/auth/complete" 302s to
- * https://<neon-auth-host>/auth/complete?...verifier, where the service's
- * router answers 404 {"message":"Route GET:/auth/complete not found"} and
- * the app route never runs. An absolute URL lands the browser on this
- * origin, where the page proxy exchanges the verifier for session cookies.
- * Each origin used here must also be a Neon Auth trusted domain (see the
- * README OAuth setup checklist), or the sign-in POST fails 403
- * INVALID_CALLBACK_URL.
+ * The callback URLs stay absolute so the OAuth round trip always lands on
+ * this origin's `/auth/complete` route, which completes the Better Auth
+ * callback. Each origin used here must be listed in the server's
+ * `trustedOrigins` (see the README OAuth setup checklist), or the sign-in
+ * POST fails with an invalid callback URL error.
  *
  * Throws on failure; callers decide how to surface it (toast on the
  * landing, an inline popover in the workspace header).

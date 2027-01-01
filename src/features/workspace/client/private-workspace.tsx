@@ -13,9 +13,10 @@ export interface PrivateWorkspaceProps {
   /**
    * Server-side dev bypass (DEV_AUTH_BYPASS=true, non-production). When set,
    * the client session guard is skipped — the server layout already trusted
-   * the dev user via requireUser(), and the managed Neon Auth service isn't
-   * reachable in-sandbox, so the client-side useSession() would otherwise hang
-   * on the guard screen. Production is unaffected (the flag is never set there).
+   * the dev user via requireUser(), and the auth handler isn't backed by a
+   * reachable database in-sandbox, so the client-side useSession() would
+   * otherwise hang on the guard screen. Production is unaffected (the flag is
+   * never set there).
    */
   devBypass?: boolean;
   children: ReactNode;

@@ -39,6 +39,6 @@ tests, Playwright browser journeys, live auth/AI/storage services — the
 CI workflow provisions PostgreSQL + Chromium for exactly these; they run
 on push. The programme never claimed sandbox execution of these suites.
 
-Residual known items: TD-003 (Neon Auth beta pin — watch), TD-008
+Residual known items: TD-003 (Neon Auth beta pin — watch; resolved 2027-01-01 by the Better Auth migration — see docs/auth-migration.md), TD-008
 (depcruise baseline — retire over time), TD-010 (database alias removal),
 landing-page px values (on-touch policy).

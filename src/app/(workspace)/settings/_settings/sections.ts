@@ -58,7 +58,7 @@ export const SETTINGS_SECTIONS = [
   {
     id: "security",
     label: "Sign-in & security",
-    hint: "Password, 2FA and sessions",
+    hint: "Password, passkeys, 2FA and sessions",
     icon: "lock" as IconName,
   },
   {

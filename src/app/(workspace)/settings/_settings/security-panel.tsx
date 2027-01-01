@@ -20,6 +20,7 @@ import {
   type OtpResetValues,
 } from "@/features/auth/email-schemas";
 import { useAuthSecurity } from "./use-auth-security";
+import { PasskeysCard } from "./passkeys-card";
 import { PanelCard } from "./_lib/panel";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -41,14 +42,14 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast-stack";
 
 /**
- * Sign-in & security: identity, password, two-factor and sessions — every
- * action a reader can take over their own auth account through the managed
- * provider's API. Instant actions with dialogs and toasts, not a staged
+ * Sign-in & security: identity, password, two-factor, passkeys and sessions —
+ * every action a reader can take over their own account through the app's
+ * Better Auth handler. Instant actions with dialogs and toasts, not a staged
  * draft: nothing here edits tracker settings, so no save-bar registration.
  *
- * The two-factor status is feature-detected off the session; when the hosted
- * provider doesn't run the two-factor plugin the card says "Unavailable"
- * instead of pretending an Off state it cannot verify.
+ * The two-factor status is feature-detected off the session; when the
+ * session carries no two-factor field the card says "Unavailable" instead
+ * of pretending an Off state it cannot verify.
  */
 
 export function SecurityPanel({ userName, userEmail }: { userName: string; userEmail: string }) {
@@ -94,7 +95,7 @@ export function SecurityPanel({ userName, userEmail }: { userName: string; userE
 
               <div className={cn("mt-2.5 flex flex-wrap items-center gap-1.5")}>
                 <Badge tone="success" dot>
-                  Google
+                  Workspace account
                 </Badge>
                 {email && user?.emailVerified === false ? (
                   <Badge tone="warning" outline icon={<PlainIcon name="mail" size={12} />}>
@@ -196,8 +197,7 @@ export function SecurityPanel({ userName, userEmail }: { userName: string; userE
 
               {twoFactorEnabled == null ? (
                 <p className={cn("text-xs leading-relaxed text-muted-foreground")}>
-                  Two-factor isn&apos;t available on this project&apos;s auth provider — the hosted
-                  auth service needs the two-factor plugin enabled first.
+                  Two-factor status couldn&apos;t be read from this session. Refresh to try again.
                 </p>
               ) : (
                 <p className={cn("text-xs leading-relaxed text-muted-foreground")}>
@@ -229,6 +229,9 @@ export function SecurityPanel({ userName, userEmail }: { userName: string; userE
           )}
         </div>
       </PanelCard>
+
+      {/* ── Passkeys Card ── */}
+      <PasskeysCard />
 
       {/* ── Active Sessions Card ── */}
       <SessionsCard />
@@ -307,7 +310,7 @@ function SessionsCard() {
             )}
           >
             <p className={cn("text-xs leading-relaxed text-muted-foreground")}>
-              The session list isn&apos;t available from this provider.
+              The session list isn&apos;t available right now.
             </p>
             <Button
               variant="outline"
@@ -1296,7 +1299,7 @@ function BackupCodesGrid({ codes }: { codes: string[] }) {
           "rounded-xl border border-border bg-muted/40 px-3.5 py-3 text-xs text-muted-foreground",
         )}
       >
-        The provider didn&apos;t return backup codes — you can generate a set later.
+        No backup codes were returned — you can generate a set from the two-factor card later.
       </div>
     );
   }

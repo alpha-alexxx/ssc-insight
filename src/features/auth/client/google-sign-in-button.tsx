@@ -29,7 +29,7 @@ export interface GoogleSignInButtonProps {
  * The pages are server-gated to anonymous visitors, so this deliberately
  * does not call `useSession()` — that would only add a pending flash.
  * The button is always rendered: whether Google sign-in actually works is a
- * property of the hosted Neon Auth project, never a build flag, and an
+ * property of the server's OAuth configuration, never a build flag, and an
  * unconfigured provider surfaces as the failed OAuth round trip the pages
  * announce. Failures surface as a toast, because a failed round trip returns
  * with `?error=oauth` and the button may be off-screen.

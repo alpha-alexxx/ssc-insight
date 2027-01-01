@@ -2,9 +2,9 @@
 title: Environment Setup (Phase 2 Plan)
 status: Active
 phase-introduced: 1
-last-updated: 2026-12-20
-last-updated-in: 2e
-related: [coding-standards.md, dependency-policy.md]
+last-updated: 2027-01-01
+last-updated-in: auth-better-auth
+related: [coding-standards.md, dependency-policy.md, ../auth-migration.md]
 ---
 
 # Environment Setup — Phase 2 Plan
@@ -20,26 +20,33 @@ related: [coding-standards.md, dependency-policy.md]
 - `postinstall: prisma generate` — generates the client to
   `src/generated/prisma` (requires no DB connection).
 
-## 2. Environment variables (contract: `.env.example`, authoritative code:
+## 2. Environment variables (contract: `.env.example`, authoritative code: `src/platform/env-core.ts`)
 
-`src/lib/env-core.ts`)
+| Variable                                                                          | Required                                      | Visibility | Purpose                                                                   |
+| --------------------------------------------------------------------------------- | --------------------------------------------- | ---------- | ------------------------------------------------------------------------- |
+| `DATABASE_URL`                                                                    | yes (runtime)                                 | server     | Neon pooled connection                                                    |
+| `DATABASE_URL_UNPOOLED`                                                           | recommended                                   | server     | Direct connection (prisma migrate)                                        |
+| `DATABASE_DRIVER`                                                                 | optional                                      | server     | `pg` for local self-hosted dev                                            |
+| `BETTER_AUTH_SECRET`                                                              | yes (runtime; may be omitted with dev bypass) | server     | ≥32-char session cookie signing and two-factor encryption secret          |
+| `BETTER_AUTH_URL`                                                                 | yes (runtime; may be omitted with dev bypass) | server     | Absolute public origin serving `/api/auth` (callbacks, cookies, passkeys) |
+| `AUTH_GOOGLE_CLIENT_ID` / `AUTH_GOOGLE_CLIENT_SECRET`                             | optional pair                                 | server     | Google sign-in is enabled only when both are set                          |
+| `PASSKEY_RP_ID`                                                                   | optional                                      | server     | Bare WebAuthn relying-party hostname; defaults to `BETTER_AUTH_URL` host  |
+| `RESEND_API_KEY` / `EMAIL_FROM`                                                   | optional pair                                 | server     | Auth email delivery (sign-in codes, verification, password reset)         |
+| `DEV_AUTH_BYPASS`                                                                 | dev only                                      | server     | Local dev without Better Auth (inert in production)                       |
+| `DEV_AUTH_USER_ID`                                                                | optional                                      | server     | Point dev bypass at a real account id                                     |
+| `SITE_URL` / `VERCEL_*`                                                           | optional                                      | server     | Canonical origin for metadata                                             |
+| `AI_*` (BASE_URL, API_KEY, MODEL, PROVIDER, PROTOCOL, JSON_MODE, limits, timeout) | optional                                      | server     | Deployment-level AI config; per-user credentials live encrypted in DB     |
+| `AI_CREDENTIAL_SECRET`                                                            | required iff per-user AI credentials enabled  | server     | AES-256-GCM key                                                           |
+| `CRON_SECRET`                                                                     | required for `/api/cron/*`                    | server     | Bearer secret; **fails closed (503) when unset**                          |
+| `UPSTASH_REDIS_*`                                                                 | optional                                      | server     | L2 rate limiting                                                          |
+| Storage (B2/S3) vars                                                              | optional                                      | server     | Cloud file storage                                                        |
+| `TEST_DATABASE_URL`                                                               | test                                          | server     | Disposable PostgreSQL for integration/browser tests (loopback enforced)   |
 
-| Variable                                                                          | Required                                     | Visibility | Purpose                                                                 |
-| --------------------------------------------------------------------------------- | -------------------------------------------- | ---------- | ----------------------------------------------------------------------- |
-| `DATABASE_URL`                                                                    | yes (runtime)                                | server     | Neon pooled connection                                                  |
-| `DATABASE_URL_UNPOOLED`                                                           | recommended                                  | server     | Direct connection (prisma migrate)                                      |
-| `DATABASE_DRIVER`                                                                 | optional                                     | server     | `pg` for local self-hosted dev                                          |
-| `NEON_AUTH_BASE_URL`                                                              | yes (runtime)                                | server     | Managed auth service endpoint                                           |
-| `NEON_AUTH_COOKIE_SECRET`                                                         | yes (runtime)                                | server     | ≥32-char session cookie secret                                          |
-| `DEV_AUTH_BYPASS`                                                                 | dev only                                     | server     | Local dev without hosted auth (inert in production)                     |
-| `DEV_AUTH_USER_ID`                                                                | optional                                     | server     | Point dev bypass at a real account id                                   |
-| `SITE_URL` / `VERCEL_*`                                                           | optional                                     | server     | Canonical origin for metadata                                           |
-| `AI_*` (BASE_URL, API_KEY, MODEL, PROVIDER, PROTOCOL, JSON_MODE, limits, timeout) | optional                                     | server     | Deployment-level AI config; per-user credentials live encrypted in DB   |
-| `AI_CREDENTIAL_SECRET`                                                            | required iff per-user AI credentials enabled | server     | AES-256-GCM key                                                         |
-| `CRON_SECRET`                                                                     | required for `/api/cron/*`                   | server     | Bearer secret; **fails closed (503) when unset**                        |
-| `UPSTASH_REDIS_*`                                                                 | optional                                     | server     | L2 rate limiting                                                        |
-| Storage (B2/S3) vars                                                              | optional                                     | server     | Cloud file storage                                                      |
-| `TEST_DATABASE_URL`                                                               | test                                         | server     | Disposable PostgreSQL for integration/browser tests (loopback enforced) |
+`NEON_AUTH_BASE_URL` and `NEON_AUTH_COOKIE_SECRET` were removed with the
+Better Auth migration. `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` become
+optional only when `DEV_AUTH_BYPASS=true` outside production; the runtime
+auth factory fails closed (`AUTH_NOT_CONFIGURED`) when either is missing or
+invalid. Keep `.env.example` synchronized with `env-core.ts`.
 
 All variables are server-side; nothing uses `NEXT_PUBLIC_` (verified in
 `.env.example` header). During build, missing runtime vars are reported by

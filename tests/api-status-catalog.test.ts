@@ -59,12 +59,22 @@ function exportedMethods(file: string): string[] {
   )) {
     found.add(match[1]);
   }
-  // `export { handle as GET, handle as POST }` — the Neon Auth proxy's style.
+  // `export { handle as GET, handle as POST }` — re-exported handler style.
   for (const block of text.matchAll(/^export\s*\{([^}]*)\}/gm)) {
     for (const part of block[1].split(",")) {
       const alias = part.split(/\s+as\s+/)[1]?.trim();
       if (alias && /^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)$/.test(alias)) {
         found.add(alias);
+      }
+    }
+  }
+  // `export const { GET, POST } = toNextJsHandler(auth)` — Better Auth's
+  // documented Next.js route handler style.
+  for (const destructured of text.matchAll(/^export\s+const\s*\{([^}]*)\}\s*=/gm)) {
+    for (const part of destructured[1].split(",")) {
+      const name = part.trim().split(":")[0]?.trim();
+      if (name && /^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)$/.test(name)) {
+        found.add(name);
       }
     }
   }
@@ -108,11 +118,11 @@ test("declared methods match the module's exported methods", () => {
   assert.deepEqual(mismatched, [], `method mismatches:\n${mismatched.join("\n")}`);
 });
 
-test("every route goes through defineRoute except the two documented exceptions", () => {
-  // The auth proxy hands off to the Neon SDK's own handler, and the catch-all is
-  // a one-line guard; both are deliberate and both are named here so a THIRD
-  // exception cannot be added by accident.
-  const EXCEPTIONS = ["/api/auth/[...path]"];
+test("every route goes through defineRoute except the documented auth handler exception", () => {
+  // The local Better Auth catch-all hands every /api/auth/* request to
+  // `toNextJsHandler(auth)` (it applies its own body limits and origin checks),
+  // and is named here so a second exception cannot be added by accident.
+  const EXCEPTIONS = ["/api/auth/[...all]"];
   const offenders: string[] = [];
   for (const spec of API_ROUTE_SPECS) {
     if (EXCEPTIONS.includes(spec.path)) continue;

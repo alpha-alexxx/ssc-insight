@@ -2,8 +2,8 @@
 title: Target Application Architecture
 status: Draft
 phase-introduced: 1
-last-updated: 2026-12-20
-last-updated-in: 1e
+last-updated: 2027-01-01
+last-updated-in: auth-better-auth
 related: [codebase-audit.md, decisions/README.md, implementation-roadmap.md]
 ---
 
@@ -29,17 +29,17 @@ monolith satisfies every audited product need.
 
 ## 2. Technology decisions (each with ADR)
 
-| Concern              | Decision                                                                                  | ADR                        |
-| -------------------- | ----------------------------------------------------------------------------------------- | -------------------------- |
-| Framework            | Next.js 16 App Router (keep)                                                              | — (no change)              |
-| Backend architecture | Modular monolith; no separate service                                                     | ADR-0001                   |
-| Database             | PostgreSQL via Prisma 7 + Neon (keep)                                                     | ADR-0002                   |
-| Authentication       | Neon Auth managed service (keep; do not add local better-auth)                            | ADR-0003                   |
-| Component primitives | Keep house shadcn-style kit; Base UI only for new primitives where the kit lacks behavior | ADR-0004                   |
-| Design tokens        | Extend existing three-level OKLCH system; add density axis; migrate px off-grid values    | ADR-0005 (Phase 3)         |
-| Animation            | CSS-first, Motion for React; GSAP deferred                                                | ADR-0006                   |
-| State                | TanStack Query (server), single Zustand ui-store (shell), RHF+zod (forms) — unchanged     | —                          |
-| Styling units        | rem-based authored values; Stylelint enforcement                                          | ADR-0005 / Phase 2 tooling |
+| Concern              | Decision                                                                                  | ADR                                                               |
+| -------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Framework            | Next.js 16 App Router (keep)                                                              | — (no change)                                                     |
+| Backend architecture | Modular monolith; no separate service                                                     | ADR-0001                                                          |
+| Database             | PostgreSQL via Prisma 7 + Neon (keep)                                                     | ADR-0002                                                          |
+| Authentication       | Self-hosted Better Auth on the app schema (superseded ADR-0003)                           | ADR-0003 (superseded) → [auth-migration.md](../auth-migration.md) |
+| Component primitives | Keep house shadcn-style kit; Base UI only for new primitives where the kit lacks behavior | ADR-0004                                                          |
+| Design tokens        | Extend existing three-level OKLCH system; add density axis; migrate px off-grid values    | ADR-0005 (Phase 3)                                                |
+| Animation            | CSS-first, Motion for React; GSAP deferred                                                | ADR-0006                                                          |
+| State                | TanStack Query (server), single Zustand ui-store (shell), RHF+zod (forms) — unchanged     | —                                                                 |
+| Styling units        | rem-based authored values; Stylelint enforcement                                          | ADR-0005 / Phase 2 tooling                                        |
 
 ## 3. Target folder structure
 
@@ -79,13 +79,15 @@ against `server-only` leakage by `check-architecture.mjs`).
 
 - **Database engine: PostgreSQL** (Neon). No engine change is contemplated;
   a change would require explicit authorization (ADR-0002 records why).
-- **Ownership**: keep the external-identity model (no local User table);
-  every repository call scopes by session `userId`; keep soft-delete +
-  15-day trash; keep client-side journal encryption and credential
-  encryption as-is.
+- **Ownership**: identity is app-owned through Better Auth's `User`,
+  `Session`, `Account`, `Verification`, `TwoFactor`, and `Passkey` tables in
+  `ssc_insight` (migration `20270101130000_better_auth`); every repository
+  call scopes by session `userId`; keep soft-delete + 15-day trash; keep
+  journal encryption (server-held keyring) and credential encryption as-is.
 - **API conventions**: keep `defineRoute` as the single composition point
   (session → rate limit → zod → handler → envelope). New routes must use it;
-  the only exempt route remains the auth proxy.
+  the only exempt route is the local Better Auth handler
+  `/api/auth/[...all]` (`toNextJsHandler` + same-origin `readBody` guard).
 - **Server Actions**: the codebase uses Route Handlers exclusively; the
   programme accepts this as the established convention (spec §7.3 allows
   Route Handlers where client query libraries justify them — TanStack Query
@@ -127,33 +129,33 @@ Upstash L2 rate limiting. No new cache layers without a requirement.
 
 ## 10. Technology compatibility matrix (programme target vs audited reality)
 
-| Programme preference                    | Audited reality                                     | Verdict                                                                          |
-| --------------------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Next.js App Router                      | Next 16.4.6 App Router                              | ✅ keep                                                                          |
-| React                                   | 19.2                                                | ✅ keep                                                                          |
-| TypeScript                              | 5.9 strict                                          | ✅ keep                                                                          |
-| Tailwind v4                             | 4.x via postcss                                     | ✅ keep                                                                          |
-| shadcn/ui component architecture        | shadcn-style house kit + `shadcn` CLI registries    | ✅ keep (ADR-0004)                                                               |
-| Base UI accessible primitives           | 1 component (scroll-area)                           | ⚠️ progressive adoption only where needed (ADR-0004)                             |
-| Hairline UI visual reference            | not present                                         | 📖 reference material only, Phase 3                                              |
-| next-themes                             | removed; local-first `ThemeStyleProvider` owns mode | ✅ replaced                                                                      |
-| Motion for React                        | motion 14, centralized presets                      | ✅ keep                                                                          |
-| GSAP                                    | absent                                              | ⏸ deferred (ADR-0006)                                                            |
-| @animateicons/react                     | in use behind icon facade                           | ✅ keep                                                                          |
-| TanStack Query                          | 5.x, workspace-scoped                               | ✅ keep                                                                          |
-| Zustand                                 | 5.x, single store                                   | ✅ keep                                                                          |
-| RHF + Zod                               | 7.92 + 4.x                                          | ✅ keep                                                                          |
-| Better Auth                             | **Neon Auth** (managed Better Auth)                 | 🔁 keep Neon Auth (ADR-0003) — adding better-auth would duplicate responsibility |
-| Database: determine via audit           | PostgreSQL (Neon) + Prisma 7                        | ✅ decided (ADR-0002)                                                            |
-| Upstash Redis + ratelimit               | in use                                              | ✅ keep                                                                          |
-| Vitest / RTL / Playwright               | in use                                              | ✅ keep                                                                          |
-| ESLint / Prettier / Husky / lint-staged | in use                                              | ✅ keep                                                                          |
-| Stylelint                               | **absent**                                          | ➕ add in Phase 2 (TD-002)                                                       |
+| Programme preference                    | Audited reality                                     | Verdict                                                     |
+| --------------------------------------- | --------------------------------------------------- | ----------------------------------------------------------- |
+| Next.js App Router                      | Next 16.4.6 App Router                              | ✅ keep                                                     |
+| React                                   | 19.2                                                | ✅ keep                                                     |
+| TypeScript                              | 5.9 strict                                          | ✅ keep                                                     |
+| Tailwind v4                             | 4.x via postcss                                     | ✅ keep                                                     |
+| shadcn/ui component architecture        | shadcn-style house kit + `shadcn` CLI registries    | ✅ keep (ADR-0004)                                          |
+| Base UI accessible primitives           | 1 component (scroll-area)                           | ⚠️ progressive adoption only where needed (ADR-0004)        |
+| Hairline UI visual reference            | not present                                         | 📖 reference material only, Phase 3                         |
+| next-themes                             | removed; local-first `ThemeStyleProvider` owns mode | ✅ replaced                                                 |
+| Motion for React                        | motion 14, centralized presets                      | ✅ keep                                                     |
+| GSAP                                    | absent                                              | ⏸ deferred (ADR-0006)                                       |
+| @animateicons/react                     | in use behind icon facade                           | ✅ keep                                                     |
+| TanStack Query                          | 5.x, workspace-scoped                               | ✅ keep                                                     |
+| Zustand                                 | 5.x, single store                                   | ✅ keep                                                     |
+| RHF + Zod                               | 7.92 + 4.x                                          | ✅ keep                                                     |
+| Better Auth                             | `better-auth` 1.7.32 self-hosted on `ssc_insight`   | ✅ adopted; supersedes ADR-0003 (managed Neon Auth retired) |
+| Database: determine via audit           | PostgreSQL (Neon) + Prisma 7                        | ✅ decided (ADR-0002)                                       |
+| Upstash Redis + ratelimit               | in use                                              | ✅ keep                                                     |
+| Vitest / RTL / Playwright               | in use                                              | ✅ keep                                                     |
+| ESLint / Prettier / Husky / lint-staged | in use                                              | ✅ keep                                                     |
+| Stylelint                               | **absent**                                          | ➕ add in Phase 2 (TD-002)                                  |
 
 ## 11. Security model (carried forward)
 
 Per-identity rate limiting, same-origin checks, trusted-origin handling in
-the auth proxy, fail-closed cron endpoints, SSRF validation for AI base
+the Better Auth server and handler, fail-closed cron endpoints, SSRF validation for AI base
 URLs, AES-256-GCM credential storage, SHA-256-digested MCP tokens,
 possession-token public shares, private-data `no-store` caching, and the
 no-secrets-logging rule — all verified in the audit and preserved as

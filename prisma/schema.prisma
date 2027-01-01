@@ -859,3 +859,111 @@ model AiKnowledgeChunk {
   @@index([userId, sourceId])
   @@schema("ssc_insight")
 }
+
+// Better Auth core and plugin tables. Better Auth's Prisma adapter owns every
+// write here; the app only reads the verified session through requireUser()
+// and requireRole(). Field nullability mirrors Better Auth's declared schema
+// (role, banned, twoFactorEnabled are optional with database defaults) so the
+// adapter's runtime schema check stays clean. See docs/auth-migration.md.
+model User {
+  id               String       @id @default(uuid())
+  name             String
+  email            String       @unique
+  emailVerified    Boolean      @default(false)
+  image            String?
+  createdAt        DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime     @updatedAt @db.Timestamptz(3)
+  twoFactorEnabled Boolean?     @default(false)
+  role             String?      @default("user")
+  banned           Boolean?     @default(false)
+  banReason        String?
+  banExpires       DateTime?    @db.Timestamptz(3)
+  sessions         Session[]
+  accounts         Account[]
+  passkeys         Passkey[]
+  twoFactors       TwoFactor[]
+
+  @@schema("ssc_insight")
+}
+
+model Session {
+  id             String   @id @default(uuid())
+  expiresAt      DateTime @db.Timestamptz(3)
+  token          String   @unique
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(3)
+  ipAddress      String?
+  userAgent      String?
+  userId         String
+  impersonatedBy String?
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@schema("ssc_insight")
+}
+
+model Account {
+  id                    String    @id @default(uuid())
+  accountId             String
+  providerId            String
+  userId                String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime? @db.Timestamptz(3)
+  refreshTokenExpiresAt DateTime? @db.Timestamptz(3)
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime  @updatedAt @db.Timestamptz(3)
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@schema("ssc_insight")
+}
+
+model Verification {
+  id         String   @id @default(uuid())
+  identifier String
+  value      String
+  expiresAt  DateTime @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([identifier])
+  @@schema("ssc_insight")
+}
+
+model TwoFactor {
+  id                      String    @id @default(uuid())
+  secret                  String
+  backupCodes             String
+  userId                  String
+  verified                Boolean?  @default(true)
+  failedVerificationCount Int?      @default(0)
+  lockedUntil             DateTime? @db.Timestamptz(3)
+  user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([secret])
+  @@index([userId])
+  @@schema("ssc_insight")
+}
+
+model Passkey {
+  id           String    @id @default(uuid())
+  name         String?
+  publicKey    String
+  userId       String
+  credentialID String
+  counter      Int       @default(0)
+  deviceType   String
+  backedUp     Boolean   @default(false)
+  transports   String?
+  createdAt    DateTime? @db.Timestamptz(3)
+  aaguid       String?
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([credentialID])
+  @@schema("ssc_insight")
+}

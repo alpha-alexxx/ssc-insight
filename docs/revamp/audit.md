@@ -3,6 +3,12 @@
 > Date: 2026-12-10 · Branch: `feat/comprehensive-project-revamp` (from `main` @ `13f6377`)
 > Method: three parallel read-only exploration agents (routes/API, styling/components, data/storage/security)
 > plus direct config inspection. No source changes were made before this audit.
+>
+> **Historical baseline.** Kept as the recorded pre-revamp snapshot; the
+> Neon Auth references below describe that baseline. Authentication later
+> moved to self-hosted Better Auth — see
+> [docs/auth-migration.md](../auth-migration.md) and
+> [docs/architecture/security-model.md](../architecture/security-model.md).
 
 ## 1. Project detection
 

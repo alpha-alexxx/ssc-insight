@@ -2,18 +2,22 @@
 title: API Contracts
 status: Active
 phase-introduced: 4
-last-updated: 2026-12-20
-last-updated-in: 4c
+last-updated: 2027-01-01
+last-updated-in: auth-better-auth
 related: [data-model.md, security-model.md]
 ---
 
 # API Contracts — SSCINSIGHT
 
-73 route files under `src/app/api/`; **72 use `defineRoute`**
-(`src/platform/route-handler.ts:76`) — the only exception is the auth proxy
-(raw Neon Auth forwarding with its own envelope). This document is the
-contract of record; it is derived from and kept in sync with the platform
-implementation.
+83 route files under `src/app/api/`; **82 use `defineRoute`**
+(`src/platform/route-handler.ts:76`) — the only exception is
+`/api/auth/[...all]`, the local Better Auth GET/POST handler
+(`src/app/api/auth/[...all]/route.ts`). It answers with Better Auth's own
+envelope (not the app `{ data }`/`{ error }` envelope), except the safe 503
+`AUTH_UNAVAILABLE` fallback, and applies the same-origin `readBody` guard to
+writes plus `Cache-Control: private, no-store` and `Vary: Origin`. This
+document is the contract of record; it is derived from and kept in sync with
+the platform implementation.
 
 ## Envelopes
 
@@ -77,24 +81,24 @@ drops to L1-only at the soft cap. Never "allow unconditionally".
 
 ## Route groups
 
-| Count  | Group                                                                                                                                                                 |
-| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 11     | ai/ (chat, coach, extract, models, plan-import, rewrite, settings, status, test, todos, usage)                                                                        |
-| 8      | journal/ (root, capsules, checkin, collections, prompts, question, reset, timeline)                                                                                   |
-| 7      | todos/ (root, [id], apply, calendar, groups, groups/[id], stats)                                                                                                      |
-| 6      | files/ (root, [id], complete, delete, move, presign)                                                                                                                  |
-| 5      | trash/ (root, [kind], [kind]/[id], empty, purge, restore)                                                                                                             |
-| 4      | plans/ (root, [id], [id]/items, [id]/items/[itemId])                                                                                                                  |
-| 3      | error-log/ (root, [id], stats)                                                                                                                                        |
-| 3      | cron/ (error-log-cleanup, storage-cleanup, trash-cleanup)                                                                                                             |
-| 2 each | tasks/, status/, plan/, mock-attempts/, folders/, connections/                                                                                                        |
-| 1 each | workspace/sidebar-summary, storage/status, share, settings, search, public/share/[token], notifications, mcp, health, exams, backup, analytics, auth/[…path], […path] |
+| Count  | Group                                                                                                                                                                                                   |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 19     | ai/ (analyse, chat, coach, document-text, extract, knowledge, models, plan-import, rewrite, runs, runs/[id], runs/[id]/cancel, runs/[id]/claim, runs/[id]/stream, settings, status, test, todos, usage) |
+| 8      | journal/ (root, capsules, checkin, collections, prompts, question, reset, timeline)                                                                                                                     |
+| 7      | todos/ (root, [id], apply, calendar, groups, groups/[id], stats)                                                                                                                                        |
+| 6      | files/ (root, [id], complete, delete, move, presign)                                                                                                                                                    |
+| 5      | trash/ (root, [kind]/[id], empty, purge, restore)                                                                                                                                                       |
+| 4      | cron/ (ai-run-cleanup, error-log-cleanup, storage-cleanup, trash-cleanup) and plans/ (root, [id], [id]/items, [id]/items/[itemId])                                                                      |
+| 3      | error-log/ (root, [id], stats)                                                                                                                                                                          |
+| 2 each | connections/, folders/, mock-attempts/, plan/ (root, progress), status/ (check, history), tasks/                                                                                                        |
+| 1 each | analytics, appearance, auth/[...all], backup, exams, health, mcp, notifications, public/share/[token], search, settings, share, storage/status, workspace/sidebar-summary, [...path]                    |
 
 Special routes: `/api/cron/*` (bearer `CRON_SECRET`, fail-closed 503 when
 unset, `auth: "public", rateLimit: false`); `/api/mcp` (POST-only, personal
 bearer tokens, rate limit consumed explicitly after auth);
 `/api/public/share/[token]` (possession-token, read-only);
-`/api/auth/[...path]` (proxy; see security-model).
+`/api/auth/[...all]` (local Better Auth GET/POST handler; see
+security-model).
 
 ## Client consumption
 

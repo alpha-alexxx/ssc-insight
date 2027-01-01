@@ -140,15 +140,6 @@ function postgresUrl(value: string): string | null {
   return null;
 }
 
-function absoluteUrl(value: string): string | null {
-  try {
-    new URL(value);
-    return null;
-  } catch {
-    return "must be an absolute URL";
-  }
-}
-
 function webUrl(value: string): string | null {
   try {
     const url = new URL(value);
@@ -244,20 +235,53 @@ export const ENV_VARS = [
 
   // -- auth -----------------------------------------------------------------
   {
-    name: "NEON_AUTH_BASE_URL",
+    name: "BETTER_AUTH_SECRET",
     group: "auth",
     requirement: "required",
-    description: "managed Neon Auth URL ending in /auth.",
-    validate: absoluteUrl,
+    description: "session cookie signing and two-factor encryption secret, at least 32 characters.",
+    validate: minChars(32),
     devBypassMayBeOmitted: true,
   },
   {
-    name: "NEON_AUTH_COOKIE_SECRET",
+    name: "BETTER_AUTH_URL",
     group: "auth",
     requirement: "required",
-    description: "cookie-signing secret, at least 32 characters.",
-    validate: minChars(32),
+    description: "public origin serving /api/auth; used for callbacks, cookies, and passkeys.",
+    validate: webUrl,
     devBypassMayBeOmitted: true,
+  },
+  {
+    name: "AUTH_GOOGLE_CLIENT_ID",
+    group: "auth",
+    requirement: "optional",
+    description:
+      "Google OAuth client id; set with AUTH_GOOGLE_CLIENT_SECRET to enable Google sign-in.",
+  },
+  {
+    name: "AUTH_GOOGLE_CLIENT_SECRET",
+    group: "auth",
+    requirement: "optional",
+    description: "Google OAuth client secret; never exposed to the browser.",
+  },
+  {
+    name: "PASSKEY_RP_ID",
+    group: "auth",
+    requirement: "optional",
+    description: "WebAuthn relying-party hostname; defaults to the BETTER_AUTH_URL host.",
+    validate: (value: string) =>
+      /^[A-Za-z0-9.-]+$/.test(value) ? null : "must be a bare hostname with no scheme or path",
+  },
+  {
+    name: "RESEND_API_KEY",
+    group: "auth",
+    requirement: "optional",
+    description: "Resend API key for sign-in codes and password-reset emails.",
+  },
+  {
+    name: "EMAIL_FROM",
+    group: "auth",
+    requirement: "optional",
+    description: "verified sender identity for auth email delivery.",
   },
 
   // -- dev ------------------------------------------------------------------
@@ -266,7 +290,7 @@ export const ENV_VARS = [
     group: "dev",
     requirement: "optional",
     description:
-      '"true" (never in production) answers auth paths with a fixed local dev session instead of the managed service.',
+      '"true" (never in production) answers auth paths with a fixed local dev session instead of Better Auth.',
   },
   {
     name: "DEV_AUTH_USER_ID",
@@ -590,7 +614,7 @@ export type EnvReport = {
   blocking: EnvVarStatus[];
   /** Everything degradeable worth telling a deployment about. */
   warnings: string[];
-  /** True when DEV_AUTH_BYPASS demoted the Neon Auth variables. */
+  /** True when DEV_AUTH_BYPASS demoted the Better Auth variables. */
   devBypass: boolean;
 };
 
@@ -620,7 +644,7 @@ export function validateEnv(raw: RawEnv): EnvReport {
 
   const specs: readonly EnvVarSpec[] = ENV_VARS;
   for (const spec of specs) {
-    // While the dev bypass answers auth paths, the Neon Auth variables are
+    // While the dev bypass answers auth paths, the Better Auth variables are
     // legitimately optional — demote, never lie about them being "ok".
     const requirement: EnvRequirement =
       devBypass && spec.devBypassMayBeOmitted ? "recommended" : spec.requirement;
@@ -691,9 +715,25 @@ export function validateEnv(raw: RawEnv): EnvReport {
     );
   }
 
+  const googleIdSet = isSet("AUTH_GOOGLE_CLIENT_ID");
+  const googleSecretSet = isSet("AUTH_GOOGLE_CLIENT_SECRET");
+  if (googleIdSet !== googleSecretSet) {
+    warnings.push(
+      "Google sign-in stays disabled until both AUTH_GOOGLE_CLIENT_ID and AUTH_GOOGLE_CLIENT_SECRET are set.",
+    );
+  }
+
+  const resendKeySet = isSet("RESEND_API_KEY");
+  const emailFromSet = isSet("EMAIL_FROM");
+  if (resendKeySet !== emailFromSet) {
+    warnings.push(
+      "Email sign-in codes and password resets stay unavailable until both RESEND_API_KEY and EMAIL_FROM are set.",
+    );
+  }
+
   if (devBypass) {
     warnings.push(
-      "DEV_AUTH_BYPASS is active — the Neon Auth variables are not required and auth paths answer a fixed local dev session.",
+      "DEV_AUTH_BYPASS is active — the Better Auth variables are not required and auth paths answer a fixed local dev session.",
     );
   } else if (isSet("DEV_AUTH_BYPASS") && raw.NODE_ENV === "production") {
     warnings.push("DEV_AUTH_BYPASS is ignored in production builds.");

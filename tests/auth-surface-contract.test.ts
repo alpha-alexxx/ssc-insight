@@ -21,6 +21,10 @@ const timeoutHelper = source("src/features/auth/client/with-auth-timeout.ts");
 const signIn = source("src/features/auth/client/sign-in-form.tsx");
 const signUp = source("src/features/auth/client/sign-up-form.tsx");
 const forgot = source("src/features/auth/client/forgot-form.tsx");
+const passkeySignIn = source("src/features/auth/client/passkey-sign-in.tsx");
+const passkeysCard = source("src/app/(workspace)/settings/_settings/passkeys-card.tsx");
+const securityPanel = source("src/app/(workspace)/settings/_settings/security-panel.tsx");
+const emailClient = source("src/features/auth/email-client.ts");
 const landing = source("src/components/landing/orbit/landing.tsx");
 const pages = [
   "src/app/(auth)/sign-in/page.tsx",
@@ -166,7 +170,7 @@ test("the reset flow captures the code and never claims it was verified", () => 
 });
 
 test("the auth copy stays honest about what the provider does", () => {
-  for (const text of [stage, artwork, rail, signIn, signUp, forgot]) {
+  for (const text of [stage, artwork, rail, signIn, signUp, forgot, passkeySignIn, passkeysCard]) {
     assert.doesNotMatch(
       code(text),
       /\b\d{1,3}%\s+(uptime|less|faster|fewer)\b/i,
@@ -178,27 +182,113 @@ test("the auth copy stays honest about what the provider does", () => {
     ["sign-in", signIn],
     ["sign-up", signUp],
     ["forgot", forgot],
+    ["passkey-sign-in", passkeySignIn],
   ] as const) {
     assert.match(text, /withAuthTimeout\(/, `${name} must bound its auth calls`);
   }
+  assert.match(
+    passkeySignIn,
+    /withAuthTimeout\(authClient\.signIn\.passkey\(\)\)/,
+    "the explicit passkey ceremony must be timed",
+  );
   assert.match(timeoutHelper, /AUTH_CALL_TIMEOUT_MS/, "the bound lives in one place");
   assert.match(timeoutHelper, /EmailAuthError\(\s*"unavailable"/);
 
-  // Both sign-in methods are always offered: availability is a property of
-  // the hosted Neon Auth project, never a build flag — a method the provider
-  // has not enabled fails honestly at the wire (`mapAuthWireError`), and no
-  // surface hides behind a disabled "Sign-in unavailable" notice.
+  // Every sign-in method this deployment offers is rendered without build
+  // flags — Google and passkeys always try, availability is a browser or
+  // server property, a method the server lacks fails honestly at the wire
+  // (`mapAuthWireError`), and no surface hides behind a disabled
+  // "Sign-in unavailable" notice.
   assert.match(signIn, /<GoogleSignInButton/);
   assert.match(signUp, /<GoogleSignInButton/);
+  assert.match(signIn, /<PasskeySignInButton onDone=\{onDone\} className="w-full" \/>/);
   for (const [name, text] of [
     ...pages.map((p) => [p.path, p.text] as const),
     ["sign-in-form", signIn],
     ["sign-up-form", signUp],
+    ["passkey-sign-in", passkeySignIn],
+    ["passkeys-card", passkeysCard],
   ] as const) {
     assert.doesNotMatch(
       text,
-      /GOOGLE_AUTH_ENABLED|EMAIL_AUTH_ENABLED/,
+      /GOOGLE_AUTH_ENABLED|EMAIL_AUTH_ENABLED|PASSKEY_ENABLED|PASSKEY_AUTH_ENABLED/,
       `${name} must not gate auth on a build flag`,
     );
+  }
+
+  // The auth UI describes this app's own auth server, not a hosted console.
+  for (const [name, text] of [
+    ["sign-in-form", signIn],
+    ["sign-up-form", signUp],
+    ["forgot-form", forgot],
+    ["passkey-sign-in", passkeySignIn],
+    ["passkeys-card", passkeysCard],
+    ["security-panel", securityPanel],
+    ["email-client", emailClient],
+  ] as const) {
+    assert.doesNotMatch(
+      code(text),
+      /Neon console|hosted Neon|hosted auth|auth provider/i,
+      `${name} must not point at a hosted provider console`,
+    );
+  }
+
+  // The security panel states unreadable status honestly instead of blaming
+  // a provider plugin the app now owns.
+  assert.match(
+    securityPanel,
+    /Two-factor status couldn&apos;t be read from this session\. Refresh to try again\./,
+  );
+  assert.match(securityPanel, /The session list isn&apos;t available right now\./);
+});
+
+test("passkey controls are browser-capability driven, quiet on dismissal, and accessible", () => {
+  // Conditional UI: the email field advertises WebAuthn autofill only when
+  // the browser can mediate it, and falls back to plain `email` otherwise.
+  assert.match(signIn, /useConditionalPasskeySignIn\(onDone\)/);
+  assert.match(signIn, /autoComplete=\{conditionalPasskey \? "username webauthn" : "email"\}/);
+  // The explicit button exists only when WebAuthn does — not on a build flag.
+  assert.match(passkeySignIn, /useBrowserSupportsPasskeys\(\)/);
+  assert.match(passkeySignIn, /if \(!supported\) return null;/);
+  // A dismissed ceremony stays silent; other failures surface one honest line.
+  assert.match(passkeySignIn, /isPasskeyCeremonyAborted/);
+  assert.match(passkeySignIn, /<AuthFieldError>\{error\}<\/AuthFieldError>/);
+  assert.match(passkeySignIn, /passkeyFailureCopy/);
+
+  // Settings: the Passkeys card sits between two-factor and active sessions.
+  const twoFactorIdx = securityPanel.indexOf('title="Two-factor authentication"');
+  const passkeysIdx = securityPanel.indexOf("<PasskeysCard />");
+  const sessionsIdx = securityPanel.indexOf('title="Active sessions"');
+  assert.ok(twoFactorIdx > 0, "security panel lost its two-factor card");
+  assert.ok(
+    passkeysIdx > twoFactorIdx && sessionsIdx > passkeysIdx,
+    "passkeys card must sit between two-factor and sessions",
+  );
+  for (const testId of [
+    'data-testid="passkey-add"',
+    'data-testid="passkeys-list"',
+    'data-testid="passkey-add-dialog"',
+    'data-testid="passkey-rename"',
+    'data-testid="passkey-delete"',
+    'data-testid="passkey-delete-confirm"',
+  ]) {
+    assert.ok(passkeysCard.includes(testId), `passkeys card lost ${testId}`);
+  }
+  // Honest states: loading, empty, error with Retry, unsupported browser.
+  assert.match(passkeysCard, /aria-busy="true"/);
+  assert.match(passkeysCard, /No passkeys yet\./);
+  assert.match(passkeysCard, /The passkey list isn&apos;t available right now\./);
+  assert.match(passkeysCard, /This browser can&apos;t create passkeys/);
+  assert.match(passkeysCard, /role="alert"/);
+  assert.match(passkeysCard, /placeholder="e\.g\. Laptop or phone"/);
+  assert.match(passkeysCard, /id="passkey-add-name"/);
+  assert.match(passkeysCard, /id="passkey-rename-name"/);
+  assert.match(passkeysCard, /autoFocus/);
+  // Token colours only — no hard-coded hex values in the passkey surfaces.
+  for (const [name, text] of [
+    ["passkeys-card", passkeysCard],
+    ["passkey-sign-in", passkeySignIn],
+  ] as const) {
+    assert.doesNotMatch(code(text), /#[0-9a-fA-F]{6}\b/, `${name} must not hard-code a colour`);
   }
 });

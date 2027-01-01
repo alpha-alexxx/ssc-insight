@@ -63,7 +63,7 @@ npx prisma migrate status  # what's applied, what's pending
 npx prisma studio          # browse data (never against production)
 ```
 
-- Applied migrations are immutable. Never run `prisma migrate reset`, target `neon_auth`, or apply migrations automatically during a build.
+- Applied migrations are immutable. Never run `prisma migrate reset`, write to or target the retired `neon_auth` schema (read-only legacy archive), or apply migrations automatically during a build.
 - Migrations use the unpooled URL; deployed runtime reads use the pooled URL.
 - `src/generated/prisma` is generated. Change schemas and regenerate; do not edit the client by hand.
 - Every env variable belongs in `src/platform/env-core.ts`, `.env.example`, and the env tests. New runtime readers use `src/platform/env.ts`.
@@ -145,30 +145,39 @@ available).
 Use `prisma/migrations/` as the authoritative history, not a copied total count.
 These migrations explain contracts retained from the old root guides:
 
-| Migration                                     | Contract                                                                    |
-| --------------------------------------------- | --------------------------------------------------------------------------- |
-| `20261025000000_ai_usage`                     | AI usage ledger.                                                            |
-| `20261027000000_study_planner`                | Built-in planner progress.                                                  |
-| `20261029000000_personal_todos`               | Personal tasks and groups.                                                  |
-| `20261102000000_targets_and_preferences`      | Versioned targets, preferences, and frozen legacy target mapping.           |
-| `20261103000000_trash`                        | Live/trashed record boundary.                                               |
-| `20261119000000_ai_protocols`                 | Explicit protocol/auth/path fields and test usage.                          |
-| `20261120000000_ai_preferences`               | Thinking, history, and vision preferences.                                  |
-| `20261129000000_group_order_index`            | Persisted task-group order.                                                 |
-| `20261130000000_user_plans`                   | Custom schedules and rows.                                                  |
-| `20261130000000_error_log`                    | Grouped account diagnostics.                                                |
-| `20261205000000_api_status`                   | Daily status aggregates.                                                    |
-| `20261207000000_mcp_tokens`                   | Hashed MCP credentials.                                                     |
-| `20261208000000_private_journal`              | Original encrypted journal model.                                           |
-| `20261210000000_journal_collections_checkins` | Collections, shared check-ins, and independent letters.                     |
-| `20261223120000_user_appearance`              | Per-account palette, surface, density and color mode.                       |
-| `20261230120000_ai_mock_analysis`             | Additive `AiFeature.analyse` enum value.                                    |
-| `20261230220000_ai_runs`                      | Durable background AI run lifecycle and retention.                          |
-| `20261231120000_ai_knowledge_rag`             | Optional embedding model, RAG enum value and owner-scoped knowledge tables. |
-| `20261231150000_ai_embedding_provider`        | Optional separate embedding provider URL/encrypted key on `AiCredential`.   |
+| Migration                                     | Contract                                                                                                              |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `20261025000000_ai_usage`                     | AI usage ledger.                                                                                                      |
+| `20261027000000_study_planner`                | Built-in planner progress.                                                                                            |
+| `20261029000000_personal_todos`               | Personal tasks and groups.                                                                                            |
+| `20261102000000_targets_and_preferences`      | Versioned targets, preferences, and frozen legacy target mapping.                                                     |
+| `20261103000000_trash`                        | Live/trashed record boundary.                                                                                         |
+| `20261119000000_ai_protocols`                 | Explicit protocol/auth/path fields and test usage.                                                                    |
+| `20261120000000_ai_preferences`               | Thinking, history, and vision preferences.                                                                            |
+| `20261129000000_group_order_index`            | Persisted task-group order.                                                                                           |
+| `20261130000000_user_plans`                   | Custom schedules and rows.                                                                                            |
+| `20261130000000_error_log`                    | Grouped account diagnostics.                                                                                          |
+| `20261205000000_api_status`                   | Daily status aggregates.                                                                                              |
+| `20261207000000_mcp_tokens`                   | Hashed MCP credentials.                                                                                               |
+| `20261208000000_private_journal`              | Original encrypted journal model.                                                                                     |
+| `20261210000000_journal_collections_checkins` | Collections, shared check-ins, and independent letters.                                                               |
+| `20261223120000_user_appearance`              | Per-account palette, surface, density and color mode.                                                                 |
+| `20261230120000_ai_mock_analysis`             | Additive `AiFeature.analyse` enum value.                                                                              |
+| `20261230220000_ai_runs`                      | Durable background AI run lifecycle and retention.                                                                    |
+| `20261231120000_ai_knowledge_rag`             | Optional embedding model, RAG enum value and owner-scoped knowledge tables.                                           |
+| `20261231150000_ai_embedding_provider`        | Optional separate embedding provider URL/encrypted key on `AiCredential`.                                             |
+| `20270101130000_better_auth`                  | App-owned Better Auth tables (`User`, `Session`, `Account`, `Verification`, `TwoFactor`, `Passkey`) in `ssc_insight`. |
 
 The legacy `maxOutputTokens` column can remain for rollback compatibility although generation no longer reads or writes it.
 Any removal needs a separate reviewed migration; do not bundle it into a documentation change.
+
+## Authentication tables
+
+Better Auth owns six app tables in `ssc_insight` (migration `20270101130000_better_auth`):
+`User` (including `role` defaulting to `"user"`, `banned`/`banReason`/`banExpires`, `twoFactorEnabled`), `Session`, `Account` (password hash and Google provider account), `Verification`, `TwoFactor` (encrypted TOTP secret and backup codes), and `Passkey`.
+Auth rows are managed through Better Auth; domain tables reference the user id without adding foreign keys to the auth tables.
+The retired managed `neon_auth` schema is a read-only legacy archive: never write to, reset, or drop it.
+The one-time import (dry-run by default, transactional, preserving `User.id` and credential passwords as-is) is `scripts/migrate-neon-auth.mjs`; see [auth-migration.md](auth-migration.md).
 
 ## Owner-scoped AI knowledge (RAG)
 

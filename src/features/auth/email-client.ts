@@ -3,19 +3,21 @@
 /**
  * The email/OTP/2FA wire client.
  *
- * The Neon Auth SDK bundles `emailOTPClient` but NOT `twoFactorClient`, and
- * `createAuthClient()` accepts no arguments — so the password, TOTP and
- * session flows here speak the better-auth HTTP contract directly, over the
- * same-origin `/api/auth/*` proxy. No app server participates: every call is
- * forwarded to the hosted Neon Auth service, which owns enablement, email
- * delivery and the two-factor plugin. When a method is not enabled there,
- * the wire answers 404/`NOT_FOUND` and {@link mapAuthWireError} turns that
- * into the honest "not enabled" failure rather than a generic error.
+ * Every flow here rides the browser's Better Auth client (`client.ts`),
+ * mounted against the app's own same-origin `/api/auth/*` handler. Better
+ * Auth returns its own `{ data, error }` results rather than the app's
+ * `{data}`/`{error}` envelope; these wrappers keep the historical async
+ * signatures for the forms and the settings panel, collapse wire failures
+ * into the shared {@link EmailAuthError} taxonomy, and preserve
+ * `retryAfterSeconds` from the rate limiter's headers.
  *
- * This file deliberately does NOT write through the app's `{data}`/`{error}`
- * envelope — better-auth has its own response shapes, and the auth proxy
- * stamps its own headers.
+ * The server owns enablement, email delivery and the two-factor/passkey
+ * plugins. When an endpoint is missing the wire answers 404 and
+ * {@link mapAuthWireError} turns that into the honest "not enabled" failure
+ * rather than a generic error.
  */
+
+import { authClient } from "@/features/auth/client";
 
 /** Why an email-auth call failed — the panel maps this to honest copy. */
 export type AuthFailureReason =
@@ -27,7 +29,7 @@ export type AuthFailureReason =
   | "invalid-code"
   /** Rate limited; `retryAfterSeconds` may carry the wait. */
   | "rate-limited"
-  /** The hosted auth provider has not enabled this method. */
+  /** The auth server has not enabled this method. */
   | "not-enabled"
   /** Network, proxy, or 5xx — try again shortly. */
   | "unavailable";
@@ -48,8 +50,8 @@ export class EmailAuthError extends Error {
  * Pure wire → reason mapping. Better-auth errors are `{ code, message }`
  * with a 4xx/5xx status; error codes are only consulted on error statuses,
  * unknown codes fall back to the status, and anything else is "unavailable".
- * 404 on these paths is the router missing the endpoint — the hosted
- * provider has not enabled the method.
+ * 404 on these paths is the router missing the endpoint — the server has not
+ * enabled the method.
  */
 export function mapAuthWireError(status: number, code?: string | null): AuthFailureReason {
   if (status < 400) return "unavailable";
@@ -93,7 +95,7 @@ export function authFailureCopy(
         ? `Too many attempts — try again in ${retryAfterSeconds}s.`
         : "Too many attempts — wait a moment and retry.";
     case "not-enabled":
-      return "Email sign-in isn't enabled for this project's auth provider. Enable Email in the Neon console first.";
+      return "Email sign-in isn't enabled on this deployment. Try another way to sign in.";
     case "unavailable":
       return "The sign-in service couldn't complete that right now. Please retry shortly.";
   }
@@ -101,70 +103,59 @@ export function authFailureCopy(
 
 /* ------------------------------------------------------------------ internals */
 
-async function readJson(response: Response): Promise<unknown> {
-  try {
-    return await response.json();
-  } catch {
-    return null;
-  }
+type WireErrorLike = {
+  status?: number;
+  statusText?: string;
+  code?: string;
+  message?: string;
+};
+
+type AuthResult<T> = {
+  data: T | null;
+  error: WireErrorLike | null;
+};
+
+type RetryBox = { retryAfterSeconds: number | null };
+
+function captureRetry(box: RetryBox) {
+  return ({ response }: { response: Response }) => {
+    const header = response.headers.get("X-Retry-After") ?? response.headers.get("Retry-After");
+    if (header == null) return;
+    const seconds = Number(header);
+    if (Number.isFinite(seconds)) box.retryAfterSeconds = Math.max(0, Math.round(seconds));
+  };
 }
 
-function retryAfterOf(response: Response): number | null {
-  const header = response.headers.get("Retry-After");
-  if (header == null) return null;
-  const seconds = Number(header);
-  return Number.isFinite(seconds) ? Math.max(0, Math.round(seconds)) : null;
+function toAuthError(error: WireErrorLike, retryAfterSeconds: number | null): EmailAuthError {
+  const status = error.status ?? 500;
+  return new EmailAuthError(
+    mapAuthWireError(status, error.code ?? null),
+    error.message ?? "The request failed.",
+    retryAfterSeconds,
+  );
 }
 
 /**
- * POST a better-auth endpoint. Returns the parsed body on 2xx; throws
- * {@link EmailAuthError} otherwise. Codes are read from the body, and a
- * bodyless 401/403 still maps to "invalid-credentials" via status.
+ * Run one Better Auth client call under the shared failure taxonomy.
+ * Better Fetch surfaces 4xx/5xx as `{ error }` and rejects on a transport
+ * failure; both become {@link EmailAuthError}. `onError` captures the rate
+ * limiter's wait header (`X-Retry-After`, or `Retry-After` when a proxy
+ * forwards it).
  */
-async function authPost(path: string, body: Record<string, unknown>): Promise<unknown> {
-  let response: Response;
+async function callAuth<T>(
+  task: (fetchOptions: {
+    onError: (context: { response: Response }) => void;
+  }) => Promise<AuthResult<T>>,
+): Promise<T> {
+  const box: RetryBox = { retryAfterSeconds: null };
+  let result: AuthResult<T>;
   try {
-    response = await fetch(`/api/auth${path}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
+    result = await task({ onError: captureRetry(box) });
   } catch {
     throw new EmailAuthError("unavailable", "The sign-in service is unreachable.");
   }
-  const data = await readJson(response);
-  if (response.ok) return data;
-  const code =
-    typeof data === "object" && data != null && "code" in data
-      ? String((data as { code: unknown }).code)
-      : null;
-  throw new EmailAuthError(
-    mapAuthWireError(response.status, code),
-    typeof data === "object" && data != null && "message" in data
-      ? String((data as { message: unknown }).message)
-      : "The request failed.",
-    retryAfterOf(response),
-  );
-}
-
-async function authGet(path: string): Promise<unknown> {
-  let response: Response;
-  try {
-    response = await fetch(`/api/auth${path}`, { cache: "no-store" });
-  } catch {
-    throw new EmailAuthError("unavailable", "The sign-in service is unreachable.");
-  }
-  const data = await readJson(response);
-  if (response.ok) return data;
-  const code =
-    typeof data === "object" && data != null && "code" in data
-      ? String((data as { code: unknown }).code)
-      : null;
-  throw new EmailAuthError(
-    mapAuthWireError(response.status, code),
-    "The request failed.",
-    retryAfterOf(response),
-  );
+  if (result.error) throw toAuthError(result.error, box.retryAfterSeconds);
+  return result.data as T;
 }
 
 /** True when the body is better-auth's two-factor interception response. */
@@ -184,16 +175,19 @@ export async function signUpEmail(input: {
   email: string;
   password: string;
 }): Promise<void> {
-  await authPost("/sign-up/email", {
-    name: input.name,
-    email: input.email,
-    password: input.password,
-  });
+  await callAuth<unknown>((fetchOptions) =>
+    authClient.signUp.email({
+      name: input.name,
+      email: input.email,
+      password: input.password,
+      fetchOptions,
+    }),
+  );
 }
 
 /**
  * The password sign-in outcome. When the account has two-factor on, the
- * service answers `twoFactorRedirect: true` instead of creating a session —
+ * server answers `twoFactorRedirect: true` instead of creating a session —
  * the caller then collects a TOTP code and completes with
  * {@link verifyTotpSignIn}.
  */
@@ -204,43 +198,36 @@ export async function signInEmail(input: {
   email: string;
   password: string;
 }): Promise<SignInEmailOutcome> {
-  const data = await authPost("/sign-in/email", input);
+  const data = await callAuth<unknown>((fetchOptions) =>
+    authClient.signIn.email({
+      email: input.email,
+      password: input.password,
+      fetchOptions,
+    }),
+  );
   return isTwoFactorRedirect(data) ? { status: "two-factor-required" } : { status: "signed-in" };
 }
 
-/**
- * Email a one-time sign-in code. Uses the SDK's bundled emailOTP client so
- * the call rides the same contract as the rest of better-auth.
- */
+/** Email a one-time sign-in code. */
 export async function sendSignInOtp(email: string): Promise<void> {
-  const { authClient } = await import("./client");
-  const result = await authClient.emailOtp.sendVerificationOtp({
-    email,
-    type: "sign-in",
-  });
-  if (result.error) {
-    throw new EmailAuthError(
-      mapAuthWireError(result.error.status ?? 500, result.error.code),
-      result.error.message ?? "Could not send the code.",
-      null,
-    );
-  }
+  await callAuth<unknown>((fetchOptions) =>
+    authClient.emailOtp.sendVerificationOtp({
+      email,
+      type: "sign-in",
+      fetchOptions,
+    }),
+  );
 }
 
 /** Complete a passwordless sign-in with the emailed 6-digit code. */
 export async function signInWithOtp(input: { email: string; code: string }): Promise<void> {
-  const { authClient } = await import("./client");
-  const result = await authClient.signIn.emailOtp({
-    email: input.email,
-    otp: input.code,
-  });
-  if (result.error) {
-    throw new EmailAuthError(
-      mapAuthWireError(result.error.status ?? 500, result.error.code),
-      result.error.message ?? "Could not verify the code.",
-      null,
-    );
-  }
+  await callAuth<unknown>((fetchOptions) =>
+    authClient.signIn.emailOtp({
+      email: input.email,
+      otp: input.code,
+      fetchOptions,
+    }),
+  );
 }
 
 /* --------------------------------------------------- password reset by OTP */
@@ -252,15 +239,17 @@ export async function signInWithOtp(input: { email: string; code: string }): Pro
  * enumeration) — callers should phrase the confirmation accordingly.
  */
 export async function requestPasswordResetOtp(email: string): Promise<void> {
-  await authPost("/email-otp/request-password-reset", { email });
+  await callAuth<unknown>((fetchOptions) =>
+    authClient.emailOtp.requestPasswordReset({ email, fetchOptions }),
+  );
 }
 
 /**
  * Confirm a password reset with the emailed code. Beyond changing an
  * existing password, the endpoint CREATES a credential account when the
  * user has none — this is how a Google-only account sets a first password.
- * It also marks the email verified. Whether the provider revokes the
- * account's sessions afterwards is its own managed config (`revokeSessions
+ * It also marks the email verified. Whether the server revokes the
+ * account's sessions afterwards is its own config (`revokeSessions
  * OnPasswordReset`); callers must tolerate both outcomes.
  */
 export async function resetPasswordWithOtp(input: {
@@ -268,26 +257,42 @@ export async function resetPasswordWithOtp(input: {
   code: string;
   password: string;
 }): Promise<void> {
-  await authPost("/email-otp/reset-password", {
-    email: input.email,
-    otp: input.code,
-    password: input.password,
-  });
+  await callAuth<unknown>((fetchOptions) =>
+    authClient.emailOtp.resetPassword({
+      email: input.email,
+      otp: input.code,
+      password: input.password,
+      fetchOptions,
+    }),
+  );
 }
 
 /** Complete a two-factor-intercepted password sign-in with a TOTP code. */
 export async function verifyTotpSignIn(code: string): Promise<void> {
-  await authPost("/two-factor/verify-totp", { code });
+  await callAuth<unknown>((fetchOptions) =>
+    authClient.twoFactor.verifyTotp({ code, fetchOptions }),
+  );
 }
 
 /* ------------------------------------------------------- account security */
 
-/** The two-factor enrollment material, under whatever names the service answers. */
+/** The two-factor enrollment material, under whatever names the server answers. */
 export type TwoFactorEnrollment = {
   uri: string | null;
   secret: string | null;
   backupCodes: string[];
 };
+
+/** Read the `secret` query parameter out of an otpauth URI. */
+function secretFromUri(uri: string | null): string | null {
+  if (!uri) return null;
+  try {
+    const value = new URL(uri).searchParams.get("secret");
+    return value || null;
+  } catch {
+    return null;
+  }
+}
 
 function readEnrollment(data: unknown): TwoFactorEnrollment {
   const record = (data ?? {}) as Record<string, unknown>;
@@ -300,48 +305,51 @@ function readEnrollment(data: unknown): TwoFactorEnrollment {
             .map((item) => item.trim())
             .filter(Boolean)
         : [];
-  return {
-    uri:
-      typeof record.totpURI === "string"
-        ? record.totpURI
-        : typeof record.tOTPURI === "string"
-          ? record.tOTPURI
-          : null,
-    secret:
-      typeof record.secret === "string"
-        ? record.secret
-        : typeof record.tOTPKey === "string"
-          ? record.tOTPKey
-          : null,
-    backupCodes: list(record.backupCodes),
-  };
+  const uri =
+    typeof record.totpURI === "string"
+      ? record.totpURI
+      : typeof record.tOTPURI === "string"
+        ? record.tOTPURI
+        : null;
+  const secret =
+    typeof record.secret === "string"
+      ? record.secret
+      : typeof record.tOTPKey === "string"
+        ? record.tOTPKey
+        : secretFromUri(uri);
+  return { uri, secret, backupCodes: list(record.backupCodes) };
 }
 
 /** Start TOTP enrollment: returns the otpauth URI, secret and backup codes. */
 export async function twoFactorEnable(password: string): Promise<TwoFactorEnrollment> {
-  return readEnrollment(await authPost("/two-factor/enable", { password }));
+  const data = await callAuth<unknown>((fetchOptions) =>
+    authClient.twoFactor.enable({ password, method: "totp", fetchOptions }),
+  );
+  return readEnrollment(data);
 }
 
 /** Confirm enrollment by verifying one code from the authenticator. */
 export async function twoFactorVerifyTotp(code: string): Promise<void> {
-  await authPost("/two-factor/verify-totp", { code });
+  await callAuth<unknown>((fetchOptions) =>
+    authClient.twoFactor.verifyTotp({ code, fetchOptions }),
+  );
 }
 
 /** Turn two-factor off. Requires the account password. */
 export async function twoFactorDisable(password: string): Promise<void> {
-  await authPost("/two-factor/disable", { password });
+  await callAuth<unknown>((fetchOptions) =>
+    authClient.twoFactor.disable({ password, fetchOptions }),
+  );
 }
 
 /** Generate a fresh set of backup codes (the old set stops working). */
 export async function twoFactorRegenerateBackupCodes(
   password: string,
 ): Promise<TwoFactorEnrollment> {
-  return readEnrollment(
-    await authPost("/two-factor/generate-backup-codes", {
-      password,
-      saveRecoveryCode: true,
-    }),
+  const data = await callAuth<unknown>((fetchOptions) =>
+    authClient.twoFactor.generateBackupCodes({ password, fetchOptions }),
   );
+  return readEnrollment(data);
 }
 
 /** Change the account password; optionally revoke other sessions. */
@@ -350,7 +358,14 @@ export async function changePassword(input: {
   newPassword: string;
   revokeOtherSessions?: boolean;
 }): Promise<void> {
-  await authPost("/change-password", input);
+  await callAuth<unknown>((fetchOptions) =>
+    authClient.changePassword({
+      currentPassword: input.currentPassword,
+      newPassword: input.newPassword,
+      revokeOtherSessions: input.revokeOtherSessions,
+      fetchOptions,
+    }),
+  );
 }
 
 /* -------------------------------------------------------------- sessions */
@@ -362,17 +377,25 @@ export type AuthSessionRow = {
   expiresAt: string | null;
 };
 
-/** The account's active sessions, oldest first; `[]` when the call fails soft. */
+function isoOrNull(value: unknown): string | null {
+  if (typeof value === "string") return value;
+  if (value instanceof Date && !Number.isNaN(value.getTime())) return value.toISOString();
+  return null;
+}
+
+/** The account's active sessions, oldest first. */
 export async function listSessions(): Promise<AuthSessionRow[]> {
-  const data = await authGet("/list-sessions");
-  const rows = Array.isArray(data) ? data : ((data as { sessions?: unknown[] })?.sessions ?? []);
+  const data = await callAuth<unknown>((fetchOptions) => authClient.listSessions({ fetchOptions }));
+  const rows: unknown[] = Array.isArray(data)
+    ? data
+    : ((data as { sessions?: unknown[] } | null)?.sessions ?? []);
   return rows
     .filter((row): row is Record<string, unknown> => typeof row === "object" && row != null)
     .map((row) => ({
       id: String(row.id ?? ""),
       userAgent: typeof row.userAgent === "string" ? row.userAgent : null,
-      createdAt: typeof row.createdAt === "string" ? row.createdAt : null,
-      expiresAt: typeof row.expiresAt === "string" ? row.expiresAt : null,
+      createdAt: isoOrNull(row.createdAt),
+      expiresAt: isoOrNull(row.expiresAt),
     }))
     .filter((row) => row.id)
     .sort((a, b) => (Date.parse(a.createdAt ?? "") || 0) - (Date.parse(b.createdAt ?? "") || 0));
@@ -380,5 +403,5 @@ export async function listSessions(): Promise<AuthSessionRow[]> {
 
 /** Revoke every session except the current one. */
 export async function revokeOtherSessions(): Promise<void> {
-  await authPost("/revoke-other-sessions", {});
+  await callAuth<unknown>((fetchOptions) => authClient.revokeOtherSessions({ fetchOptions }));
 }

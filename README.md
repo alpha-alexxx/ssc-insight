@@ -61,7 +61,7 @@ Before you deploy the task editor with named resources, apply `20261212000000_ta
 The database is **PostgreSQL on Neon**, accessed exclusively through Prisma and the Neon serverless adapter in Next.js Node route handlers.
 
 - **Application Schema**: `ssc_insight` (contains `MockAttempt`, ordered `SubjectResult` rows, and per-user `TrackerSettings`).
-- **Auth Schema**: Managed entirely by Neon. Application migrations never touch the Auth schema.
+- **Auth**: Self-hosted Better Auth (`better-auth`) stores `User`, `Session`, `Account`, `Verification`, `TwoFactor`, and `Passkey` in `ssc_insight`. The retired managed `neon_auth` schema is a read-only legacy archive; the one-time import is documented in [docs/auth-migration.md](docs/auth-migration.md).
 
 > [!WARNING]
 > The private-account migration preserves account ownership boundaries. Firebase records remain untouched and are not copied automatically. Formats 1–7 remain importable; new exports use format 8. See [backup and recovery](docs/backup-and-recovery.md).
@@ -101,8 +101,13 @@ Copy `.env.example` or use Neon's environment pull. **Never commit real values t
 | `SITE_URL`                  | Optional canonical public origin for metadata and the Orbit Zone social preview. Vercel's production host is the hosted fallback; set it for a custom domain.                                                                                                                                |
 | `DATABASE_URL`              | Pooled PostgreSQL runtime connection.                                                                                                                                                                                                                                                        |
 | `DATABASE_URL_UNPOOLED`     | Direct connection used _only_ by Prisma migration commands.                                                                                                                                                                                                                                  |
-| `NEON_AUTH_BASE_URL`        | Managed Auth URL ending in `/auth`.                                                                                                                                                                                                                                                          |
-| `NEON_AUTH_COOKIE_SECRET`   | Cryptographically random secret (≥32 characters).                                                                                                                                                                                                                                            |
+| `BETTER_AUTH_SECRET`        | Signs session cookies and encrypts two-factor secrets (≥32 characters). Changing it signs every user out. Generate with `openssl rand -base64 32`.                                                                                                                                           |
+| `BETTER_AUTH_URL`           | Public origin serving `/api/auth` (callbacks, cookies, passkey origin). Local: `http://localhost:3000`.                                                                                                                                                                                      |
+| `AUTH_GOOGLE_CLIENT_ID`     | Optional Google OAuth client id; Google sign-in is enabled only when both Google values are set.                                                                                                                                                                                             |
+| `AUTH_GOOGLE_CLIENT_SECRET` | Optional Google OAuth client secret (server-only).                                                                                                                                                                                                                                           |
+| `PASSKEY_RP_ID`             | Optional WebAuthn relying-party hostname (no scheme or path); defaults to the `BETTER_AUTH_URL` host.                                                                                                                                                                                        |
+| `RESEND_API_KEY`            | Optional Resend API key for sign-in codes, email verification, and password reset.                                                                                                                                                                                                           |
+| `EMAIL_FROM`                | Optional verified Resend sender identity (e.g. `SSC Insight <no-reply@your-domain.example>`). Required with `RESEND_API_KEY` for email-code flows.                                                                                                                                           |
 | `AI_BASE_URL`               | Optional OpenAI-compatible base URL (defaults to `https://api.openai.com/v1`).                                                                                                                                                                                                               |
 | `AI_API_KEY`                | Server-only provider key. Blank disables AI.                                                                                                                                                                                                                                                 |
 | `AI_MODEL`                  | Provider model ID. Required to enable AI.                                                                                                                                                                                                                                                    |
@@ -155,7 +160,8 @@ npm run db:migrate
 > [!CAUTION]
 >
 > - Do **not** run `prisma migrate reset`.
-> - Do **not** target Neon's managed Auth schema.
+> - Do **not** target Neon's managed Auth schema (`neon_auth` is a read-only legacy archive).
+> - `20270101130000_better_auth` creates the app-owned Better Auth tables in `ssc_insight` (additive, no order sensitivity); apply it with `npm run db:migrate` before deploying the matching app revision.
 > - Test new SQL migrations on an expiring branch first.
 > - The Trash migration (`20261103000000_trash`) is **additive but order-sensitive**. Apply it _before_ deploying the matching app revision to prevent query failures or accidental hard-deletes during rollbacks.
 > - `20261211000000_presign_intents` (revamp) adds the upload-intent ledger table — additive only, no order sensitivity; apply with `npm run db:migrate` before deploying the storage-cleanup reaper.
@@ -164,39 +170,34 @@ npm run db:migrate
 
 ## 🔑 Google Sign-In Setup
 
-Use Neon Auth's Google provider with your own Google OAuth **Web application** credentials in production.
+Use your own Google OAuth **Web application** credentials with the local Better Auth server. Google sign-in is registered only when **both** `AUTH_GOOGLE_CLIENT_ID` and `AUTH_GOOGLE_CLIENT_SECRET` are set.
 
 ### OAuth Setup Checklist
 
-- [ ] Register `{NEON_AUTH_BASE_URL}/callback/google` (no trailing slash) as an **Authorized redirect URI** in Google Cloud Console.
-- [ ] Add **Authorized JavaScript origins**: App origin (`https://sscinsight-lovat.vercel.app`, `http://localhost:3000`) + Auth base URL origin.
-- [ ] Add Neon Auth **trusted domains** for every origin used as a `callbackURL`.
-- [ ] Configure credentials per branch via Neon Console, CLI (`neon neon-auth oauth-provider add`), or the local helper:
-  ```powershell
-  .\scripts\configure-google-oauth.ps1
-  ```
-- [ ] Configure Google consent screen (app name, support email, authorized domain). _Note: "Testing" status requires listed test users._
+- [ ] Register `{BETTER_AUTH_URL}/api/auth/callback/google` (no trailing slash) as an **Authorized redirect URI** in Google Cloud Console.
+- [ ] Add **Authorized JavaScript origins** for the app origins (`https://sscinsight-lovat.vercel.app`, `http://localhost:3000`).
+- [ ] Set `AUTH_GOOGLE_CLIENT_ID` and `AUTH_GOOGLE_CLIENT_SECRET` in the deployment environment (both server-side).
+- [ ] Configure the Google consent screen (app name, support email, authorized domain). _Note: "Testing" status requires listed test users._
 
-No build flag gates Google sign-in: until the OAuth client is configured, the button renders and the sign-in attempt fails honestly at the wire.
+No build flag gates Google sign-in: until both OAuth variables are set, the provider is not registered and the sign-in attempt fails honestly at the wire.
 
-### Sign-in pages, email sign-in, one-time codes, and two-factor
+### Sign-in pages, email sign-in, one-time codes, passkeys, and two-factor
 
 The sign-in surface is the dedicated pages `/sign-in`, `/sign-up` and `/forgot-password` (the landing links to them; the retired `/login` and `/signin` aliases redirect to `/sign-in`).
 
-The landing can also offer **email + password** (register and sign-in), **email + one-time code** (passwordless), and **TOTP two-factor** with backup codes, managed in Settings → Sign-in & security. All of it is client-side: the app forwards better-auth wire calls (`/sign-up/email`, `/sign-in/email`, `/sign-in/email-otp`, `/two-factor/*`, `/list-sessions`) to the hosted Neon Auth service through the same `/api/auth/*` proxy.
+The server runs **Better Auth** on the app's own database (`src/features/auth/server.ts`, handled by `/api/auth/[...all]`) with passkey, email OTP, two-factor (TOTP + backup codes), and admin plugins. Email + password is always enabled. Email one-time codes, verification, and password reset are delivered through Resend (`RESEND_API_KEY` + `EMAIL_FROM`); without both variables those email-code routes fail with a clear configuration error while password and passkey sign-in still work.
 
-These flows **only succeed when the Neon Auth project has them enabled service-side** (email + password on, OTP email delivery working, two-factor plugin on — configure in the Neon console). When a method is not enabled, the service answers `404` and every surface says so honestly: _"Email sign-in isn't enabled for this project's auth provider."_ Nothing in this repo sends email or stores credentials.
+- [ ] Set `BETTER_AUTH_SECRET` (≥32 characters) and `BETTER_AUTH_URL`.
+- [ ] Set `RESEND_API_KEY` and a verified `EMAIL_FROM` to enable email codes and password reset.
+- [ ] Set `PASSKEY_RP_ID` if the WebAuthn relying-party host differs from the `BETTER_AUTH_URL` host.
 
-- [ ] Enable email/password and email delivery for the Neon Auth project in the Neon console.
-- [ ] Enable the two-factor plugin if TOTP enrollment should work.
-
-No build flag gates the email affordances either: the pages always render them, and a method the Neon Auth project has not enabled answers with the honest "not enabled" message.
+The email/OTP/TOTP client still speaks the Better Auth wire contract through `/api/auth/*`. The one-time identity import from `neon_auth` is documented in [docs/auth-migration.md](docs/auth-migration.md).
 
 ---
 
 ## 🚀 Vercel Deployment
 
-Use the existing `sscinsight` project. Configure runtime database and Auth variables in the Production environment, marking sensitive values appropriately.
+Use the existing `sscinsight` project. Configure runtime database and Better Auth variables (`BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, and optional Google/Resend/passkey values) in the Production environment, marking sensitive values appropriately.
 
 - Migrations use the direct URL locally or in controlled release jobs.
 - Production runtime only needs the pooled URL.

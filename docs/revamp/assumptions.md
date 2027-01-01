@@ -1,5 +1,10 @@
 # Assumptions & Blocked Items (living document)
 
+> **Update (2027-01-01).** B5 is superseded: the self-hosted Better Auth
+> migration has been implemented (ADR-3 superseded; see
+> [docs/auth-migration.md](../auth-migration.md)). Historical rows below are
+> kept as recorded at the time.
+
 ## Assumptions (documented, non-blocking decisions)
 
 1. **Sandbox DB**: Neon is unreachable from this sandbox. Local verification runs the app with
@@ -27,10 +32,10 @@
 
 ## Blocked items
 
-| #   | Item                                                  | Blocker                                                                                   | Workaround                                                                                      |
-| --- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| B1  | Real Backblaze B2 upload/delete against a test bucket | No B2 credentials in sandbox (correctly absent)                                           | Unit/contract tests + documented integration runbook; no fabricated results                     |
-| B2  | Live Neon DB verification (migrations, deep health)   | No Neon access from sandbox                                                               | `prisma migrate diff`/`prisma validate` offline checks; CI covers build; documented manual step |
-| B3  | Upstash rate-limit L2 live verification               | No Upstash credentials                                                                    | L1 in-memory path is fully testable; L2 contract tests exist                                    |
-| B4  | Storybook interaction/screenshot CI artifacts         | CI runner not available from sandbox                                                      | Local `build-storybook` verification; workflow file added for GitHub                            |
-| B5  | Better Auth migration                                 | N/A — app uses Neon Auth (better-auth wire) already; **no migration performed or needed** | Apply better-auth best practices to the existing Neon Auth integration where relevant           |
+| #   | Item                                                  | Blocker                                                                                                                                         | Workaround                                                                                                 |
+| --- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| B1  | Real Backblaze B2 upload/delete against a test bucket | No B2 credentials in sandbox (correctly absent)                                                                                                 | Unit/contract tests + documented integration runbook; no fabricated results                                |
+| B2  | Live Neon DB verification (migrations, deep health)   | No Neon access from sandbox                                                                                                                     | `prisma migrate diff`/`prisma validate` offline checks; CI covers build; documented manual step            |
+| B3  | Upstash rate-limit L2 live verification               | No Upstash credentials                                                                                                                          | L1 in-memory path is fully testable; L2 contract tests exist                                               |
+| B4  | Storybook interaction/screenshot CI artifacts         | CI runner not available from sandbox                                                                                                            | Local `build-storybook` verification; workflow file added for GitHub                                       |
+| B5  | Better Auth migration                                 | ~~N/A — app uses Neon Auth (better-auth wire) already~~ → **Completed 2027-01-01**: self-hosted Better Auth on `ssc_insight` (ADR-3 superseded) | Superseded; the one-time identity import and cutover are in [docs/auth-migration.md](../auth-migration.md) |

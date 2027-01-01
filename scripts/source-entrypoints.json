@@ -1,5 +1,6 @@
 {
   "framework": ["src/instrumentation.ts", "src/proxy.ts"],
+  "auth": ["src/features/auth/require-role.ts"],
   "review": [
     "scripts/review/journal/preview-entry.tsx",
     "scripts/review/journal/preview-offline.tsx",
@@ -23,6 +24,7 @@
     "tools/orbit-landing/verify-gravity.mjs",
     "tools/orbit-landing/verify.mjs"
   ],
+  "scripts": ["scripts/migrate-neon-auth.mjs"],
   "tests": [
     "tests/setup/server-only.ts",
     "tests/setup/vitest.ts",

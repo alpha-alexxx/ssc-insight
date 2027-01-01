@@ -25,7 +25,7 @@ client
        ├─ x-request-id stamping (correlation)
        ├─ maintenance gate (DB-down mode, safe pages stay up)
        ├─ CSRF layer 1: /api/* with a cross-origin Origin → 403
-       └─ Neon Auth middleware for private pages
+       └─ getSessionCookie() pre-check for private pages → /sign-in when absent
   └─ defineRoute() (~60 API handlers)
        ├─ CSRF layer 2: same-origin check on every method
        ├─ session resolve (401 / 503 fail-closed on auth outage)
@@ -38,6 +38,7 @@ client
 - The wrapper lives in `src/platform/route-handler.ts`; `src/platform/http/server-http.ts` supplies response/body/error helpers.
 - Streaming and custom transports preserve the same auth and origin boundaries. A stream can return a raw `Response` from the wrapper.
 - Read the current route and catalogue before declaring an exception; do not copy an old exception count.
+- `/api/auth/[...all]` is the self-hosted Better Auth handler (`toNextJsHandler` in `src/app/api/auth/[...all]/route.ts`): same-origin `readBody` check on POST, `Cache-Control: private, no-store`, and a safe 503 when auth is not configured. It is excluded from the proxy API origin gate because Better Auth enforces its own origin/CSRF checks.
 - `/api/cron/*` authenticates with `CRON_SECRET` (constant-time compare) and
   **fails closed** (503) when the secret is unset.
 - `/api/health` is public; `?deep=1` adds DB + storage probes and an env
@@ -148,13 +149,17 @@ curl localhost:3000/api/health?deep=1   # live DB + storage + env verdict
 
 Ownership comes from `requireUser()`, never a body, query, tool argument, or backup field.
 Missing and foreign IDs return the same 404.
-Never write the managed `neon_auth` schema, store passwords in app tables, or add owner reassignment.
+Better Auth owns auth tables in `ssc_insight` (`User`, `Session`, `Account`, `Verification`, `TwoFactor`, `Passkey`); password hashes and two-factor secrets live only in those app tables, never copied into domain tables. The retired managed `neon_auth` schema is a read-only legacy archive: never write, reset, or drop it. Never add owner reassignment.
 Each account has its own workspace. Transfer uses a reviewed backup, not a server-side identity change.
 
 `src/features/workspace/client/private-workspace.tsx` rechecks on focus, visibility, page show, and every 60 seconds.
 A recheck stays silent while the existing workspace remains visible.
 Only failed verification removes private UI; a transient network failure does not prove sign-out.
 The authoritative server check remains separate from client `useSession()`.
+`requireUser()` resolves the session through `auth.api.getSession()` and treats a banned account whose ban has not expired as unauthenticated (`401`).
+`requireRole()`/`requirePermission()` in `src/features/auth/require-role.ts` fail closed (401 for no session, 403 for a missing permission, 503 for auth outage).
+Roles are fixed (`user`, `moderator`, `admin`); signup always assigns `user` and never reads a role from client input. Only `admin` is an admin role (`adminRoles: ["admin"]`).
+The session cookie is Better Auth's `better-auth.session_token` (HttpOnly, SameSite=Lax, Secure in production); do not weaken those attributes.
 
 Route handlers authenticate independently from page middleware.
 Personalized responses default to `private, no-store`; do not introduce shared caching for account data.
@@ -174,16 +179,17 @@ Success uses `/dashboard?welcome=1`, with the one-time workspace toast and query
 
 `src/features/auth/email-client.ts` owns the better-auth wire contract through `/api/auth/*`.
 It covers password auth, emailed OTP, TOTP second factor, and sessions.
-The Neon SDK includes email OTP but not the two-factor client; the latter uses reviewed same-origin fetches.
+The server is self-hosted Better Auth (`src/features/auth/server.ts`) with the passkey, twoFactor, emailOTP, and admin plugins; `/api/auth/[...all]` serves the routes.
 `signInEmail` returns signed-in or two-factor-required state, not an exception for normal control flow.
 The current form waits for success/Afterglow, then uses its router redirect; do not reintroduce a conflicting older redirect recipe.
 
 Password resets use `/email-otp/request-password-reset` and `/email-otp/reset-password`.
-This also creates a first password for a Google-only account through the provider's reset contract.
-Session revocation after reset is provider-managed; Settings rechecks and redirects if the session ends.
-Never simulate an enabled method: map provider 404/NOT_FOUND to the honest unavailable-method error.
+This also creates a first password for a Google-only account through the reset contract.
+Session revocation after reset is server-managed; Settings rechecks and redirects if the session ends.
+OTP email is sent by `src/features/auth/email-delivery.ts` through Resend (`RESEND_API_KEY`, `EMAIL_FROM`); without both variables the email-code routes fail with a safe configuration error while password and passkey sign-in still work.
+Google sign-in is registered only when both `AUTH_GOOGLE_CLIENT_ID` and `AUTH_GOOGLE_CLIENT_SECRET` are set.
+Never simulate an enabled method: map a disabled-method response to the honest unavailable-method error.
 Do not add build flags that hide methods or gate sign-out for an already-authenticated account.
-The hosted provider controls method availability.
 
 ## Diagnostic and secret boundaries
 

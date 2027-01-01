@@ -18,8 +18,9 @@ import {
  * The email-auth contracts that hold without a network: the wire-error →
  * reason mapping (including the "not enabled" degradation the whole feature
  * is built on), the two-factor interception shape, and the write-path
- * schemas. The wire client itself is exercised only against the hosted
- * service — that is what the live QA pass is for.
+ * schemas. The wire client itself is exercised against the local Better Auth
+ * handler in the integration and browser suites — live QA uses disposable
+ * credentials only.
  */
 void authFailureCopy;
 
@@ -49,7 +50,10 @@ describe("authFailureCopy", () => {
   it("reads the not-enabled degradation honestly", () => {
     const copy = authFailureCopy("not-enabled");
     assert.match(copy, /isn't enabled/);
-    assert.match(copy, /Neon console/);
+    assert.match(copy, /Try another way to sign in/);
+    // The app runs its own auth deployment now; the copy must not send the
+    // reader to another product's console.
+    assert.doesNotMatch(copy, /Neon console|hosted Neon|hosted auth/i);
   });
 
   it("mentions the wait when Retry-After is present", () => {

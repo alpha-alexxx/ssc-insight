@@ -46,7 +46,7 @@ P1 audit ──► P2 skills ──► P3 MCP ──► P4 architecture/playbook
 - ☑ `affaan-m/ecc`: nextjs-turbopack, security-review, backend-patterns, configure-ecc (4/4)
 - ☑ `storybookjs/skills --skill storybook-setup`
 - ☑ `lombiq/tailwind-agent-skills --skill tailwind-4-docs`
-- ☑ `better-auth/skills --skill better-auth-best-practices` (app uses Neon Auth on the better-auth wire — practices applied where relevant, no migration performed)
+- ☑ `better-auth/skills --skill better-auth-best-practices` (historical: at the time the app used Neon Auth on the better-auth wire — practices applied where relevant; the Better Auth migration later replaced it, see `docs/auth-migration.md`)
 - ☑ Lock: migrated to v2 (68 entries, all hashed; deduped the double `shadcn` key; restored the 16 pre-existing pinned hashes the v2 migration blanked)
 - ☐ Skill usage recorded per phase in commit messages + final report
 

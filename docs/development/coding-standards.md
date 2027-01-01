@@ -48,8 +48,7 @@ already enforces most standards; this plan covers deltas and verification.
 - Error handling: typed error classes → `apiError()` normalization; no
   stack traces or sensitive data in responses or logs.
 - Secrets: never logged, never committed; `.env.example` is the variable
-  contract (`src/lib/env-core.ts` authoritative — note: audit shows the
-  env core lives at this path even though `src/lib` is otherwise thin).
+  contract (`src/platform/env-core.ts` authoritative).
 
 ## 4. CI checks (Phase 2h)
 

@@ -3,13 +3,13 @@ import { devBypassActive, envTrimmed } from "@/platform/env-core";
 import { serverEnv } from "@/platform/env";
 
 /**
- * Local development only. Neon Auth is a managed service and cannot be
- * self-hosted, so when DEV_AUTH_BYPASS=true outside production the auth
- * paths answer with a fixed Better Auth-shaped session instead of
- * contacting the managed service. Never active in production builds, and
- * never active unless the flag is explicitly set in the environment.
- * The decision itself lives in the env contract (`env-core.ts`), so the
- * env check and the auth paths can never disagree about when it applies.
+ * Local development only. When DEV_AUTH_BYPASS=true outside production the
+ * auth paths answer with a fixed Better Auth-shaped session instead of
+ * touching the Session table, so the workspace opens without a sign-in.
+ * Never active in production builds, and never active unless the flag is
+ * explicitly set in the environment. The decision itself lives in the env
+ * contract (`env-core.ts`), so the env check and the auth paths can never
+ * disagree about when it applies.
  */
 export function devAuthBypassActive() {
   return devBypassActive(process.env);
@@ -23,6 +23,8 @@ export function devBypassUser() {
     name: "Local Developer",
     email: "dev@localhost",
     image: null,
+    emailVerified: true,
+    role: "user",
   };
 }
 
@@ -48,6 +50,9 @@ export function devSessionPayload() {
       email: user.email,
       emailVerified: true,
       image: null,
+      role: "user",
+      banned: false,
+      twoFactorEnabled: false,
       createdAt: now.toISOString(),
       updatedAt: now.toISOString(),
     },

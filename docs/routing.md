@@ -119,7 +119,8 @@ journal, Trash, storage, AI, status, and cron. Conventions:
 - Public session classification does not imply no authentication. MCP resolves its bearer token after the proxy.
 - Keep the authoritative [API-status catalogue](../src/features/status/api-catalog.ts) synchronized with exported methods.
 - Public endpoints are the exception and must say so in the matrix: `health`,
-  `public/share/[token]`, the auth proxy, and the 404 catch-all.
+  `public/share/[token]`, the local Better Auth handler `/api/auth/[...all]`,
+  and the 404 catch-all.
 
 ## Bundler (Turbopack)
 

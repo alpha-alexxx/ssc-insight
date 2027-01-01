@@ -2,8 +2,8 @@
 title: Codebase Audit
 status: Active
 phase-introduced: 1
-last-updated: 2026-12-20
-last-updated-in: 1b
+last-updated: 2027-01-01
+last-updated-in: auth-better-auth
 related: [feature-parity.md, technical-debt.md, target-architecture.md]
 ---
 
@@ -12,6 +12,16 @@ related: [feature-parity.md, technical-debt.md, target-architecture.md]
 Audited revision: `main` @ `2032079cde1ab4b34990faf86bb9e73fcda3954f`
 (2026-12-19). All claims in this document reference repository evidence;
 `file:line` pointers are relative to the repository root.
+
+> **Historical audit snapshot (2026-12-19).** Authentication has since moved
+> from managed Neon Auth to self-hosted Better Auth on the app-owned
+> `ssc_insight` schema (ADR-3 superseded; see
+> [docs/auth-migration.md](../auth-migration.md),
+> [security-model.md](security-model.md), and [data-model.md](data-model.md)).
+> The auth architecture, route/model/migration counts and dependency notes
+> below describe the audited revision and are kept unchanged as history;
+> [data-model.md](data-model.md), [api-contracts.md](api-contracts.md) and
+> [security-model.md](security-model.md) carry the current contracts.
 
 ## 1. Product and stack summary
 

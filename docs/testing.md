@@ -7,16 +7,17 @@ calls without result assertions into behavioral evidence.
 
 ## Commands
 
-| Command                    | What it proves                                                                                 |
-| -------------------------- | ---------------------------------------------------------------------------------------------- |
-| `npm run test:node`        | Existing domain and contract checks on Node's test runner                                      |
-| `npm run test:unit`        | Vitest tests beside new feature code, including jsdom hook and component behavior              |
-| `npm test`                 | Both fast suites                                                                               |
-| `npm run architecture`     | Dependency direction, cycles, feature visibility, and server-only reachability                 |
-| `npm run test:integration` | Services and adapters against an explicitly disposable PostgreSQL database                     |
-| `npm run test:browser`     | User journeys through the application in Chromium                                              |
-| `npm run test:browser:ask` | Actual AskView composer flows with synthetic provider/tool seams and phone/desktop screenshots |
-| `npm run check`            | Static checks, architecture, fast tests, and the production build                              |
+| Command                     | What it proves                                                                                           |
+| --------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `npm run test:node`         | Existing domain and contract checks on Node's test runner                                                |
+| `npm run test:unit`         | Vitest tests beside new feature code, including jsdom hook and component behavior                        |
+| `npm test`                  | Both fast suites                                                                                         |
+| `npm run architecture`      | Dependency direction, cycles, feature visibility, and server-only reachability                           |
+| `npm run test:integration`  | Services and adapters against an explicitly disposable PostgreSQL database                               |
+| `npm run test:browser`      | User journeys through the application in Chromium                                                        |
+| `npm run test:browser:ask`  | Actual AskView composer flows with synthetic provider/tool seams and phone/desktop screenshots           |
+| `npm run test:browser:auth` | Real-auth Better Auth journeys: password, TOTP, and passkey (`playwright.auth.config.ts`, no dev bypass) |
+| `npm run check`             | Static checks, architecture, fast tests, and the production build                                        |
 
 Existing `node:test` files remain active. Move one when its production area is
 migrated, rather than translating every test in a separate mechanical change.
@@ -130,13 +131,55 @@ Failures retain a trace and a screenshot. Retries remain off so the first run
 shows the defect. Traces show the failing action, request, and browser state
 without adding hidden application logging.
 
+## Authentication verification
+
+The self-hosted Better Auth migration ([docs/auth-migration.md](auth-migration.md))
+adds these layers on top of the existing session-guard, auth-surface-contract,
+and email-auth-contract suites:
+
+- **Fast contracts**: `tests/auth-roles.test.ts` (closed role table,
+  fail-closed parsing, signup cannot self-assign a role),
+  `tests/auth-config.test.ts` (env contract, route shape, proxy pre-check,
+  plugin and cookie configuration, email redaction, additive schema and
+  migration), `tests/auth-migration.test.ts` (import rules and CLI shape),
+  `tests/passkey-contracts.test.ts` (passkey client contract), and
+  `tests/auth-browser-safety.test.ts` (real-auth suites refuse a non-loopback
+  database or `DEV_AUTH_BYPASS=true`).
+- **Disposable PostgreSQL integration**:
+  `tests/integration/better-auth.integration.test.ts` runs against
+  `TEST_DATABASE_URL`. It covers sign-up/sign-in/get-session/sign-out and safe
+  cookie attributes, Secure cookies with an https base URL, emailed-OTP
+  password reset without account enumeration, TOTP enrollment and challenge,
+  role checks and ban blocking, and the `neon_auth` fixture import. With
+  `TEST_DATABASE_URL` unset it skips honestly and reports `UNRUN`; a skip is
+  never counted as a pass.
+- **Real-auth browser journeys**: `npm run test:browser:auth` runs
+  `playwright.auth.config.ts`, which never enables `DEV_AUTH_BYPASS` and
+  requires a loopback disposable `TEST_DATABASE_URL` (external only with
+  `ALLOW_EXTERNAL_TEST_DATABASE=true`). It covers password sign-up/sign-out/
+  sign-in, TOTP enrollment and challenge, and passkey
+  registration/rename/sign-in/delete. The passkey journey uses Chromium's CDP
+  virtual authenticator — a browser test seam, not a physical or platform
+  authenticator. The default `npm run test:browser` configuration excludes
+  `auth.spec.ts` because that suite runs with the development identity adapter.
+- **Visual QA**: `tests/qa/auth-screenshots.ts` captures the real-auth
+  surfaces at desktop and phone widths in light and dark mode under
+  `output/qa/auth/`, refusing a non-loopback database and
+  `DEV_AUTH_BYPASS=true`.
+- **Not proven here**: live Google OAuth, real Resend delivery, and a
+  physical platform authenticator require external credentials or devices;
+  they remain blocked checks against disposable vendor resources, never
+  claimed as tested. The synthetic email sender and disposable database stand
+  in only at those documented seams.
+
 ## CI and diagnosis
 
 The validate job runs generation, types, lint, formatting, architecture, both
 fast suites, and a production build. Separate jobs provision PostgreSQL for
 adapter/service integration and the browser journey. A unit check cannot prove
-live Neon Auth, a deployed bucket, or provider behavior. Those remain explicit
-checks against disposable vendor resources with their own credentials.
+live Google OAuth, real Resend delivery, a physical platform authenticator, a
+deployed bucket, or provider behavior. Those remain explicit checks against
+disposable vendor resources with their own credentials.
 
 Start diagnosis at the contract that failed. Re-run that focused file with its
 required environment, inspect the request or stored rows, and then run the

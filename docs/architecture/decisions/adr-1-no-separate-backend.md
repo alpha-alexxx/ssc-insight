@@ -43,6 +43,11 @@ Remain a modular monolith on Next.js. Rust/Axum is **deferred indefinitely**;
 revisit only with a demonstrated, measured requirement (e.g. sustained
 CPU-bound workload the Node event loop cannot handle) and a fresh ADR.
 
+> Implementation note (2027-01-01): authentication is now self-hosted Better
+> Auth (TypeScript) instead of the managed Neon Auth service; the rejection
+> rationale above (duplicating auth integration in a second runtime) is
+> unchanged. See [docs/auth-migration.md](../../auth-migration.md).
+
 ## Trade-offs
 
 Performance ceilings of a single Node runtime are accepted because the

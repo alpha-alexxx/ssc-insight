@@ -1,8 +1,18 @@
 # ADR-3: Keep Neon Auth; do not add local better-auth
 
-- Status: Accepted
+- Status: Superseded (2027-01-01) by the self-hosted Better Auth migration
+- Superseded-by: [docs/auth-migration.md](../../auth-migration.md)
 - Date: 2026-12-20
 - Phase / Task: Phase 1 / Task 1e
+
+> **Historical record.** This ADR documents the Phase 1 decision to keep the
+> managed Neon Auth service. The programme later authorized and completed a
+> migration to self-hosted Better Auth (`better-auth` 1.7.32 on the app-owned
+> `ssc_insight` schema); the decision below is superseded. Current behaviour
+> lives in [security-model.md](../security-model.md) and
+> [authentication.md](../../features/authentication.md), and the cutover is
+> run in [docs/auth-migration.md](../../auth-migration.md). The text below is
+> kept unchanged as the historical rationale.
 
 ## Context
 

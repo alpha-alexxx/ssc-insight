@@ -1,5 +1,5 @@
 import { NextFetchEvent, NextRequest, NextResponse } from "next/server";
-import { auth } from "@/features/auth/server";
+import { getSessionCookie } from "better-auth/cookies";
 import { devAuthBypassActive } from "@/features/auth/dev-bypass";
 import { accessLog } from "@/platform/access-log";
 import { publicOrigin } from "@/platform/public-url";
@@ -30,15 +30,17 @@ import {
  *  3. CSRF defense in depth — any API call carrying a cross-origin Origin
  *     header is rejected at the edge, whatever the method (route handlers
  *     re-check in defineRoute and when they read bodies).
- *  4. Authentication — private pages go through the Neon Auth middleware;
- *     anonymous visitors are sent to the landing (the only sign-in surface).
+ *  4. Authentication — private pages are pre-checked for a Better Auth
+ *     session cookie; visitors without one are sent to /sign-in. The cookie
+ *     is a cheap existence check at the edge only: every route handler and
+ *     server page still verifies the session with requireUser().
  *  5. Structured access logging — gate decisions are logged via waitUntil
  *     so they never delay the response.
  *
  * Dev binding: `next dev --hostname 0.0.0.0` makes the middleware request
- * URL and OAuth exchange resolve to 0.0.0.0; every request is re-written
- * onto the public origin first (see withPublicUrl) so redirects and the
- * auth flow keep working in local development.
+ * URL resolve to 0.0.0.0; every request is re-written onto the public
+ * origin first (see withPublicUrl) so redirects keep working in local
+ * development.
  *
  * API routes keep their own session checks (proxy coverage must never be
  * the only line of defense — Server Functions and direct handler calls can
@@ -47,9 +49,8 @@ import {
 
 /**
  * The dedicated auth pages (/sign-in, /sign-up, /forgot-password) are the
- * sign-in surface, so /sign-in is also the Neon Auth login URL. The SDK
- * matches the login path exactly (not as a prefix), so private routes stay
- * protected while the auth pages pass through.
+ * sign-in surface. Private pages without a session cookie are redirected
+ * here; the auth pages themselves pass through.
  */
 const LOGIN_URL = "/sign-in";
 
@@ -70,28 +71,6 @@ function withPublicUrl(request: NextRequest) {
     headers: request.headers,
     signal: request.signal,
   });
-}
-
-function withPublicLocation(response: NextResponse, request: NextRequest) {
-  const location = response.headers.get("location");
-  if (!location) return response;
-  try {
-    const target = new URL(location, request.url);
-    const internal = new URL(request.url);
-    const rewrite =
-      target.origin === internal.origin ||
-      target.hostname === "0.0.0.0" ||
-      target.hostname === "[::]" ||
-      target.hostname === "::";
-    if (!rewrite) return response;
-    response.headers.set(
-      "location",
-      new URL(`${target.pathname}${target.search}${target.hash}`, publicOrigin(request)).toString(),
-    );
-  } catch {
-    // Leave malformed or external redirects untouched.
-  }
-  return response;
 }
 
 /** JSON error envelope that matches the route layer's shape (src/platform/api.ts). */
@@ -191,9 +170,10 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   // whatever the method. State-changing verbs were always checked; GET/HEAD
   // are now too, so a cross-site fetch never reaches a handler at all
   // (CORS already kept the browser from reading such a response — this
-  // closes the reach). Auth endpoints are excluded: the Neon Auth handler
-  // validates its own requests, and blocking it at the edge could break
-  // callback flows. Non-browser clients (no Origin header) pass.
+  // closes the reach). Auth endpoints are excluded: the Better Auth handler
+  // validates its own requests against trustedOrigins, and blocking it at
+  // the edge could break callback flows. Non-browser clients (no Origin
+  // header) pass.
   if (cls.area === "api" && cls.route !== "auth" && cls.route !== "health") {
     const origin = forwarded.headers.get("origin");
     const host = forwarded.headers.get("host") ?? forwarded.nextUrl.host;
@@ -212,7 +192,8 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   if (devAuthBypassActive()) return passThrough("dev-bypass");
 
   // ── 4. Ungated endpoints ──────────────────────────────────────────────
-  // Health probes and the auth API own their complete request lifecycle.
+  // Health probes and the auth API (the local Better Auth handler) own their
+  // complete request lifecycle.
   // Scheduled jobs authenticate with a shared secret instead of a browser
   // session, so the session guard below would redirect them to the landing
   // and the platform would record every run as a failure. The route compares
@@ -224,42 +205,31 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
     return passThrough();
   }
 
-  // ── 5. Auth flow page: always through the Neon Auth middleware ────────
-  if (cls.route === "auth") {
-    try {
-      return finish(
-        withPublicLocation(await auth().middleware({ loginUrl: LOGIN_URL })(forwarded), forwarded),
-      );
-    } catch {
-      return gate(
-        NextResponse.redirect(new URL(`${LOGIN_URL}?error=unavailable`, forwarded.url)),
-        "auth-flow-unavailable",
-      );
-    }
-  }
+  // ── 5. Auth flow page: pass through ───────────────────────────────────
+  // /auth/complete is the OAuth landing route handler: it forwards errors to
+  // /sign-in and sends a successful callback into the dashboard, so it must
+  // keep its own query parameters without an edge redirect.
+  if (cls.route === "auth") return passThrough("auth-flow");
 
   // ── 6. Public pages: always reachable ──────────────────────────────────
   // The landing, /maintenance, and the three auth pages (/sign-in, /sign-up,
   // /forgot-password — one of which IS the login URL). Each page verifies
   // the session server-side (requireUser) and bounces signed-in visitors to
-  // "/dashboard" itself, so the proxy never needs to probe here. Neon Auth's
-  // middleware special-cases only the login path, so probing a public page
-  // through the gate below would redirect anonymous visitors to /sign-in —
-  // the landing must render for them instead. Keep this pass-through ABOVE
-  // the private-page gate.
+  // "/dashboard" itself, so the proxy never needs to probe here. Probing a
+  // public page through the session-cookie gate below would redirect
+  // anonymous visitors to /sign-in — the landing must render for them
+  // instead. Keep this pass-through ABOVE the private-page gate.
   if (cls.route === "public") return passThrough("public-page");
 
-  // ── 7. Private pages: session guard ───────────────────────────────────
-  try {
-    return finish(
-      withPublicLocation(await auth().middleware({ loginUrl: LOGIN_URL })(forwarded), forwarded),
-    );
-  } catch {
-    return gate(
-      NextResponse.redirect(new URL(`${LOGIN_URL}?error=unavailable`, forwarded.url)),
-      "auth-unavailable",
-    );
+  // ── 7. Private pages: session-cookie guard ────────────────────────────
+  // Existence check only (no network, no database): a request without the
+  // Better Auth session cookie cannot be signed in, so send it to /sign-in
+  // before rendering. A present cookie still proves nothing — pages and
+  // handlers verify it through requireUser() and fail closed on 401/503.
+  if (!getSessionCookie(forwarded)) {
+    return gate(NextResponse.redirect(new URL(LOGIN_URL, forwarded.url)), "auth-redirect");
   }
+  return passThrough("session-cookie");
 }
 
 /**

@@ -37,15 +37,24 @@ function envWith(overrides: RawEnv): RawEnv {
   return {
     DATABASE_URL: "postgresql://user:pw@host-pooler/db?sslmode=require",
     DATABASE_URL_UNPOOLED: "postgresql://user:pw@host/db?sslmode=require",
-    NEON_AUTH_BASE_URL: "https://branch.neonauth.example.region.aws.neon.build/db/auth",
-    NEON_AUTH_COOKIE_SECRET: "x".repeat(32),
+    BETTER_AUTH_SECRET: "x".repeat(32),
+    BETTER_AUTH_URL: "https://ssc.example.test",
     NODE_ENV: "production",
     ...overrides,
   };
 }
 
 test("the contract pins exactly the required variables", () => {
-  assert.deepEqual(REQUIRED, ["DATABASE_URL", "NEON_AUTH_BASE_URL", "NEON_AUTH_COOKIE_SECRET"]);
+  assert.deepEqual(REQUIRED, ["DATABASE_URL", "BETTER_AUTH_SECRET", "BETTER_AUTH_URL"]);
+  assert.ok(
+    !ENV_VARS.some((v) => v.name.startsWith("NEON_AUTH_")),
+    "the managed Neon Auth variables are retired",
+  );
+  assert.doesNotMatch(
+    example,
+    /NEON_AUTH_/,
+    ".env.example must not mention retired Neon Auth variables",
+  );
 });
 
 test("the contract and .env.example declare the same variables", () => {
@@ -209,10 +218,10 @@ test("an empty environment blocks on exactly the required variables", () => {
 });
 
 test("invalid required values block with the reason", () => {
-  const shortSecret = validateEnv(envWith({ NEON_AUTH_COOKIE_SECRET: "short" }));
+  const shortSecret = validateEnv(envWith({ BETTER_AUTH_SECRET: "short" }));
   assert.ok(
     shortSecret.blocking.some(
-      (v) => v.name === "NEON_AUTH_COOKIE_SECRET" && v.problems[0].includes("at least 32"),
+      (v) => v.name === "BETTER_AUTH_SECRET" && v.problems[0].includes("at least 32"),
     ),
   );
 
@@ -223,10 +232,17 @@ test("invalid required values block with the reason", () => {
     ),
   );
 
-  const badUrl = validateEnv(envWith({ NEON_AUTH_BASE_URL: "not a url" }));
+  const badUrl = validateEnv(envWith({ BETTER_AUTH_URL: "not a url" }));
   assert.ok(
     badUrl.blocking.some(
-      (v) => v.name === "NEON_AUTH_BASE_URL" && v.problems[0].includes("absolute URL"),
+      (v) => v.name === "BETTER_AUTH_URL" && v.problems[0].includes("absolute URL"),
+    ),
+  );
+
+  const wrongAuthScheme = validateEnv(envWith({ BETTER_AUTH_URL: "ftp://ssc.example.test" }));
+  assert.ok(
+    wrongAuthScheme.blocking.some(
+      (v) => v.name === "BETTER_AUTH_URL" && v.problems[0].includes("http:// or https://"),
     ),
   );
 });
@@ -257,6 +273,49 @@ test("half-configured optional features are named, not silent", () => {
   const upstash = validateEnv(envWith({ UPSTASH_REDIS_REST_URL: "https://cache.example.com" }));
   assert.ok(upstash.warnings.some((w) => w.includes("UPSTASH_REDIS_REST_TOKEN")));
 
+  const googleIdOnly = validateEnv(envWith({ AUTH_GOOGLE_CLIENT_ID: "google-client-id" }));
+  assert.ok(
+    googleIdOnly.warnings.some(
+      (w) => w.includes("AUTH_GOOGLE_CLIENT_ID") && w.includes("AUTH_GOOGLE_CLIENT_SECRET"),
+    ),
+  );
+  const googleSecretOnly = validateEnv(envWith({ AUTH_GOOGLE_CLIENT_SECRET: "google-secret" }));
+  assert.ok(
+    googleSecretOnly.warnings.some(
+      (w) => w.includes("AUTH_GOOGLE_CLIENT_ID") && w.includes("AUTH_GOOGLE_CLIENT_SECRET"),
+    ),
+  );
+  const googleBoth = validateEnv(
+    envWith({
+      AUTH_GOOGLE_CLIENT_ID: "google-client-id",
+      AUTH_GOOGLE_CLIENT_SECRET: "google-secret",
+    }),
+  );
+  assert.ok(!googleBoth.warnings.some((w) => w.includes("AUTH_GOOGLE_CLIENT_ID")));
+
+  const resendOnly = validateEnv(envWith({ RESEND_API_KEY: "re_test_key" }));
+  assert.ok(
+    resendOnly.warnings.some((w) => w.includes("RESEND_API_KEY") && w.includes("EMAIL_FROM")),
+  );
+  const emailFromOnly = validateEnv(envWith({ EMAIL_FROM: "SSC <no-reply@example.test>" }));
+  assert.ok(
+    emailFromOnly.warnings.some((w) => w.includes("RESEND_API_KEY") && w.includes("EMAIL_FROM")),
+  );
+  const emailBoth = validateEnv(
+    envWith({ RESEND_API_KEY: "re_test_key", EMAIL_FROM: "SSC <no-reply@example.test>" }),
+  );
+  assert.ok(!emailBoth.warnings.some((w) => w.includes("RESEND_API_KEY")));
+
+  const badRpId = validateEnv(envWith({ PASSKEY_RP_ID: "https://ssc.example.test/path" }));
+  assert.deepEqual(badRpId.blocking, []);
+  assert.ok(
+    badRpId.warnings.some(
+      (w) => w.startsWith("PASSKEY_RP_ID is set but invalid") && w.includes("bare hostname"),
+    ),
+  );
+  const goodRpId = validateEnv(envWith({ PASSKEY_RP_ID: "ssc.example.test" }));
+  assert.ok(!goodRpId.warnings.some((w) => w.includes("PASSKEY_RP_ID")));
+
   const keyNoModel = validateEnv(envWith({ AI_API_KEY: "sk-test" }));
   assert.ok(keyNoModel.warnings.some((w) => w.includes("AI_MODEL is empty")));
   const modelNoKey = validateEnv(envWith({ AI_MODEL: "gpt-test" }));
@@ -266,13 +325,13 @@ test("half-configured optional features are named, not silent", () => {
   assert.ok(!noAuth.warnings.some((w) => w.includes("AI_API_KEY is empty")));
 });
 
-test("the dev bypass demotes the Neon Auth variables and says so", () => {
+test("the dev bypass demotes the Better Auth variables and says so", () => {
   const relaxed = validateEnv(
     envWith({
       DEV_AUTH_BYPASS: "true",
       NODE_ENV: "development",
-      NEON_AUTH_BASE_URL: undefined,
-      NEON_AUTH_COOKIE_SECRET: undefined,
+      BETTER_AUTH_SECRET: undefined,
+      BETTER_AUTH_URL: undefined,
     }),
   );
   assert.deepEqual(relaxed.blocking, []);
@@ -286,13 +345,13 @@ test("the dev bypass demotes the Neon Auth variables and says so", () => {
   const prod = validateEnv(
     envWith({
       DEV_AUTH_BYPASS: "true",
-      NEON_AUTH_BASE_URL: undefined,
-      NEON_AUTH_COOKIE_SECRET: undefined,
+      BETTER_AUTH_SECRET: undefined,
+      BETTER_AUTH_URL: undefined,
     }),
   );
   assert.deepEqual(
     prod.blocking.map((v) => v.name),
-    ["NEON_AUTH_BASE_URL", "NEON_AUTH_COOKIE_SECRET"],
+    ["BETTER_AUTH_SECRET", "BETTER_AUTH_URL"],
   );
   assert.equal(prod.devBypass, false);
   assert.ok(prod.warnings.some((w) => w.includes("ignored in production")));

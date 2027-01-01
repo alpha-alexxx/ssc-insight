@@ -1,6 +1,11 @@
 # Route-Parity Matrix
 
 > Source of truth for all routing work in the revamp. Every row must keep its URL, protection level, and behavior unless a documented change is approved. Verified against `main` @ `13f6377`; M/E columns refreshed after the P8 metadata pass (@ `4c53d47`).
+>
+> **Update (2027-01-01):** the Better Auth migration replaced the Neon Auth
+> proxy with the local auth handler `/api/auth/[...all]`; current API counts
+> and contracts live in [docs/architecture/api-contracts.md](../architecture/api-contracts.md).
+> Other cells remain the recorded revamp baseline.
 > L = has `loading.tsx` · E = has `error.tsx` · NF = has `not-found.tsx` · M = exports metadata
 
 ## Pages (24)
@@ -9,7 +14,7 @@
 | --- | ------------------- | --------------------------------- | ------------- | -------------------- | --- | ------------------ | ---------------------------------------------------------------- |
 | 1   | `/`                 | public (signed-in → `/dashboard`) | Suspense      | root boundary        | —   | static             | Landing + sole sign-in surface; reads `?error=`; `force-dynamic` |
 | 2   | `/maintenance`      | public                            | — (by design) | — (by design)        | —   | static, noindex    | Paints with DB down; parses `?retryAfter`                        |
-| 3   | `/sign-in`          | public (signed-in → `/dashboard`) | ✅            | ✅                   | —   | static             | Neon Auth `LOGIN_URL`                                            |
+| 3   | `/sign-in`          | public (signed-in → `/dashboard`) | ✅            | ✅                   | —   | static             | Better Auth sign-in route (local `/api/auth` handler)            |
 | 4   | `/sign-up`          | public (signed-in → `/dashboard`) | ✅            | ✅                   | —   | static             |                                                                  |
 | 5   | `/forgot-password`  | public (signed-in → `/dashboard`) | ✅            | ✅                   | —   | static             | `?email=` hand-off                                               |
 | 6   | `/s/[token]`        | public, token-gated               | ✅            | ✅ (unexpected only) | —   | `generateMetadata` | Shared-file viewer; `robots: noindex`                            |
@@ -39,7 +44,7 @@ Global: `not-found.tsx` at root (live search + popular links). `(workspace)/layo
 | Group                    | Endpoints                                                                                                                                                                                  | Auth                                   | Handler style                                         |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------- | ----------------------------------------------------- |
 | System                   | `health` (public, `?deep=1`), `mcp` (bearer token, POST), `[...path]` 404 catch-all (public)                                                                                               | mixed                                  | custom + defineRoute                                  |
-| Auth                     | `auth/[...path]` (Neon Auth proxy)                                                                                                                                                         | public                                 | custom                                                |
+| Auth                     | `auth/[...all]` (local Better Auth GET/POST handler; was the Neon Auth proxy)                                                                                                              | public                                 | custom                                                |
 | Attempts                 | `mock-attempts`, `mock-attempts/[id]`                                                                                                                                                      | session                                | defineRoute                                           |
 | Tasks                    | `tasks`, `tasks/[id]`, `todos`, `todos/[id]`, `todos/apply`, `todos/calendar`, `todos/groups`, `todos/groups/[id]`, `todos/stats`                                                          | session                                | defineRoute (todos validate 1 layer deep — audit #11) |
 | Plan                     | `plan`, `plan/progress`, `plans`, `plans/[id]`, `plans/[id]/items`, `plans/[id]/items/[itemId]`                                                                                            | session                                | defineRoute                                           |

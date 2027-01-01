@@ -33,6 +33,10 @@ if (testDatabaseUrl) {
  */
 export default defineConfig({
   testDir: "tests/browser",
+  // Real-auth journeys use `playwright.auth.config.ts` with Better Auth
+  // and a disposable database; this config runs with the dev identity
+  // adapter and must never pick them up.
+  testIgnore: ["auth.spec.ts"],
   fullyParallel: false,
   workers: 1,
   retries: 0,

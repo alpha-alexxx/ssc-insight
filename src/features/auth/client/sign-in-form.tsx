@@ -22,6 +22,10 @@ import {
   type SignInEmailValues,
 } from "@/features/auth/email-schemas";
 import { GoogleSignInButton } from "@/features/auth/client/google-sign-in-button";
+import {
+  PasskeySignInButton,
+  useConditionalPasskeySignIn,
+} from "@/features/auth/client/passkey-sign-in";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -52,7 +56,8 @@ type SignInStep =
 /**
  * The sign-in card's working part.
  *
- * Google, email + password, the emailed one-time code and the TOTP second step
+ * Google, passkeys (explicit button and conditional autofill), email +
+ * password, the emailed one-time code and the TOTP second step
  * share this form. The two code steps use
  * the adapted `auth-flow-otp-verify` rail, which checks itself the moment the
  * sixth digit lands. Success plays Hairline's Afterglow over the card and then
@@ -218,6 +223,9 @@ function SignInCredentialsForm({
   });
 
   const email = useWatch({ control: form.control, name: "email" });
+  // Conditional UI: when the browser can suggest passkeys, the email field
+  // advertises `username webauthn` and a silent passkey request waits for it.
+  const conditionalPasskey = useConditionalPasskeySignIn(onDone);
   return (
     <form
       className="oz-fields"
@@ -240,12 +248,13 @@ function SignInCredentialsForm({
       })}
     >
       <GoogleSignInButton label="Continue with Google" className="w-full" />
+      <PasskeySignInButton onDone={onDone} className="w-full" />
       <div className="oz-divider">or with email</div>
       <Input
         id="signin-email"
         autoFocus={returnFocus}
         type="email"
-        autoComplete="email"
+        autoComplete={conditionalPasskey ? "username webauthn" : "email"}
         placeholder="you@example.com"
         label="Email address"
         leading={<PlainIcon name="mail" />}

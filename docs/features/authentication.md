@@ -2,44 +2,95 @@
 title: Authentication
 status: Active
 phase-introduced: 6
-last-updated: 2026-12-20
-last-updated-in: 6c
-related: [../architecture/security-model.md, ../architecture/decisions/adr-3-keep-neon-auth.md]
+last-updated: 2027-01-01
+last-updated-in: auth-better-auth
+related:
+  [
+    ../architecture/security-model.md,
+    ../auth-migration.md,
+    ../architecture/decisions/adr-3-keep-neon-auth.md,
+  ]
 ---
 
 # Authentication — Feature Documentation
 
-Provider: **Neon Auth** (managed Better Auth) — ADR-3. This file documents
-the verified journeys and the obligations that apply when touching auth.
+Provider: **self-hosted Better Auth 1.7.32** (`better-auth`) on the app's own
+PostgreSQL schema `ssc_insight`, replaced the managed Neon Auth service
+(ADR-3 is superseded; the one-time identity import lives in
+[docs/auth-migration.md](../auth-migration.md)). This file documents the
+verified journeys and the obligations that apply when touching auth.
 
-## Verified journeys (Phase 6 audit)
+## Server and plugins
 
-| Journey                         | Route                | Implementation                                                                                                                  | Verified by                             |
-| ------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| Sign in (Google)                | `/sign-in`           | `google-sign-in-button.tsx` → SDK OAuth                                                                                         | surface-contract tests                  |
-| Sign in (email + password)      | `/sign-in`           | `sign-in-form.tsx` (RHF + zod)                                                                                                  | surface-contract + email-contract tests |
-| Sign in (one-time emailed code) | `/sign-in`           | `otp-rail.tsx` (single real field, status-driven)                                                                               | surface-contract tests                  |
-| Two-factor (TOTP)               | `/sign-in`           | 2FA challenge step in the account sweep                                                                                         | surface-contract tests                  |
-| Sign up                         | `/sign-up`           | `sign-up-form.tsx`; verification required before workspace access (`verifiedUser()` rejects unverified → AUTH_EMAIL_UNVERIFIED) | session-policy tests                    |
-| Forgot password                 | `/forgot-password`   | `forgot-form.tsx`; captures the code, never claims it was verified (honest copy, tested)                                        | surface-contract tests                  |
-| Already signed in               | all three auth pages | server-side `redirect("/dashboard")`                                                                                            | verified in code by Phase 6 audit       |
-| Sign out                        | workspace header     | SDK sign-out → emits `ssc:session-ended` → **entire TanStack cache cleared** (identity-change isolation)                        | query-provider tests                    |
-| Session resolution              | every API route      | `requireUser()` with `disableCookieCache` → typed 401/503                                                                       | session-guard tests (5)                 |
-
-## Architecture facts
-
-- `/api/auth/[...path]` proxies to the managed service; unsafe methods get
-  an Origin rewrite (`withServiceOrigin`) so per-branch preview URLs work;
-  all answers `private, no-store`; failures → 503 AUTH_UNAVAILABLE.
-- The edge proxy (`src/proxy.ts`) guards workspace paths; `/sign-in`,
-  `/sign-up`, `/forgot-password`, `/` and `/maintenance` stay public.
-  `requireUser()` in the workspace layout is the second line of defense.
+- `src/features/auth/server.ts` exports `createAuthServer(options)` (testable
+  env/prisma/email-sender injection) and the lazy singleton `auth()`.
+  `betterAuth` uses `prismaAdapter(primaryDb(), { provider: "postgresql" })`,
+  `baseURL`/`secret` from `BETTER_AUTH_URL`/`BETTER_AUTH_SECRET`, trusted
+  origins derived from the configured URL plus `SITE_URL`/`VERCEL_*`, and
+  `advanced.database.joins: true` (the Prisma adapter selects the session
+  user relation in one query). It throws `AUTH_NOT_CONFIGURED` when the
+  secret is under 32 chars or the base URL is not an absolute http(s) URL.
+- Plugins, in order: **passkey** (`rpID` from `PASSKEY_RP_ID` or the base URL
+  host, `rpName: "SSC Insight"`, `origin` from the base URL), **twoFactor**
+  (TOTP + backup codes), **emailOTP** (6-digit codes, 5-minute expiry, for
+  `sign-in`, `email-verification`, and `forget-password`), **admin** with the
+  fixed role table from `src/features/auth/roles.ts` (`user`, `moderator`,
+  `admin`; `defaultRole: "user"`, `adminRoles: ["admin"]`), and
+  `nextCookies()` last so cookie writes propagate from the Route Handler.
+  Google is registered only when **both** `AUTH_GOOGLE_CLIENT_ID` and
+  `AUTH_GOOGLE_CLIENT_SECRET` are set.
+- Email code delivery goes through `src/features/auth/email-delivery.ts`
+  (`sendAuthEmail({ to, otp, type })` → Resend). Without both
+  `RESEND_API_KEY` and `EMAIL_FROM`, delivery throws a clear
+  configuration error while password and passkey sign-in still work. The
+  OTP and API key are never logged or embedded in error messages; tests
+  inject a fake sender.
+- `/api/auth/[...all]` (`src/app/api/auth/[...all]/route.ts`) serves GET/POST
+  locally through Better Auth's `toNextJsHandler`. Non-GET requests pass
+  `readBody(request.clone())` first (same-origin + body-size guard) before
+  the handler reads the body; every answer is `Cache-Control: private,
+no-store` with `Vary: Origin`; unexpected failures return the safe 503
+  `AUTH_UNAVAILABLE` envelope.
+- The edge proxy (`src/proxy.ts`) performs only a `getSessionCookie`
+  existence pre-check for private pages — no session cookie means redirect
+  to `/sign-in`. Auth pages, `/`, `/maintenance`, `/auth/complete`, health,
+  cron and the auth API keep their documented pass-through/guards;
+  `requireUser()` is the real second line of defense.
 - Dev bypass (`DEV_AUTH_BYPASS`, local only, inert in production builds)
-  signs in as `local-dev-user` (or `DEV_AUTH_USER_ID`).
-- Auth cookies are SDK-minted: `httpOnly`, `secure`, `sameSite=lax`.
+  signs in as `local-dev-user` (or `DEV_AUTH_USER_ID`) and short-circuits
+  only `get-session`/`sign-out` on the auth handler.
+- Cookies are Better Auth-issued: `better-auth.session_token`
+  (`__Secure-` prefix on HTTPS), HttpOnly, SameSite=Lax, Secure on HTTPS,
+  path `/`. The app never mints its own session cookie.
 - Accessibility: auth surfaces are token-coloured and reduced-motion aware;
   errors are announced (`auth-error-announcer.tsx`); loading states exist
   per route (`loading.tsx` + `auth-loading`).
+
+## Verified journeys
+
+| Journey                         | Route                 | Implementation                                                                                                                                                                                                                      | Verified by                                                                           |
+| ------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Sign in (Google)                | `/sign-in`            | `google-sign-in-button.tsx` → Better Auth Google provider (registered only when both OAuth env vars are set)                                                                                                                        | surface-contract + auth-config tests; live Google OAuth not exercised                 |
+| Sign in (email + password)      | `/sign-in`            | `sign-in-form.tsx` (RHF + zod) → `authClient.signIn.email`; a `twoFactorRedirect` answer moves to the TOTP step                                                                                                                     | email-contract tests; real-auth integration + browser suites                          |
+| Sign in (one-time emailed code) | `/sign-in`            | `otp-rail.tsx` (single real field, status-driven) → `authClient.emailOtp.*`; requires Resend variables                                                                                                                              | surface-contract tests; integration reset/OTP tests; live delivery blocked            |
+| Two-factor (TOTP + backup)      | `/sign-in` + settings | 2FA challenge step in `sign-in-form.tsx`; enrollment from Sign-in & security → `authClient.twoFactor.*`                                                                                                                             | integration (enroll, wrong code rejected, right code accepted) + browser TOTP journey |
+| Passkey sign-in / management    | `/sign-in` + settings | `passkey-sign-in.tsx`, `passkeys-card.tsx`, `passkey.ts` → `authClient.passkey.*`; capability-gated, dismissal stays quiet                                                                                                          | `passkey-contracts.test.ts`; browser passkey journey via CDP virtual authenticator    |
+| Sign up                         | `/sign-up`            | `sign-up-form.tsx`; server assigns `role: "user"` (never from the client) and sets the session cookie immediately — no email-verification gate                                                                                      | integration sign-up + cookie checks; browser password journey; auth-roles tests       |
+| Forgot password                 | `/forgot-password`    | `forgot-form.tsx`; requests a 6-digit reset code, captures it and resets via `resetPasswordWithOtp` (also creates a credential account when none exists); never claims the code was verified and answers success for unknown emails | surface-contract + integration (no account enumeration)                               |
+| Already signed in               | all three auth pages  | server-side `redirect("/dashboard")`                                                                                                                                                                                                | auth-surface-contract tests                                                           |
+| Sign out                        | workspace header      | `authClient.signOut()` revokes the `Session` row → emits `ssc:session-ended` → **entire TanStack cache cleared** (identity-change isolation)                                                                                        | integration + browser (old cookie returns null session); query-provider tests         |
+| Session resolution              | every API route       | `requireUser()` → `auth().api.getSession({ headers })` → `verifiedUser()` → typed 401/503                                                                                                                                           | session-guard tests (5) + integration/browser                                         |
+| Role gates                      | server-only helpers   | `requireRole()` / `requirePermission()` fail closed (`ForbiddenError` 403); closed role set `user`, `moderator`, `admin`                                                                                                            | `tests/auth-roles.test.ts`; integration role + ban checks                             |
+
+## Session policy (real behavior)
+
+`src/features/auth/session-policy.ts`: `verifiedUser(lookup)` returns the
+user when the session has a non-blank id; a missing session or an **active
+ban** throws `SessionError("UNAUTHENTICATED", 401)` (an expired `banExpires`
+no longer blocks); lookup failures and non-401/403 upstream errors throw
+`SessionError("AUTH_UNAVAILABLE", 503)`. There is **no unverified-email
+gate** — `emailVerified` is informational, and `AUTH_EMAIL_UNVERIFIED` is not
+a code this app returns.
 
 ## Honest-copy rules (tested)
 
@@ -47,29 +98,67 @@ The sign-in copy must not claim capabilities the provider has not enabled —
 a method the project has not configured fails with an honest "not enabled"
 message (surface-contract: "the auth copy stays honest about what the
 provider does", "the code rail … no invented channels"). Preserve this
-when editing auth copy.
+when editing auth copy. Passkey controls stay hidden until the browser
+confirms support and a cancelled ceremony shows no error.
 
-## What was NOT changed (and why)
+## Verification coverage (and limits)
 
-No auth code was modified in Phase 6: the audited implementation already
-satisfies every programme requirement (journeys, cache isolation, honest
-copy, accessibility, second-line defense). Per the engineering priorities,
-churn without a gap to close is regression risk with no benefit. The
-`better-auth-best-practices` skill's local-adapter guidance does not apply
-to the managed service (ADR-3 limitation, skills-registry).
+- **Fast contracts**: `tests/auth-roles.test.ts` (role table and fail-closed
+  parsing, signup cannot self-assign), `tests/auth-config.test.ts` (SDK/env
+  removal, route shape, proxy pre-check, plugin/cookie config, email
+  redaction, additive schema/migration, import script safety),
+  `tests/auth-migration.test.ts` (import rules + CLI shape),
+  `tests/passkey-contracts.test.ts`, `tests/auth-browser-safety.test.ts`
+  (disposable-database and dev-bypass guards), plus the existing
+  session-guard, auth-surface-contract and email-auth-contract suites.
+- **Disposable PostgreSQL integration**
+  (`tests/integration/better-auth.integration.test.ts`): sign-up/sign-in/
+  get-session/sign-out with safe cookie attributes; Secure cookies with an
+  https `BETTER_AUTH_URL`; password reset by emailed OTP without account
+  enumeration; TOTP enrollment/challenge/wrong-code rejection; closed role
+  table and ban blocking; import of a `neon_auth` fixture with preserved ids,
+  password hashes and Google linkage. It skips honestly and reports `UNRUN`
+  when `TEST_DATABASE_URL` is unset.
+- **Real-auth browser suite** (`npm run test:browser:auth` →
+  `playwright.auth.config.ts`): password sign-up/sign-out/sign-in, TOTP
+  enrollment + challenge, and passkey registration/rename/sign-in/delete. It
+  never enables `DEV_AUTH_BYPASS`, requires a loopback disposable
+  `TEST_DATABASE_URL` (external only with
+  `ALLOW_EXTERNAL_TEST_DATABASE=true`), and applies reviewed migrations in
+  its global setup. The passkey journey uses Chromium's CDP virtual
+  authenticator — not a physical or platform authenticator — and passes
+  either through conditional autofill or the explicit passkey button. The
+  default `npm run test:browser` config ignores `auth.spec.ts` because it
+  runs with the development identity adapter.
+- **Visual QA**: `tests/qa/auth-screenshots.ts` captures the real-auth
+  surfaces at desktop and phone widths in light and dark mode under
+  `output/qa/auth/`; it refuses a non-loopback database and
+  `DEV_AUTH_BYPASS=true`.
+- **Not exercised here**: live Google OAuth, real Resend delivery, and a
+  physical platform authenticator require external credentials/devices not
+  present in this sandbox. Those remain explicit environment-dependent
+  checks, never claimed as tested. The synthetic email sender and
+  disposable database stand in only at those documented seams.
 
-## Live-service verification (blocked, recorded)
+## Migration context
 
-Exercising real Google OAuth / email delivery / TOTP against the hosted
-service requires production credentials not present in this sandbox. The
-logic-level behavior is fully covered by the 51 auth-related tests above;
-live-journey E2E is a Phase 13/14 checklist item for an environment with
-staging credentials.
+The one-time import from the retired `neon_auth` schema (read-only legacy
+archive) preserves `User.id`, copies credential password hashes as-is, keeps
+Google `providerAccountId` linkage, assigns `role: "user"`, and skips
+sessions, verification tokens and TOTP secrets (users re-enroll). The
+operator runbook, cutover ordering and rollback are in
+[docs/auth-migration.md](../auth-migration.md).
 
 ## Obligations
 
-1. Never bypass `verifiedUser()` or weaken the unverified-account reject.
-2. Any new auth surface keeps: honest copy, reduced-motion, announced
+1. Never bypass `verifiedUser()` or weaken the active-ban rejection; never
+   treat an unverified email as a rejection the app does not implement.
+2. Never accept a role from client input; role checks go through
+   `requireRole()`/`requirePermission()`.
+3. Any new auth surface keeps: honest copy, reduced-motion, announced
    errors, `no-store` answers.
-3. Sign-out must keep clearing the entire query cache.
-4. Auth changes update this file and security-model.md together.
+4. Sign-out must keep clearing the entire query cache.
+5. Email delivery never logs secrets or codes and fails clearly when Resend
+   is unconfigured.
+6. Auth changes update this file and security-model.md together; migration
+   changes update docs/auth-migration.md.
