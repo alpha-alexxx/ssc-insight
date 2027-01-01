@@ -811,6 +811,23 @@ test("Task 5E every KPI surface renders the shared metric card", () => {
     );
   }
 
+  // The card draws one quiet background line: no view switcher, period
+  // picker, bars or tooltip, and no surface passes the removed props.
+  const metricChartSource = source("src/components/ui/metric-chart.tsx");
+  assert.doesNotMatch(metricCardSource, /SegmentedControl|PillSelect/);
+  assert.doesNotMatch(metricCardSource, /showStats|onPeriodChange|onViewChange|emptyChartText/);
+  assert.match(metricCardSource, /trendSummary/);
+  assert.match(metricCardSource, /overflow-hidden/);
+  assert.doesNotMatch(metricChartSource, /barRects|"bars"|onPointer|role="img"/);
+  assert.match(metricChartSource, /pointer-events-none absolute inset-0/);
+  for (const [name, component] of consumers) {
+    assert.doesNotMatch(
+      component,
+      /showStats=|onPeriodChange=|periods=\{/,
+      `${name} must not pass removed chart controls to MetricCard`,
+    );
+  }
+
   // The group labels survive the consolidation.
   assert.match(kpiStripSource, /aria-label="Task overview"/);
   assert.match(calendarMetricsSource, /aria-label="Calendar overview"/);

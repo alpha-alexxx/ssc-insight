@@ -104,7 +104,6 @@ export function PlansOverview({
           series={doneSeries.length ? [{ key: "completion", points: doneSeries }] : undefined}
           valueFormat={{ maximumFractionDigits: 0 }}
           suffix="%"
-          showStats={false}
           aria={
             total > 0
               ? `Rows done: ${done} of ${total}. ${pct} percent complete.`

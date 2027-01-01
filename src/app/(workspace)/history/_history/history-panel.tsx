@@ -10,7 +10,7 @@ import { AttemptPagination } from "@/features/attempts/client/attempt-pagination
 import { AttemptCard, AttemptCardSkeleton } from "@/features/attempts/client/attempt-card";
 import { MasonryGrid } from "@/components/ui/masonry-grid";
 import { useSlowFlag } from "@/components/ui/hooks/use-slow-flag";
-import { MetricCard, MetricGrid, type MetricPeriod } from "@/components/ui/metric-card";
+import { MetricCard, MetricGrid } from "@/components/ui/metric-card";
 import { accuracyTone, scoreBarTone, typeChip } from "@/features/attempts/client/attempt-display";
 import {
   totals,
@@ -484,32 +484,6 @@ function sortLabel(key: SortKey): string {
   return labels[key];
 }
 
-const HISTORY_MONTH_PERIODS = [
-  { value: "all", label: "All", take: Number.POSITIVE_INFINITY },
-  { value: "12m", label: "12M", take: 12 },
-  { value: "6m", label: "6M", take: 6 },
-] as const;
-
-/** Month buckets for one figure, sliced into the All / 12M / 6M periods. */
-function historyPeriods(
-  buckets: AttemptStats["series"],
-  pick: (bucket: AttemptStats["series"][number]) => number | null,
-): MetricPeriod[] {
-  return HISTORY_MONTH_PERIODS.map((entry) => ({
-    value: entry.value,
-    label: entry.label,
-    series: [
-      {
-        key: "value",
-        points: (entry.take === Number.POSITIVE_INFINITY
-          ? buckets
-          : buckets.slice(-entry.take)
-        ).map((bucket) => ({ date: `${bucket.month}-01`, value: pick(bucket) })),
-      },
-    ],
-  }));
-}
-
 /** Signed percentage-point change for the score and accuracy readings. */
 function ppLabel(delta: number | null): { tone: "up" | "down" | "flat"; label: string } | null {
   if (delta == null) return null;
@@ -523,30 +497,24 @@ function ppLabel(delta: number | null): { tone: "up" | "down" | "flat"; label: s
 
 /**
  * The four KPI cards on /history — the same global `MetricCard` every route
- * uses. Total mocks and average score carry an IST-month series (with an
- * All / 12M / 6M period picker once there are more than six months), accuracy
- * and time follow the same rule. A figure with no history in its payload
- * still reads as a card, just without a chart.
+ * uses. Each card draws the whole IST-month series of its own figure behind
+ * the text (all month buckets of the filtered selection), so the line matches
+ * the average it sits under. A figure with fewer than two months of history
+ * still reads as a card, just without a line.
  */
 function HistoryStats({ stats }: { stats: AttemptStats }) {
-  const monthCount = stats.series.length;
-  const withPeriods = monthCount > 6;
-  const periods = (pick: (bucket: AttemptStats["series"][number]) => number | null) =>
-    withPeriods ? historyPeriods(stats.series, pick) : undefined;
-  const single = (pick: (bucket: AttemptStats["series"][number]) => number | null) =>
-    withPeriods
-      ? undefined
-      : stats.series.length > 0
-        ? [
-            {
-              key: "value",
-              points: stats.series.map((bucket) => ({
-                date: `${bucket.month}-01`,
-                value: pick(bucket),
-              })),
-            },
-          ]
-        : undefined;
+  const seriesFor = (pick: (bucket: AttemptStats["series"][number]) => number | null) =>
+    stats.series.length > 0
+      ? [
+          {
+            key: "value",
+            points: stats.series.map((bucket) => ({
+              date: `${bucket.month}-01`,
+              value: pick(bucket),
+            })),
+          },
+        ]
+      : undefined;
 
   const totalDelta = stats.newThisMonth
     ? { tone: "up" as const, label: `+${n(stats.newThisMonth)} this month` }
@@ -572,11 +540,9 @@ function HistoryStats({ stats }: { stats: AttemptStats }) {
           roll={{ value: stats.totalMocks, format: { maximumFractionDigits: 0 }, locales: "en-IN" }}
           delta={totalDelta}
           hint="Saved in this selection"
-          periods={periods((bucket) => bucket.totalMocks)}
-          series={single((bucket) => bucket.totalMocks)}
+          series={seriesFor((bucket) => bucket.totalMocks)}
           valueFormat={{ maximumFractionDigits: 0 }}
           dateFormat={monthDate}
-          emptyChartText="No monthly history yet"
         />
         <MetricCard
           icon="target"
@@ -600,12 +566,10 @@ function HistoryStats({ stats }: { stats: AttemptStats }) {
                 ? `${n(stats.avgScorePct)}% average across mixed papers`
                 : "No scored results yet"
           }
-          periods={periods((bucket) => bucket.avgScorePct)}
-          series={single((bucket) => bucket.avgScorePct)}
+          series={seriesFor((bucket) => bucket.avgScorePct)}
           valueFormat={{ maximumFractionDigits: 1 }}
           suffix="%"
           dateFormat={monthDate}
-          emptyChartText="No scored months yet"
         />
         <MetricCard
           icon="success"
@@ -624,12 +588,10 @@ function HistoryStats({ stats }: { stats: AttemptStats }) {
           }
           delta={ppLabel(stats.accuracyDelta)}
           hint="Correct over attempted"
-          periods={periods((bucket) => bucket.avgAccuracy)}
-          series={single((bucket) => bucket.avgAccuracy)}
+          series={seriesFor((bucket) => bucket.avgAccuracy)}
           valueFormat={{ maximumFractionDigits: 1 }}
           suffix="%"
           dateFormat={monthDate}
-          emptyChartText="No accuracy history yet"
         />
         <MetricCard
           icon="clock"
@@ -638,11 +600,9 @@ function HistoryStats({ stats }: { stats: AttemptStats }) {
           value={stats.avgTime != null ? formatTime(stats.avgTime) : "—"}
           delta={timeDelta}
           hint="Per saved result"
-          periods={periods((bucket) => bucket.avgTime)}
-          series={single((bucket) => bucket.avgTime)}
+          series={seriesFor((bucket) => bucket.avgTime)}
           formatValue={formatTime}
           dateFormat={monthDate}
-          emptyChartText="No timed months yet"
         />
       </MetricGrid>
     </div>

@@ -129,7 +129,6 @@ export function DashboardOverview({
       series: planSeries,
       valueFormat: { maximumFractionDigits: 0 },
       suffix: "%",
-      showStats: false,
     },
     {
       key: "overdue",

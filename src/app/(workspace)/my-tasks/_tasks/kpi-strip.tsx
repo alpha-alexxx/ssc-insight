@@ -1,25 +1,15 @@
 "use client";
 
-import {
-  MetricCard,
-  MetricCardSkeleton,
-  MetricGrid,
-  type MetricPeriod,
-} from "@/components/ui/metric-card";
+import { MetricCard, MetricCardSkeleton, MetricGrid } from "@/components/ui/metric-card";
 import { progressFraction } from "@/platform/band-color";
 import { shortDate } from "@/platform/format";
 import type { TodoStats } from "@/features/tasks/queries";
 
-const RATE_PERIODS = [
-  { value: "30d", label: "30 days", take: 30 },
-  { value: "7d", label: "7 days", take: 7 },
-] as const;
-
 /**
  * The tasks overview cards — the same global `MetricCard` family every route
  * uses: today's weighted progress, the overdue count, the 7-day completion
- * rate (with the payload's 30-day per-day series and a 30D / 7D period switch)
- * and the completion streak (per-day done counts from the same series). Today
+ * rate (its line covers the trailing 7 days the figure prints) and the
+ * completion streak (its line is the per-day done counts over 30 days). Today
  * and Overdue jump somewhere; rate and streak are read-only figures. Loading
  * renders the shared skeleton so the grid never changes shape.
  */
@@ -44,7 +34,6 @@ export function KpiStrip({
   const ratePct = rate && rate.total > 0 ? Math.round((rate.done / rate.total) * 100) : null;
   const streak = stats?.streak ?? 0;
   const series = stats?.series ?? [];
-  const hasPeriods = series.length > 7;
 
   const ratePoints = (days: readonly { date: string; done: number; total: number }[]) =>
     days.map((day) => ({
@@ -52,18 +41,8 @@ export function KpiStrip({
       value: day.total > 0 ? (day.done / day.total) * 100 : null,
     }));
 
-  const ratePeriods: MetricPeriod[] | undefined = hasPeriods
-    ? RATE_PERIODS.map((entry) => ({
-        value: entry.value,
-        label: entry.label,
-        series: [{ key: "rate", points: ratePoints(series.slice(-entry.take)) }],
-      }))
-    : undefined;
-  const rateSeries = hasPeriods
-    ? undefined
-    : series.length > 0
-      ? [{ key: "rate", points: ratePoints(series) }]
-      : undefined;
+  const rateSeries =
+    series.length > 0 ? [{ key: "rate", points: ratePoints(series.slice(-7)) }] : undefined;
 
   const streakSeries =
     series.length > 0
@@ -106,12 +85,10 @@ export function KpiStrip({
           hint={
             rate && rate.total > 0 ? `${rate.done} of ${rate.total} this week` : "No measure yet"
           }
-          periods={ratePeriods}
           series={rateSeries}
           valueFormat={{ maximumFractionDigits: 0 }}
           suffix="%"
           dateFormat={shortDate}
-          showStats={false}
           aria={
             ratePct === null
               ? "7-day rate: no measure yet."
@@ -133,7 +110,6 @@ export function KpiStrip({
           series={streakSeries}
           valueFormat={{ maximumFractionDigits: 0 }}
           dateFormat={shortDate}
-          showStats={false}
           aria={`Streak: ${streak} ${streak === 1 ? "day" : "days"} in a row.`}
         />
       </MetricGrid>

@@ -5,15 +5,9 @@ import Link from "next/link";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { NumberRoll } from "@/components/ui/number-roll";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SegmentedControl } from "@/components/ui/segmented-control";
-import { PillSelect } from "@/components/ui/pill-select";
 import { useIconDrive } from "@/components/ui/icon-drive";
-import {
-  MetricChart,
-  type MetricChartSeries,
-  type MetricChartView,
-} from "@/components/ui/metric-chart";
-import { seriesStats, type ChartPoint } from "@/components/ui/chart-geometry";
+import { MetricChart, trendSummary, type MetricChartSeries } from "@/components/ui/metric-chart";
+import type { ChartPoint } from "@/components/ui/chart-geometry";
 import { cn } from "@/components/ui/class-names";
 
 /* ─────────────────────────────────────────────────────────
@@ -24,12 +18,12 @@ import { cn } from "@/components/ui/class-names";
  *             plain grid — never a flush ruled cell
  *   colour    an accent tile behind an animated Hugeicon, a
  *             delta arrow that replays when the figure moves,
- *             a tinted wash and dotted grid on the right
- *   chart     a shared-geometry trend (curve / area / bars)
- *             with a scrubber, peak / low / avg footer, and a
- *             one-shot draw-in that respects reduced motion
- *   honest    no series means no chart slot; one point says
- *             "a trend appears after the second result"; null
+ *             a tinted wash on the right
+ *   trend     one quiet line drawn behind the text, full-card,
+ *             low opacity, no controls and no pointer target;
+ *             the text reads over it and an sr-only sentence
+ *             describes the trend
+ *   honest    fewer than two points means no line at all; null
  *             points stay gaps and are never drawn as zero
  *
  * Every glyph is the facade's animated Hugeicon. Interactive
@@ -52,11 +46,7 @@ export type MetricRollValue = {
   locales?: string | string[];
 };
 
-export type MetricPeriod = {
-  value: string;
-  label: string;
-  series: readonly MetricChartSeries[];
-};
+export type { MetricChartSeries };
 
 const ACCENT: Record<MetricAccent, { tile: string; text: string; fill: string }> = {
   primary: { tile: "bg-primary/10 text-primary", text: "text-primary", fill: "bg-primary" },
@@ -86,18 +76,6 @@ const DELTA_ICON: Record<MetricDelta["tone"], IconName> = {
   up: "arrowUp",
   down: "arrowDown",
   flat: "minus",
-};
-
-const VIEW_OPTIONS: { value: MetricChartView; label: string; ariaLabel: string }[] = [
-  { value: "curve", label: "curve", ariaLabel: "Line chart" },
-  { value: "area", label: "area", ariaLabel: "Area chart" },
-  { value: "bars", label: "bars", ariaLabel: "Bar chart" },
-];
-
-const VIEW_ICON: Record<MetricChartView, IconName> = {
-  curve: "activity",
-  area: "chartLine",
-  bars: "chart",
 };
 
 const METRIC_GRID_COLS: Record<2 | 3 | 4 | 5, string> = {
@@ -131,26 +109,15 @@ export type MetricCardProps = {
   /** Overrides the built-in "${label}: ${value}. ${hint}" accessible name. */
   aria?: string;
   className?: string;
-  /** Trend series; the card draws a chart only when at least one point is finite. */
+  /** Trend series; the card draws a background line only with two or more finite points. */
   series?: readonly MetricChartSeries[];
-  /** Period buckets for the chart, e.g. All / 12M / 6M. */
-  periods?: readonly MetricPeriod[];
-  period?: string;
-  onPeriodChange?: (value: string) => void;
-  view?: MetricChartView;
-  onViewChange?: (view: MetricChartView) => void;
-  /** Intl.NumberFormat options for chart tooltip and footer values. */
+  /** Intl.NumberFormat options for the sr-only trend summary. */
   valueFormat?: Intl.NumberFormatOptions;
-  /** Full override for formatting chart values (e.g. durations). */
+  /** Full override for formatting trend values (e.g. durations). */
   formatValue?: (value: number) => string;
   prefix?: string;
   suffix?: string;
   dateFormat?: (date: string) => string;
-  /** Peak / low / avg footer; shown only with two or more finite points. */
-  showStats?: boolean;
-  chartHeight?: number;
-  /** Empty-chart copy when a series exists but holds no values. */
-  emptyChartText?: string;
 };
 
 export function MetricCard({
@@ -171,58 +138,41 @@ export function MetricCard({
   aria,
   className,
   series,
-  periods,
-  period,
-  onPeriodChange,
-  view,
-  onViewChange,
   valueFormat,
   formatValue,
   prefix,
   suffix,
-  dateFormat,
-  showStats = true,
-  chartHeight,
-  emptyChartText = "No history yet",
+  dateFormat = (date) => date,
 }: MetricCardProps) {
   const interactive = Boolean(href || onClick);
   const compact = size === "sm";
   const { triggers, Scope } = useIconDrive();
 
-  const [ownView, setOwnView] = React.useState<MetricChartView>("area");
-  const activeView = view ?? ownView;
-  const [ownPeriod, setOwnPeriod] = React.useState<string | null>(null);
-  const activePeriodValue = period ?? ownPeriod ?? periods?.[0]?.value ?? null;
-
   const resolvedAccent: MetricAccent =
     accent ?? (tone === "danger" ? "destructive" : tone === "success" ? "success" : "primary");
   const palette = ACCENT[resolvedAccent];
 
-  const activePeriod = periods?.find((entry) => entry.value === activePeriodValue);
-  const seriesList = activePeriod?.series ?? series ?? NO_SERIES;
-  const chartPoints: readonly ChartPoint[] = React.useMemo(
-    () => seriesList[0]?.points ?? NO_POINTS,
-    [seriesList],
-  );
+  const seriesList = series ?? NO_SERIES;
+  const chartPoints: readonly ChartPoint[] = seriesList[0]?.points ?? NO_POINTS;
   const finiteCount = React.useMemo(
     () =>
       chartPoints.filter((point) => typeof point.value === "number" && Number.isFinite(point.value))
         .length,
     [chartPoints],
   );
-  const stats = React.useMemo(() => seriesStats(chartPoints), [chartPoints]);
-  const hasChart = !compact && seriesList.length > 0;
-  const hasChartData = hasChart && finiteCount > 0;
+  const hasChartData = !compact && finiteCount >= 2;
 
-  const changeView = (next: string) => {
-    const nextView = next as MetricChartView;
-    if (view === undefined) setOwnView(nextView);
-    onViewChange?.(nextView);
-  };
-  const changePeriod = (next: string) => {
-    if (period === undefined) setOwnPeriod(next);
-    onPeriodChange?.(next);
-  };
+  const formatTrendValue = React.useCallback(
+    (raw: number) =>
+      formatValue
+        ? formatValue(raw)
+        : `${prefix ?? ""}${raw.toLocaleString("en-IN", valueFormat)}${suffix ?? ""}`,
+    [formatValue, prefix, suffix, valueFormat],
+  );
+  const trend = React.useMemo(
+    () => (hasChartData ? trendSummary(chartPoints, formatTrendValue, dateFormat) : null),
+    [chartPoints, dateFormat, formatTrendValue, hasChartData],
+  );
 
   const figure = roll ? (
     <NumberRoll
@@ -247,14 +197,9 @@ export function MetricCard({
 
   const percent = pct == null ? null : Math.round(Math.min(1, Math.max(0, pct)) * 1000) / 10;
 
-  const formatStat = (raw: number) =>
-    formatValue
-      ? formatValue(raw)
-      : `${prefix ?? ""}${raw.toLocaleString("en-IN", valueFormat)}${suffix ?? ""}`;
-
   const content = (
     <>
-      {/* Accent wash and dotted grid on the right, clipped to the card. */}
+      {/* Accent wash; the dotted grid stays on cards without a background line. */}
       <span
         aria-hidden="true"
         className={cn(
@@ -263,8 +208,21 @@ export function MetricCard({
         )}
       >
         <span className="absolute inset-y-0 right-0 w-3/4 bg-[radial-gradient(120%_120%_at_100%_0%,currentColor,transparent_70%)] opacity-10" />
-        <span className="absolute inset-y-0 right-0 w-3/4 bg-[radial-gradient(var(--border)_1px,transparent_1px)] bg-[length:12px_12px] opacity-70 [mask-image:linear-gradient(90deg,transparent,#000)]" />
+        {!hasChartData && (
+          <span className="absolute inset-y-0 right-0 w-3/4 bg-[radial-gradient(var(--border)_1px,transparent_1px)] bg-[length:12px_12px] opacity-70 [mask-image:linear-gradient(90deg,transparent,#000)]" />
+        )}
       </span>
+
+      {/* The trend: one quiet line behind the text, never a pointer target. */}
+      {hasChartData && (
+        <MetricChart
+          series={seriesList.map((entry) => ({
+            ...entry,
+            colorClass: entry.colorClass ?? palette.text,
+          }))}
+          className="absolute inset-0"
+        />
+      )}
 
       <span className="relative flex min-w-0 items-start justify-between gap-related">
         <span className="flex min-w-0 items-center gap-related">
@@ -321,10 +279,10 @@ export function MetricCard({
         <span
           className={cn(
             "relative line-clamp-2 text-xs leading-relaxed text-muted-foreground",
-            // A chart pins to the card's bottom, so its hint stays tucked
-            // under the figure. A chart-less card anchors its hint at the
-            // bottom instead, so a stretched row never ends in dead space.
-            hasChart ? "mt-attached" : "mt-auto pt-grouped",
+            // A charted card keeps its hint tucked under the figure over the
+            // line. A chart-less card anchors its hint at the bottom instead,
+            // so a stretched row never ends in dead space.
+            hasChartData ? "mt-attached" : "mt-auto pt-grouped",
           )}
         >
           {hint}
@@ -350,93 +308,12 @@ export function MetricCard({
         </span>
       )}
 
-      {hasChart && (
-        <div className="relative mt-auto flex flex-col gap-related pt-grouped">
-          {hasChartData && (
-            <div className="flex flex-wrap items-center justify-between gap-attached">
-              <SegmentedControl
-                size="sm"
-                label={`${label} chart view`}
-                value={activeView}
-                onValueChange={changeView}
-                options={VIEW_OPTIONS.map((option) => ({
-                  value: option.value,
-                  ariaLabel: option.ariaLabel,
-                  label: (
-                    <Icon
-                      name={VIEW_ICON[option.value]}
-                      size={14}
-                      animateOnHover={false}
-                      animated={option.value === activeView}
-                    />
-                  ),
-                }))}
-              />
-              {periods && periods.length > 1 && (
-                <PillSelect
-                  size="sm"
-                  label={`${label} period`}
-                  options={periods.map((entry) => ({ value: entry.value, label: entry.label }))}
-                  value={activePeriodValue}
-                  onValueChange={changePeriod}
-                  align="end"
-                />
-              )}
-            </div>
-          )}
-
-          {hasChartData ? (
-            <MetricChart
-              series={seriesList.map((entry) => ({
-                ...entry,
-                colorClass: entry.colorClass ?? palette.text,
-              }))}
-              variant={activeView}
-              height={chartHeight ?? (compact ? 40 : size === "lg" ? 104 : 64)}
-              valueFormat={valueFormat}
-              prefix={prefix}
-              suffix={suffix}
-              dateFormat={dateFormat}
-              label={`${label} trend`}
-              formatValue={formatValue}
-            />
-          ) : (
-            <span className="flex h-16 items-center text-xs text-muted-foreground">
-              {emptyChartText}
-            </span>
-          )}
-
-          {hasChartData && finiteCount === 1 && (
-            <span className="text-xs leading-snug text-muted-foreground">
-              A trend appears after the second result.
-            </span>
-          )}
-
-          {hasChartData && showStats && stats && finiteCount >= 2 && (
-            <dl className="flex items-start justify-between gap-related">
-              {(
-                [
-                  ["Peak", stats.peak],
-                  ["Low", stats.low],
-                  ["Avg", stats.avg],
-                ] as const
-              ).map(([name, raw]) => (
-                <div key={name} className="flex min-w-0 flex-col gap-attached">
-                  <dt className="text-xs leading-none text-muted-foreground">{name}</dt>
-                  <dd className="truncate text-xs font-medium leading-none tabular-nums text-foreground">
-                    {formatStat(raw)}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          )}
-        </div>
-      )}
+      {trend && <span className="sr-only">{trend}.</span>}
     </>
   );
 
   const shellClass = cn(
-    "relative isolate flex min-w-0 flex-col rounded-2xl bg-card text-left shadow-[inset_0_0_0_1px_var(--border)]",
+    "relative isolate flex min-w-0 flex-col overflow-hidden rounded-2xl bg-card text-left shadow-[inset_0_0_0_1px_var(--border)]",
     compact ? "p-grouped" : "p-region",
     size === "lg" && "p-region",
     interactive &&

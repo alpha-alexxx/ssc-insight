@@ -104,7 +104,6 @@ export function CalendarMetrics({
           series={days.length ? [{ key: "progress", points: progressSeries }] : undefined}
           valueFormat={{ maximumFractionDigits: 0 }}
           suffix="%"
-          showStats={false}
           onClick={
             days.length
               ? () => {
