@@ -5,6 +5,7 @@ import readXlsxFile from "read-excel-file/node";
 import { parseScheduleTemplate } from "../src/features/plans/template-import";
 import {
   SCHEDULE_TEMPLATE_COLUMNS,
+  SCHEDULE_TEMPLATE_DAYS,
   SCHEDULE_TEMPLATE_ROWS,
   scheduleTemplateCsv,
   scheduleTemplateJson,
@@ -23,36 +24,72 @@ import { PLAN_KINDS, planSubjects } from "../src/features/plans/domain";
 
 /* ── JSON ─────────────────────────────────────────────────────────────── */
 
-test("the JSON template is the draft shape and round-trips unmodified", () => {
+test("the JSON template groups plans under days and round-trips unmodified", () => {
   const parsed = JSON.parse(scheduleTemplateJson()) as {
     planTitle: string;
     planStartDate: string;
-    items: unknown[];
+    days: { date: string | null; dayNumber: number | null; items: unknown[] }[];
   };
-  assert.equal(parsed.items.length, SCHEDULE_TEMPLATE_ROWS.length);
   assert.equal(parsed.planStartDate, "2026-11-01");
+  assert.equal(parsed.days.length, SCHEDULE_TEMPLATE_DAYS.length);
+  assert.equal(
+    parsed.days.reduce((total, day) => total + day.items.length, 0),
+    SCHEDULE_TEMPLATE_ROWS.length,
+  );
+  // The whole point of the shape: one date object holding several plans.
+  assert.ok(parsed.days.some((day) => day.items.length > 1));
+  assert.deepEqual(
+    parsed.days.map((day) => day.date),
+    SCHEDULE_TEMPLATE_DAYS.map((day) => day.date),
+  );
 
   const draft = parseScheduleTemplate("json", scheduleTemplateJson());
   assert.ok(draft);
   assert.equal(draft.title, "Example institute schedule");
   assert.equal(draft.planStartDate, "2026-11-01");
-  assert.equal(draft.items.length, 3);
+  assert.equal(draft.items.length, SCHEDULE_TEMPLATE_ROWS.length);
   assert.deepEqual(
     draft.items.map((item) => [item.date, item.title, item.startMinute, item.durationMinutes]),
     [
       ["2026-11-04", "Ratio & Proportion — 30 Q", 570, 45],
-      ["2026-11-05", "Full mock 5", 1080, 120],
-      ["2026-11-06", "English comprehension revision", null, null],
+      ["2026-11-04", "English sectional — Cloze test 2", 750, 90],
+      ["2026-11-04", "Full mock 5", 1080, 120],
+      ["2026-11-05", "GK current affairs — December", 1140, 60],
+      ["2026-11-05", "English comprehension revision", null, null],
     ],
   );
-  assert.equal(draft.items[1]?.url, "https://example.com/mock-5");
+  assert.equal(draft.items[2]?.url, "https://example.com/mock-5");
+  assert.equal(draft.items[3]?.kind, "class");
+  assert.equal(draft.items[3]?.subject, "ga");
   assert.ok(draft.items.every((item) => item.include && item.issues.length === 0));
+});
+
+test("a day's dayNumber is inherited by every plan in its items", () => {
+  const draft = parseScheduleTemplate(
+    "json",
+    JSON.stringify({
+      planStartDate: "2026-11-01",
+      days: [
+        {
+          dayNumber: 12,
+          items: [{ title: "Maths sectional", kind: "sectional" }, { title: "Night revision" }],
+        },
+      ],
+    }),
+  );
+  assert.ok(draft);
+  assert.equal(draft.items.length, 2);
+  assert.deepEqual(
+    draft.items.map((item) => item.date),
+    ["2026-11-12", "2026-11-12"],
+  );
+  assert.ok(draft.items.every((item) => item.include));
 });
 
 test("a JSON answer wrapped in a Markdown fence or a bare array still reads", () => {
   const fenced = "```json\n" + scheduleTemplateJson() + "\n```";
   const fencedDraft = parseScheduleTemplate("json", fenced);
-  assert.equal(fencedDraft?.items.length, 3);
+  assert.equal(fencedDraft?.items.length, SCHEDULE_TEMPLATE_ROWS.length);
 
   const arrayDraft = parseScheduleTemplate(
     "json",
@@ -83,13 +120,19 @@ test("a day-number-only JSON row resolves against the template's own planStartDa
 });
 
 test("an empty template is accepted with a helpful warning", () => {
-  const draft = parseScheduleTemplate(
-    "json",
-    JSON.stringify({ planTitle: "My schedule", planStartDate: "2026-11-01", items: [] }),
-  );
-  assert.ok(draft);
-  assert.equal(draft.items.length, 0);
-  assert.match(draft.warnings[0] ?? "", /no rows/i);
+  for (const shape of [
+    { items: [] },
+    { days: [] },
+    { days: [{ date: "2026-11-04", items: [] }] },
+  ]) {
+    const draft = parseScheduleTemplate(
+      "json",
+      JSON.stringify({ planTitle: "My schedule", planStartDate: "2026-11-01", ...shape }),
+    );
+    assert.ok(draft);
+    assert.equal(draft.items.length, 0);
+    assert.match(draft.warnings[0] ?? "", /no rows/i);
+  }
 });
 
 /* ── CSV ──────────────────────────────────────────────────────────────── */
@@ -102,13 +145,15 @@ test("the CSV template carries the column headers and the same sample rows", () 
 
   const draft = parseScheduleTemplate("csv", csv);
   assert.ok(draft);
-  assert.equal(draft.items.length, 3);
+  assert.equal(draft.items.length, 5);
   assert.deepEqual(
     draft.items.map((item) => [item.date, item.kind, item.subject, item.startMinute]),
     [
       ["2026-11-04", "practice", "quant", 570],
-      ["2026-11-05", "mock", null, 1080],
-      ["2026-11-06", "revision", "english", null],
+      ["2026-11-04", "sectional", "english", 750],
+      ["2026-11-04", "mock", null, 1080],
+      ["2026-11-05", "class", "ga", 1140],
+      ["2026-11-05", "revision", "english", null],
     ],
   );
   // The title with an ampersand and an em dash survives CSV export intact.
@@ -195,12 +240,12 @@ test("flattened XLSX text shaped like documents.ts parses back into rows", async
 
   const draft = parseScheduleTemplate("xlsx", text);
   assert.ok(draft);
-  assert.equal(draft.items.length, 3);
+  assert.equal(draft.items.length, 5);
   assert.deepEqual(
     draft.items.map((item) => item.date),
-    ["2026-11-04", "2026-11-05", "2026-11-06"],
+    ["2026-11-04", "2026-11-04", "2026-11-04", "2026-11-05", "2026-11-05"],
   );
-  assert.equal(draft.items[1]?.url, "https://example.com/mock-5");
+  assert.equal(draft.items[2]?.url, "https://example.com/mock-5");
 });
 
 test("XLSX sheets with the header each combine into one draft", () => {
@@ -261,13 +306,31 @@ test("sloppy template values become row issues, never exceptions", () => {
 
 /* ── Prompt ───────────────────────────────────────────────────────────── */
 
-test("the AI prompt names every allowed value and the output shape", () => {
-  const prompt = scheduleTemplatePrompt();
-  for (const kind of PLAN_KINDS) assert.ok(prompt.includes(kind), `missing kind ${kind}`);
-  for (const subject of planSubjects) assert.ok(prompt.includes(subject), `missing ${subject}`);
-  for (const column of SCHEDULE_TEMPLATE_COLUMNS) {
-    assert.ok(prompt.includes(column.header), `missing column ${column.header}`);
+test("the AI prompt asks for the selected format and names every allowed value", () => {
+  for (const format of ["json", "csv", "xlsx"] as const) {
+    const prompt = scheduleTemplatePrompt(format);
+    for (const kind of PLAN_KINDS) assert.ok(prompt.includes(kind), `missing kind ${kind}`);
+    for (const subject of planSubjects) assert.ok(prompt.includes(subject), `missing ${subject}`);
+    assert.match(prompt, /Never invent/);
+    assert.match(prompt, /YYYY-MM-DD/);
+    assert.match(prompt, /several plans/);
   }
-  assert.match(prompt, /Never invent/);
-  assert.match(prompt, /YYYY-MM-DD/);
+
+  const json = scheduleTemplatePrompt("json");
+  assert.equal(json, scheduleTemplatePrompt());
+  assert.match(json, /"days"/);
+  assert.match(json, /ONE JSON file/);
+  assert.ok(json.includes(scheduleTemplateJson()));
+
+  const csv = scheduleTemplatePrompt("csv");
+  assert.match(csv, /ONE CSV file/);
+  assert.ok(csv.includes(SCHEDULE_TEMPLATE_COLUMNS.map((c) => c.header).join(", ")));
+  assert.ok(csv.includes(scheduleTemplateCsv().trim()));
+  assert.ok(!csv.includes('"days"'));
+
+  const xlsx = scheduleTemplatePrompt("xlsx");
+  assert.match(xlsx, /ONE XLSX workbook/);
+  assert.match(xlsx, /"Schedule"/);
+  assert.ok(xlsx.includes(SCHEDULE_TEMPLATE_COLUMNS.map((c) => c.header).join(", ")));
+  assert.ok(!xlsx.includes('"days"'));
 });

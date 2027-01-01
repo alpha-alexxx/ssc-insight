@@ -121,8 +121,9 @@ Kinds are `mock`, `sectional`, `topic`, `revision`, `practice`, `class`, and `ot
 - `documents.ts` uses `unpdf`, `mammoth`, and `read-excel-file` for PDF, DOCX, and XLSX; CSV/JSON/TXT use UTF-8.
 - Keep those parser packages in `serverExternalPackages`. Scanned PDFs and legacy DOC/XLS fail with an actionable message.
 
-`templates.ts` builds the one row shape as JSON, CSV and XLSX templates plus a paste-ready AI prompt; `/plans` downloads them from a **Templates** menu and the import dialog (JSON/CSV/XLSX).
-`template-import.ts` reads a filled template locally (JSON, CSV or XLSX text from `documents.ts`, header synonyms included) and hands it to the same `normalisePlanDraft` the AI answer uses; anything not template-shaped returns null.
+`templates.ts` builds the schedule template as JSON, CSV and XLSX plus a paste-ready AI prompt for a chosen format; `/plans` and the import dialog offer a JSON/CSV/XLSX radio picker and a **Copy AI prompt** button (no file downloads).
+The JSON template groups plans under `days[].items[]` — one item per plan, a day's `date`/`dayNumber` inherited by its items — because a day usually holds several plans; CSV/XLSX stay flat with the date repeated per row.
+`template-import.ts` reads a filled template locally (nested or legacy flat JSON, CSV or XLSX text from `documents.ts`, header synonyms included) and hands it to the same `normalisePlanDraft` the AI answer uses; anything not template-shaped returns null.
 `POST /api/ai/plan-import` tries the local template reader first and answers `parsedBy: "template"` with no model call, rate limit or AI quota; other documents fall through to the AI reader (`parsedBy: "ai"`). Files carrying JSON are accepted for the `schedule` upload source.
 
 `/plans` manages schedules with the house data table and confirmed deletion.

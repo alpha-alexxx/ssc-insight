@@ -40,7 +40,7 @@ import { PlanTemplateActions } from "@/features/plans/client/plan-template-actio
  * 1. **Choose** — a PDF, Word, Excel, CSV, JSON or text file, plus the date
  *    the schedule starts on (which is what turns a document's "Day 12" into a
  *    real date; the model is never asked to do that arithmetic). A filled
- *    template (JSON/CSV/XLSX in the shape the Templates row downloads) is
+ *    template (JSON/CSV/XLSX in the shape the copied AI prompt asks for) is
  *    read locally, so it works even without an AI provider configured.
  * 2. **Review** — the AI draft as an editable table. Rows with a blocker are
  *    excluded, every row can be edited or dropped, and nothing has been written.
@@ -369,8 +369,9 @@ export function PlanImportDialog({
                   }
                 >
                   Reading a PDF, Word or text document needs a model. Add a provider and key in
-                  Settings → AI provider, or fill the JSON, CSV or XLSX template below with another
-                  AI and drop it here — filled templates are read without AI.
+                  Settings → AI provider, or pick JSON, CSV or XLSX below, copy the AI prompt and
+                  let another AI write that file from your PDF — files in that shape are read
+                  without AI.
                 </Alert>
               )}
               <Dropzone
@@ -390,9 +391,9 @@ export function PlanImportDialog({
               />
               <div className="flex flex-col gap-2 border-t border-border pt-3">
                 <p className="text-xs text-muted-foreground">
-                  Extracted the PDF somewhere else? Download a template, let another AI fill it from
-                  your PDF, then drop that file here — the rows are polished for review without
-                  calling a model.
+                  Extracted the PDF somewhere else? Pick JSON, CSV or XLSX, copy the AI prompt, let
+                  another AI write the file from your PDF, then drop it here — the rows are polished
+                  for review without calling a model.
                 </p>
                 <PlanTemplateActions />
               </div>

@@ -3,10 +3,12 @@
  * reviewed `PlanDraft` without calling a model.
  *
  * This is the "extract the PDF somewhere else, polish it here" half of the
- * template feature. The other AI platform produced rows in our column shape;
- * this module reads them deterministically, then hands them to the same
- * `normalisePlanDraft` that cleans an AI answer — so dates, times, durations,
- * links, kinds and subjects are validated by one set of rules, blockers are
+ * template feature. JSON groups plans under `days[].items[]` (one item per
+ * plan, day date inherited); CSV and XLSX are flat tables with the date
+ * repeated per row. This module reads both deterministically, then hands the
+ * rows to the same `normalisePlanDraft` that cleans an AI answer — so dates,
+ * times, durations, links, kinds and subjects are validated by one set of
+ * rules, blockers are
  * marked per row, and the user still reviews and commits explicitly.
  *
  * Anything that does not look like our template returns `null`; the importer
@@ -176,6 +178,58 @@ function stripCodeFence(text: string): string {
   return fenced ? fenced[1].trim() : trimmed;
 }
 
+function rowFromRecord(entry: Record<string, unknown>): RawTemplateRow | null {
+  const values: Partial<Record<TemplateField, unknown>> = {};
+  for (const [key, value] of Object.entries(entry)) {
+    const field = fieldForHeader(key);
+    if (field) values[field] = value;
+  }
+  if (!("title" in values)) return null;
+  return rawRow(values);
+}
+
+const DAY_ITEM_KEYS = ["items", "rows", "plans", "tasks"] as const;
+
+function itemListFromDay(record: Record<string, unknown>): unknown[] | null {
+  const byKey = new Map<string, unknown>();
+  for (const [key, value] of Object.entries(record)) byKey.set(canonical(key), value);
+  for (const key of DAY_ITEM_KEYS) {
+    const candidate = byKey.get(key);
+    if (Array.isArray(candidate)) return candidate;
+  }
+  return null;
+}
+
+/**
+ * Nested JSON: `days: [{ date, dayNumber, items: [...] }]`. A day's date and
+ * dayNumber are inherited by every plan in its `items`, and a plan may still
+ * carry its own date/dayNumber to override them (useful for a mixed file).
+ */
+function rowsFromDays(daysRaw: readonly unknown[]): RawTemplateRow[] | null {
+  const rows: RawTemplateRow[] = [];
+  for (const entry of daysRaw) {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) return null;
+    const record = entry as Record<string, unknown>;
+    const byKey = new Map<string, unknown>();
+    for (const [key, value] of Object.entries(record)) byKey.set(canonical(key), value);
+    const dayDate = clip(byKey.get("date"), MAX_SHORT);
+    const dayNumber = dayNumberFrom(byKey.get("daynumber") ?? byKey.get("day"));
+    const itemsRaw = itemListFromDay(record);
+    if (!itemsRaw) return null;
+    for (const itemEntry of itemsRaw) {
+      if (!itemEntry || typeof itemEntry !== "object" || Array.isArray(itemEntry)) return null;
+      const row = rowFromRecord(itemEntry as Record<string, unknown>);
+      if (!row) return null;
+      rows.push({
+        ...row,
+        date: row.date ?? dayDate,
+        dayNumber: row.dayNumber ?? dayNumber,
+      });
+    }
+  }
+  return rows;
+}
+
 function parseJsonTemplate(text: string): DraftInput | null {
   let parsed: unknown;
   try {
@@ -186,6 +240,7 @@ function parseJsonTemplate(text: string): DraftInput | null {
 
   let planTitle: string | null = null;
   let planStartDate: string | null = null;
+  let daysRaw: unknown;
   let itemsRaw: unknown;
 
   if (Array.isArray(parsed)) {
@@ -196,36 +251,52 @@ function parseJsonTemplate(text: string): DraftInput | null {
     for (const [key, value] of Object.entries(record)) byKey.set(canonical(key), value);
     planTitle = clip(byKey.get("plantitle"), 400);
     planStartDate = clip(byKey.get("planstartdate"), MAX_SHORT);
+    daysRaw = byKey.get("days");
     itemsRaw = byKey.get("items") ?? byKey.get("rows");
-    if (!Array.isArray(itemsRaw)) {
+    const hasDays = Array.isArray(daysRaw);
+    const hasItems = Array.isArray(itemsRaw);
+    if (!hasDays && !hasItems) {
       // A bare list under another key is not ours; let the AI reader try.
       return null;
     }
-    if (itemsRaw.length === 0 && !byKey.has("plantitle") && !byKey.has("planstartdate")) {
-      return null;
-    }
+    const empty =
+      (!hasDays || (daysRaw as unknown[]).length === 0) &&
+      (!hasItems || (itemsRaw as unknown[]).length === 0);
+    if (!byKey.has("plantitle") && !byKey.has("planstartdate") && empty) return null;
   } else {
     return null;
   }
 
-  if (!Array.isArray(itemsRaw)) return null;
-  const items: RawTemplateRow[] = [];
-  for (const entry of itemsRaw) {
-    if (!entry || typeof entry !== "object" || Array.isArray(entry)) return null;
-    const values: Partial<Record<TemplateField, unknown>> = {};
-    for (const [key, value] of Object.entries(entry as Record<string, unknown>)) {
-      const field = fieldForHeader(key);
-      if (field) values[field] = value;
+  let items: RawTemplateRow[];
+  if (Array.isArray(daysRaw)) {
+    const fromDays = rowsFromDays(daysRaw);
+    if (!fromDays) return null;
+    items = fromDays;
+    // A flat list beside `days` is appended in file order, not silently dropped.
+    if (Array.isArray(itemsRaw)) {
+      for (const entry of itemsRaw) {
+        if (!entry || typeof entry !== "object" || Array.isArray(entry)) return null;
+        const row = rowFromRecord(entry as Record<string, unknown>);
+        if (!row) return null;
+        items.push(row);
+      }
     }
-    if (!("title" in values)) return null;
-    items.push(rawRow(values));
+  } else {
+    if (!Array.isArray(itemsRaw)) return null;
+    items = [];
+    for (const entry of itemsRaw) {
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) return null;
+      const row = rowFromRecord(entry as Record<string, unknown>);
+      if (!row) return null;
+      items.push(row);
+    }
   }
 
   return {
     planTitle,
     planStartDate,
     items,
-    warnings: items.length === 0 ? ["The template has no rows yet — add at least one row."] : [],
+    warnings: items.length === 0 ? ["The template has no rows yet — add at least one plan."] : [],
   };
 }
 

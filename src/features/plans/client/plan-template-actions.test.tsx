@@ -41,15 +41,7 @@ afterEach(() => {
 });
 
 describe("PlanTemplateActions", () => {
-  it("downloads JSON, CSV and XLSX templates and copies the AI prompt", async () => {
-    const clicked: string[] = [];
-    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:template");
-    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
-    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
-      this: HTMLAnchorElement,
-    ) {
-      clicked.push(this.download);
-    });
+  it("copies the AI prompt for the selected format, with no download buttons", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
@@ -57,27 +49,28 @@ describe("PlanTemplateActions", () => {
     });
 
     render(<PlanTemplateActions />);
+    expect(screen.getByRole("radiogroup", { name: "AI prompt format" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Download/i })).toBeNull();
 
-    // One download at a time: the other buttons are briefly disabled while
-    // a file is built (XLSX zips asynchronously).
-    const download = async (label: string, expected: number) => {
-      fireEvent.click(screen.getByRole("button", { name: label }));
-      await waitFor(() => expect(clicked.length).toBe(expected));
+    const copy = async (expected: number) => {
+      fireEvent.click(screen.getByRole("button", { name: /Copy AI prompt/i }));
+      await waitFor(() => expect(writeText).toHaveBeenCalledTimes(expected));
+      return writeText.mock.calls[expected - 1]?.[0] as string;
     };
-    await download("Download the JSON template", 1);
-    await download("Download the CSV template", 2);
-    await download("Download the XLSX template", 3);
 
-    expect(clicked).toEqual([
-      "ssc-schedule-template.json",
-      "ssc-schedule-template.csv",
-      "ssc-schedule-template.xlsx",
-    ]);
+    // JSON is the default selection.
+    const json = await copy(1);
+    expect(json).toContain('"days"');
+    expect(json).toContain("durationMinutes");
 
-    fireEvent.click(screen.getByRole("button", { name: /Copy AI prompt/i }));
-    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
-    const prompt = writeText.mock.calls[0]?.[0] as string;
-    expect(prompt).toContain("durationMinutes");
-    expect(prompt).toContain("practice");
+    fireEvent.click(screen.getByRole("radio", { name: "CSV" }));
+    const csv = await copy(2);
+    expect(csv).toContain("Date,Day,Start time,Duration (min),Title,Kind,Subject,Link,Notes");
+    expect(csv).not.toContain('"durationMinutes"');
+
+    fireEvent.click(screen.getByRole("radio", { name: "XLSX" }));
+    const xlsx = await copy(3);
+    expect(xlsx).toContain('"Schedule"');
+    expect(xlsx).not.toContain('"durationMinutes"');
   });
 });
