@@ -1,8 +1,10 @@
 "use client";
-import { useMemo, useState } from "react";
+
+import { useId, useMemo, useState, type KeyboardEvent } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
+import { cn } from "@/components/ui/class-names";
+import { Chevron, Fold } from "@/components/ui/accordion";
 import {
   Dialog,
   DialogBody,
@@ -15,41 +17,49 @@ import {
 } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PlainIcon } from "@/components/ui/icon";
+import { IconDriveButton } from "@/components/ui/icon-drive";
+import { MetricStripSkeleton } from "@/components/ui/metric-strip";
 import { PageHeader } from "@/components/ui/page-header";
+import { SearchInput } from "@/components/ui/search-input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { PlanItemEditor } from "@/features/plans/client/plan-item-editor";
+import { toast } from "@/components/ui/toast-stack";
+import {
+  INTERACTION_FOCUS,
+  useInteractionReducedMotion,
+} from "@/components/ui/ui-interaction-motion";
+import { PlanItemEditor, type PlanItemDraft } from "@/features/plans/client/plan-item-editor";
 import { PlanImportDialog } from "@/features/plans/client/plan-import-dialog";
 import { PlanTemplateActions } from "@/features/plans/client/plan-template-actions";
-import { toast } from "@/components/ui/toast-stack";
-import { longDate, shortDate } from "@/platform/format";
 import {
-  PLAN_KIND_META,
-  groupPlanItemsByDate,
-  planItemTime,
   planSourceCaption,
   planSummary,
   type PlanItemView,
   type PlanView,
 } from "@/features/plans/domain";
-import type { PlanItemDraft } from "@/features/plans/client/plan-item-editor";
 import type { PlanItemPatchInput } from "@/features/plans/queries";
 import type { usePlansData } from "@/features/plans/client/use-plans-data";
+import { istNowMinute, istTodayIso, shortDate, weekdayDate } from "@/platform/format";
 import { PlanCreateDialog } from "./plan-create-dialog";
+import { PlanDetail } from "./plan-detail";
+import { PlansOverview } from "./plans-overview";
 
 /**
  * The custom schedules workspace.
  *
- * A schedule is a dated plan document, not a task list: the table's rows are
- * schedules, and a row opens into its dated items. Everything a person can do
- * to a schedule lives in that detail — add a row, edit one, delete the
- * schedule — so the table never grows a menu per row.
+ * A schedule is a dated plan document, not a task list: each hairline row is
+ * one schedule, and opening it reveals its dated rows under day headings. The
+ * page reads top to bottom as header → four ruled readings → the schedule
+ * list (one row open at a time) → the AI prompt section, so nothing sits
+ * inside a second boxed card.
  *
- * The two ways to start a schedule are deliberately separate buttons:
- * **New schedule** for a hand-written plan, **Import from a file** for a PDF/
- * Word/Excel/CSV/JSON/text document read by AI. Import is a review, never a
- * silent write. **Copy AI prompt** lets you pick JSON, CSV or XLSX and copies
- * a paste-ready prompt so another AI can extract the PDF into that format and
- * this app only polishes the result — template files are read without a model.
+ * Everything a person can do to a schedule lives in its open detail — add a
+ * row, tick one, edit one, delete the schedule — so the list never grows a
+ * menu per row. The two ways to start a schedule are deliberately separate
+ * buttons: **New schedule** for a hand-written plan, **Import from a file**
+ * for a PDF/Word/Excel/CSV/JSON/text document read by AI, which is a review
+ * and never a silent write. **Copy AI prompt** lets you pick JSON, CSV or
+ * XLSX and copies a paste-ready prompt so another AI can extract the PDF into
+ * that format; template files are read without a model.
  */
 export function PlansView({
   plansApi,
@@ -71,6 +81,10 @@ export function PlansView({
     deletePlan,
   } = plansApi;
 
+  const uid = useId();
+  const reduced = useInteractionReducedMotion();
+  const today = istTodayIso();
+
   const [createOpen, setCreateOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   /* Each open bumps a generation, which keys the dialog: reopening a form
@@ -88,66 +102,23 @@ export function PlansView({
   const [editor, setEditor] = useState<{ planId: string; item: PlanItemView | null } | null>(null);
   const [confirm, setConfirm] = useState<PlanView | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [query, setQuery] = useState("");
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
-  const rows = useMemo(() => plans, [plans]);
-  const totals = useMemo(() => {
-    const items = plans.reduce((sum, plan) => sum + plan.items.length, 0);
-    const done = plans.reduce((sum, plan) => sum + planSummary(plan.items).done, 0);
-    return { plans: plans.length, items, done };
-  }, [plans]);
-
-  const columns: DataTableColumn<PlanView>[] = useMemo(
-    () => [
-      {
-        key: "title",
-        header: "Schedule",
-        sortable: true,
-        searchable: true,
-        card: "title",
-        cell: (plan) => (
-          <span className="flex min-w-0 flex-col">
-            <span className="truncate font-medium">{plan.title}</span>
-            {planSourceCaption(plan) && (
-              <span className="truncate text-xs text-muted-foreground">
-                {planSourceCaption(plan)}
-              </span>
-            )}
-          </span>
+  const visiblePlans = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    if (!needle) return plans;
+    return plans.filter(
+      (plan) =>
+        plan.title.toLowerCase().includes(needle) ||
+        plan.notes.toLowerCase().includes(needle) ||
+        plan.sourceLabel.toLowerCase().includes(needle) ||
+        plan.items.some(
+          (item) =>
+            item.title.toLowerCase().includes(needle) || item.notes.toLowerCase().includes(needle),
         ),
-      },
-      {
-        key: "range",
-        header: "Dates",
-        width: "190px",
-        card: "subtitle",
-        value: (plan) => plan.startDate,
-        cell: (plan) => (
-          <span className="tabular-nums text-muted-foreground">
-            {shortDate(plan.startDate)}
-            {plan.endDate !== plan.startDate ? ` – ${shortDate(plan.endDate)}` : ""}
-          </span>
-        ),
-      },
-      {
-        key: "items",
-        header: "Rows",
-        width: "92px",
-        align: "right",
-        sortable: true,
-        card: "trailing",
-        value: (plan) => plan.items.length,
-        cell: (plan) => {
-          const summary = planSummary(plan.items);
-          return (
-            <span className="tabular-nums">
-              {summary.done}/{summary.total}
-            </span>
-          );
-        },
-      },
-    ],
-    [],
-  );
+    );
+  }, [plans, query]);
 
   const openItem = (planId: string, item: PlanItemView | null) => setEditor({ planId, item });
 
@@ -169,11 +140,38 @@ export function PlansView({
     }
   };
 
+  /** Arrow keys move between schedule heads, like the shared Accordion. */
+  const onListKeys = (event: KeyboardEvent<HTMLUListElement>) => {
+    if (
+      event.key !== "ArrowDown" &&
+      event.key !== "ArrowUp" &&
+      event.key !== "Home" &&
+      event.key !== "End"
+    ) {
+      return;
+    }
+    const heads = Array.from(
+      event.currentTarget.querySelectorAll<HTMLButtonElement>("[data-plan-head]:not(:disabled)"),
+    );
+    const index = heads.indexOf(document.activeElement as HTMLButtonElement);
+    if (index < 0) return;
+    const next =
+      event.key === "ArrowDown"
+        ? (index + 1) % heads.length
+        : event.key === "ArrowUp"
+          ? (index - 1 + heads.length) % heads.length
+          : event.key === "Home"
+            ? 0
+            : heads.length - 1;
+    event.preventDefault();
+    heads[next]?.focus();
+  };
+
   return (
     <div className="flex min-w-0 flex-col">
       <PageHeader
         title="Custom schedules"
-        description="Schedules of your own — write one by hand or import a planning document. They sit beside the study plan on your calendar, never on top of it."
+        description="Schedules of your own: write one by hand or import a planning document. They sit beside the study plan on your calendar, never on top of it."
         icon={
           <span
             aria-hidden="true"
@@ -182,27 +180,14 @@ export function PlansView({
             <PlainIcon name="calendarCheck" size={20} />
           </span>
         }
-        meta={
-          <>
-            <span className="inline-flex items-center gap-1.5 tabular-nums">
-              <PlainIcon name="layers" size={12} />
-              {totals.plans} {totals.plans === 1 ? "schedule" : "schedules"}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span className="inline-flex items-center gap-1.5 tabular-nums">
-              <PlainIcon name="check" size={12} />
-              {totals.done} of {totals.items} rows done
-            </span>
-          </>
-        }
+        meta={<span>{weekdayDate(today)}</span>}
         actions={
           <>
-            <PlanTemplateActions showLabel={false} />
-            <Button size="sm" onClick={openCreate}>
-              <PlainIcon name="plus" size={13} /> New schedule
-            </Button>
             <Button variant="outline" size="sm" onClick={openImport}>
               <PlainIcon name="upload" size={13} /> Import from a file
+            </Button>
+            <Button size="sm" onClick={openCreate}>
+              <PlainIcon name="plus" size={13} /> New schedule
             </Button>
           </>
         }
@@ -212,7 +197,7 @@ export function PlansView({
         <Alert
           tone="danger"
           title="Your schedules couldn't load"
-          className="mt-4"
+          className="mb-grouped"
           action={
             <Button variant="outline" size="sm" onClick={() => void refresh()}>
               Try again
@@ -224,28 +209,37 @@ export function PlansView({
       )}
 
       {loading && plans.length === 0 ? (
-        <div
-          className="mt-6 rounded-2xl border border-border bg-card p-4 sm:p-6"
-          role="status"
-          aria-label="Loading your custom schedules"
-        >
+        <div role="status" aria-label="Loading your custom schedules">
           <span className="sr-only">Loading your custom schedules…</span>
-          <Skeleton className="h-9 w-56" />
-          <div className="mt-4 flex flex-col gap-2">
-            {Array.from({ length: 4 }, (_, index) => (
-              <Skeleton key={index} className="h-12" />
+          <MetricStripSkeleton
+            label="Loading the schedule overview"
+            variant="ruled"
+            className="md:grid-cols-4"
+          />
+          <div className="mt-region divide-y divide-border border-y border-border">
+            {Array.from({ length: 3 }, (_, index) => (
+              <div
+                key={index}
+                className="flex items-center justify-between gap-region py-grouped"
+                aria-hidden="true"
+              >
+                <div className="flex min-w-0 flex-col gap-related">
+                  <Skeleton width={200} height={14} />
+                  <Skeleton width={110} height={12} />
+                </div>
+                <Skeleton width={150} height={12} />
+              </div>
             ))}
           </div>
         </div>
       ) : !loading && plans.length === 0 ? (
-        <div className="mt-6 rounded-2xl bg-card p-4 shadow-[inset_0_0_0_1px_var(--border)] sm:p-8">
+        <div className="border-y border-border">
           <EmptyState
             scene="inbox"
             title="No custom schedules yet"
-            description="A custom schedule is a dated timetable of your own — a coaching institute's monthly sheet, a revision plan, a test series. Write the first row by hand, drop the PDF your institute sent, or copy the AI prompt so another AI writes a JSON, CSV or XLSX file from it."
-          >
-            <div className="flex flex-col items-center gap-3">
-              <div className="flex flex-wrap items-center justify-center gap-2">
+            description="A custom schedule is a dated timetable of your own: a coaching institute's monthly sheet, a revision plan, a test series. Import the PDF your institute sent, or write the first row by hand."
+            action={
+              <div className="flex flex-wrap items-center justify-center gap-related">
                 <Button size="sm" onClick={openImport}>
                   <PlainIcon name="upload" size={13} /> Import from a file
                 </Button>
@@ -253,41 +247,166 @@ export function PlansView({
                   <PlainIcon name="plus" size={13} /> New schedule
                 </Button>
               </div>
-              <PlanTemplateActions />
-            </div>
-          </EmptyState>
-        </div>
-      ) : (
-        <div className="mt-6 rounded-2xl bg-card p-2 shadow-[inset_0_0_0_1px_var(--border)] sm:p-4">
-          <DataTable
-            columns={columns}
-            rows={rows}
-            noun={["schedule", "schedules"]}
-            label="Your custom schedules"
-            pageSize={10}
-            searchPlaceholder="Search schedules"
-            renderDetail={(plan) => (
-              <PlanDetail
-                plan={plan}
-                onOpenCalendar={onOpenCalendar}
-                onAddItem={() => openItem(plan.id, null)}
-                onOpenItem={(item) => openItem(plan.id, item)}
-                onDeletePlan={() => setConfirm(plan)}
-                onDeleteItem={async (item) => {
-                  await deleteItem(plan.id, item.id);
-                  toast.success("Row removed", { description: item.title });
-                }}
-              />
-            )}
+            }
           />
         </div>
+      ) : (
+        <>
+          <PlansOverview
+            plans={plans}
+            today={today}
+            nowMinute={istNowMinute()}
+            onOpenCalendar={onOpenCalendar}
+          />
+
+          <section aria-label="Your custom schedules" className="mt-region">
+            <div className="flex flex-wrap items-center gap-related py-grouped">
+              <SearchInput
+                size="sm"
+                value={query}
+                onValueChange={setQuery}
+                placeholder="Search schedules and rows"
+                shortcut="/"
+                className="w-full sm:w-72"
+              />
+              <p
+                className="ml-auto shrink-0 text-xs tabular-nums text-muted-foreground"
+                role="status"
+                aria-live="polite"
+              >
+                {query.trim()
+                  ? `${visiblePlans.length} of ${plans.length} ${plans.length === 1 ? "schedule" : "schedules"}`
+                  : `${plans.length} ${plans.length === 1 ? "schedule" : "schedules"}`}
+              </p>
+            </div>
+
+            {visiblePlans.length === 0 ? (
+              <EmptyState
+                scene="search"
+                title="No schedule matches that search."
+                description={`Nothing in your ${plans.length === 1 ? "schedule" : `${plans.length} schedules`} matches “${query.trim()}”. Search looks at schedule names and row titles.`}
+                action={
+                  <Button size="sm" variant="outline" onClick={() => setQuery("")}>
+                    <PlainIcon name="close" size={13} /> Clear search
+                  </Button>
+                }
+              />
+            ) : (
+              <ul
+                aria-label="Your custom schedules"
+                onKeyDown={onListKeys}
+                className="divide-y divide-border border-y border-border"
+              >
+                {visiblePlans.map((plan) => {
+                  const open = expandedId === plan.id;
+                  const summary = planSummary(plan.items);
+                  const headId = `${uid}-plan-${plan.id}-head`;
+                  const panelId = `${uid}-plan-${plan.id}-panel`;
+                  const range =
+                    plan.startDate === plan.endDate
+                      ? shortDate(plan.startDate)
+                      : `${shortDate(plan.startDate)} – ${shortDate(plan.endDate)}`;
+                  const caption = planSourceCaption(plan) || "Written by hand";
+                  const pct = summary.total === 0 ? 0 : Math.round(summary.pct);
+                  return (
+                    <li key={plan.id}>
+                      <h2 className="m-0">
+                        <IconDriveButton
+                          id={headId}
+                          data-plan-head=""
+                          type="button"
+                          aria-expanded={open}
+                          aria-controls={panelId}
+                          onClick={() => setExpandedId(open ? null : plan.id)}
+                          className={cn(
+                            "flex w-full cursor-pointer items-center gap-grouped py-grouped text-left transition-colors hover:bg-accent/40",
+                            INTERACTION_FOCUS,
+                            "focus-visible:ring-offset-0",
+                          )}
+                        >
+                          <span className="flex min-w-0 flex-1 flex-col gap-attached sm:flex-row sm:items-center sm:gap-region">
+                            <span className="flex min-w-0 flex-1 flex-col gap-attached">
+                              <span className="break-words text-[14px] font-medium leading-snug text-foreground">
+                                {plan.title}
+                              </span>
+                              <span className="truncate text-xs text-muted-foreground">
+                                {caption}
+                              </span>
+                            </span>
+                            <span className="flex shrink-0 flex-wrap items-center gap-x-grouped gap-y-attached text-xs text-muted-foreground sm:w-56 sm:justify-end">
+                              <span className="tabular-nums">{range}</span>
+                              <span className="flex items-center gap-related">
+                                <span
+                                  aria-hidden="true"
+                                  className="block h-0.5 w-20 overflow-hidden rounded-full bg-muted"
+                                >
+                                  <span
+                                    className="block h-full rounded-full bg-primary"
+                                    style={{ width: `${pct}%` }}
+                                  />
+                                </span>
+                                <span className="w-8 text-right tabular-nums">
+                                  {summary.done}/{summary.total}
+                                </span>
+                              </span>
+                            </span>
+                          </span>
+                          <Chevron open={open} reduced={reduced} />
+                        </IconDriveButton>
+                      </h2>
+                      <Fold open={open} reduced={reduced} id={panelId} labelledBy={headId}>
+                        <PlanDetail
+                          plan={plan}
+                          onOpenCalendar={onOpenCalendar}
+                          onAddItem={() => openItem(plan.id, null)}
+                          onOpenItem={(item) => openItem(plan.id, item)}
+                          onToggleItem={(item, next) => {
+                            void updateItem(plan.id, item.id, { completed: next });
+                          }}
+                          onDeletePlan={() => setConfirm(plan)}
+                          onDeleteItem={async (item) => {
+                            await deleteItem(plan.id, item.id);
+                            toast.success("Row removed", { description: item.title });
+                          }}
+                        />
+                      </Fold>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        </>
+      )}
+
+      {!(loading && plans.length === 0) && (
+        <section
+          aria-labelledby="plans-prompt-title"
+          className="mt-section border-t border-border pt-grouped"
+        >
+          <div className="flex flex-col gap-grouped sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0 max-w-xl">
+              <h2 id="plans-prompt-title" className="text-[13px] font-medium text-foreground">
+                Have another AI write the file
+              </h2>
+              <p className="mt-attached text-xs leading-relaxed text-muted-foreground">
+                Pick a format, copy the prompt and paste it with your PDF into any AI chat. Drop the
+                file it returns into Import from a file: JSON, CSV and XLSX are read here without
+                calling a model.
+              </p>
+            </div>
+            <div className="shrink-0">
+              <PlanTemplateActions showLabel={false} />
+            </div>
+          </div>
+        </section>
       )}
 
       <PlanCreateDialog
         key={`create:${createSeq}`}
         open={createOpen}
         onOpenChange={setCreateOpen}
-        date={todayIso()}
+        date={today}
         onCreate={async (input) => {
           const plan = await createPlan(input);
           toast.success("Schedule created", { description: plan.title });
@@ -313,7 +432,7 @@ export function PlansView({
         }}
         plans={plans}
         planId={editor?.planId ?? null}
-        date={todayIso()}
+        date={today}
         item={editor?.item ?? null}
         onSubmit={saveItem}
         onDelete={async (planId, itemId) => {
@@ -357,6 +476,7 @@ export function PlansView({
                 try {
                   await deletePlan(confirm.id);
                   toast.success("Schedule deleted", { description: confirm.title });
+                  setExpandedId((current) => (current === confirm.id ? null : current));
                   setConfirm(null);
                 } catch (cause) {
                   toast.error("Couldn't delete the schedule", {
@@ -374,100 +494,4 @@ export function PlansView({
       </Dialog>
     </div>
   );
-}
-
-/** One schedule's rows, grouped by date — the table row's open detail. */
-function PlanDetail({
-  plan,
-  onOpenCalendar,
-  onAddItem,
-  onOpenItem,
-  onDeletePlan,
-  onDeleteItem,
-}: {
-  plan: PlanView;
-  onOpenCalendar: (date?: string) => void;
-  onAddItem: () => void;
-  onOpenItem: (item: PlanItemView) => void;
-  onDeletePlan: () => void;
-  onDeleteItem: (item: PlanItemView) => void;
-}) {
-  const byDate = groupPlanItemsByDate(plan.items);
-  const summary = planSummary(plan.items);
-  return (
-    <div className="flex flex-col gap-3 py-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[12px] text-muted-foreground">
-          {longDate(plan.startDate)}
-          {plan.endDate !== plan.startDate ? ` – ${longDate(plan.endDate)}` : ""} · {summary.done}{" "}
-          of {summary.total} done
-          {plan.notes ? ` · ${plan.notes}` : ""}
-        </p>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={onAddItem}>
-            <PlainIcon name="plus" size={13} /> Add row
-          </Button>
-          <Button variant="ghost" size="sm" onClick={() => onOpenCalendar(plan.startDate)}>
-            Open on calendar
-          </Button>
-          <Button variant="ghost" size="sm" className="text-destructive" onClick={onDeletePlan}>
-            Delete
-          </Button>
-        </div>
-      </div>
-
-      {[...byDate.entries()].map(([date, items]) => (
-        <section key={date} aria-label={longDate(date)}>
-          <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-            {longDate(date)}
-          </h3>
-          <ul className="mt-1 border-t border-border">
-            {items.map((item) => (
-              <li key={item.id} className="flex items-start gap-2 border-b border-border/60 py-1.5">
-                <button
-                  type="button"
-                  onClick={() => onOpenItem(item)}
-                  className="flex min-w-0 flex-1 items-start gap-2 text-left"
-                  aria-label={`Edit ${item.title}`}
-                >
-                  <span className="w-11 shrink-0 pt-0.5 text-xs tabular-nums text-muted-foreground">
-                    {planItemTime(item)}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span
-                      className={
-                        item.completed
-                          ? "block truncate text-[13px] text-muted-foreground line-through"
-                          : "block truncate text-[13px] font-medium"
-                      }
-                    >
-                      {item.title}
-                    </span>
-                    <span className="block truncate text-xs text-muted-foreground">
-                      {PLAN_KIND_META[item.kind].label}
-                      {item.notes ? ` · ${item.notes}` : ""}
-                    </span>
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onDeleteItem(item)}
-                  className="shrink-0 rounded-full p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-destructive"
-                  aria-label={`Delete ${item.title}`}
-                >
-                  <PlainIcon name="trash" size={13} />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
-    </div>
-  );
-}
-
-function todayIso(): string {
-  const now = new Date();
-  const ist = new Date(now.getTime() + 5.5 * 60 * 60 * 1000);
-  return ist.toISOString().slice(0, 10);
 }

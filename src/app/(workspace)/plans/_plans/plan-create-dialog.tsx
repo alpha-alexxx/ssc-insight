@@ -78,7 +78,7 @@ export function PlanCreateDialog({
       return;
     }
     if (!itemTitle.trim()) {
-      setError("Add the first row — a schedule needs at least one row.");
+      setError("Add the first row. A schedule needs at least one row.");
       return;
     }
     const item: PlanItemCreateInput = {
@@ -105,7 +105,7 @@ export function PlanCreateDialog({
         <DialogHeader>
           <DialogTitle>New schedule</DialogTitle>
           <DialogDescription>
-            A schedule of your own — separate from the study plan and from personal tasks.
+            A schedule of your own, separate from the study plan and from personal tasks.
           </DialogDescription>
         </DialogHeader>
         <DialogBody>

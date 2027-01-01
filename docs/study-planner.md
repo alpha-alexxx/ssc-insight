@@ -126,7 +126,7 @@ The JSON template groups plans under `days[].items[]` — one item per plan, a d
 `template-import.ts` reads a filled template locally (nested or legacy flat JSON, CSV or XLSX text from `documents.ts`, header synonyms included) and hands it to the same `normalisePlanDraft` the AI answer uses; anything not template-shaped returns null.
 `POST /api/ai/plan-import` tries the local template reader first and answers `parsedBy: "template"` with no model call, rate limit or AI quota; other documents fall through to the AI reader (`parsedBy: "ai"`). Files carrying JSON are accepted for the `schedule` upload source.
 
-`/plans` manages schedules with the house data table and confirmed deletion.
+`/plans` manages schedules with a ruled overview band (`PlansOverview`), a hairline schedule list where each row opens into its dated rows under day headings (`plan-detail.tsx`), shared `MetricBand variant="ruled"` readings, and confirmed deletion.
 Shared row/import editors and the shared `PlanItemRow` live under the plans feature's `client/` surface because the calendar, `/plan/<date>` and the dashboard also use them.
 Key each dialog by its parent identity; do not reset form state from an effect.
 `usePlansData` and both server pages use the same `plans` query factory.
