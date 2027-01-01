@@ -1,4 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
+import { MetricCardSkeleton } from "@/components/ui/metric-card";
 
 /** Loading skeleton for calendar — mirrors the route's real geometry:
  * a page header, the four-cell metric strip, the year-progress strip, the
@@ -20,11 +21,14 @@ export default function CalendarLoading() {
           <Skeleton width={88} height={32} />
         </div>
       </div>
-      {/* The calendar's divided metric strip */}
-      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {Array.from({ length: 4 }, (_, i) => (
-          <Skeleton key={i} shape="block" height={92} className="rounded-2xl" />
-        ))}
+      {/* The calendar's overview cards */}
+      <div className="mb-4">
+        <MetricCardSkeleton
+          label="Loading the calendar overview"
+          count={3}
+          cols={3}
+          chart={false}
+        />
       </div>
       {/* The year-progress strip */}
       <div className="mb-4 rounded-2xl bg-card p-4 shadow-[inset_0_0_0_1px_var(--border)] sm:p-6">

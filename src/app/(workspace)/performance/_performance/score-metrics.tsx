@@ -1,6 +1,6 @@
 "use client";
 
-import { MetricBand, MetricCell } from "@/components/ui/metric-strip";
+import { MetricCard, type MetricCardProps } from "@/components/ui/metric-card";
 import type { Analytics } from "@/platform/analytics";
 import { headlineMetrics } from "@/platform/performance-metrics";
 import { formatNumber as n } from "@/features/attempts/domain";
@@ -11,19 +11,50 @@ const dateLabel = shortDate;
 const ROLL_FORMAT = { maximumFractionDigits: 1 } as const;
 
 /**
- * The score band: the KPI strip that re-reads with every scope/filter change.
+ * The score band: the global KPI cards that re-read with every scope/filter
+ * change.
  *
  * This is the /performance rendering of the same `headlineMetrics()` figures
  * the shared score band draws — the derivation stays in one place in
  * `@/platform/performance-metrics` so a figure shown here and a figure shown on
- * the dashboard preview cannot diverge. The band itself is the shared
- * `metric-strip` family: the same serif rolling cells every other surface
- * renders, with the explicit per-count column plans this page needs.
+ * the dashboard preview cannot diverge. Trend charts come from the payload's
+ * own `analytics.trend.points` (percentage and accuracy) and
+ * `analytics.target.snapshots` (target gap); nothing is fabricated for the
+ * figures the payload has no history for.
  */
 export function ScoreMetrics({ analytics }: { analytics: Analytics }) {
   const metrics = headlineMetrics(analytics);
   const isFull = analytics.scope === "full";
   const { latest, average, best, accuracy, targetGap, delta } = metrics;
+
+  const points = analytics.trend.points;
+  const percentageSeries = [
+    {
+      key: "percentage",
+      points: points.map((point) => ({ date: point.date, value: point.percentage })),
+    },
+  ];
+  const accuracySeries = [
+    {
+      key: "accuracy",
+      points: points
+        .filter((point): point is typeof point & { accuracy: number } => point.accuracy != null)
+        .map((point) => ({ date: point.date, value: point.accuracy })),
+    },
+  ];
+  const targetPercentage = analytics.target.percentage;
+  const gapSeries =
+    targetPercentage != null && analytics.target.comparable
+      ? [
+          {
+            key: "target-gap",
+            points: analytics.target.snapshots.map((snapshot) => ({
+              date: snapshot.date,
+              value: snapshot.percentage - targetPercentage,
+            })),
+          },
+        ]
+      : undefined;
 
   /* On the full-mock scope the paper's own unit is marks, so the headline
    * shows marks and puts the percentage in the hint. Everywhere else the
@@ -31,7 +62,7 @@ export function ScoreMetrics({ analytics }: { analytics: Analytics }) {
   const figureValue = (
     percentage: number | null,
     score: number | null = null,
-  ): { value: string; roll: { value: number; suffix?: string } | null } => {
+  ): Pick<MetricCardProps, "value" | "roll"> => {
     if (percentage == null) return { value: "—", roll: null };
     if (isFull && score != null)
       return {
@@ -41,12 +72,12 @@ export function ScoreMetrics({ analytics }: { analytics: Analytics }) {
     return { value: `${n(percentage)}%`, roll: { value: percentage, suffix: "%" } };
   };
 
-  const deltaEntry =
+  const deltaEntry: MetricCardProps["delta"] =
     delta == null || Math.abs(delta) <= 0.05
       ? null
       : {
-          tone: delta > 0 ? "is-up" : "is-down",
-          label: `${delta > 0 ? "+" : ""}${n(delta)} pts`,
+          tone: delta > 0 ? "up" : "down",
+          label: `${delta > 0 ? "+" : "−"}${n(Math.abs(delta))} pts`,
         };
 
   const latestFigure = latest
@@ -75,43 +106,48 @@ export function ScoreMetrics({ analytics }: { analytics: Analytics }) {
             count % 2 === 1 && i === count - 1 ? "col-span-2 lg:col-span-1" : "",
         };
 
-  const cells = [
+  const cells: (Omit<MetricCardProps, "className"> & { key: string })[] = [
     {
       key: "latest",
       label: "Latest",
-      icon: "history" as const,
+      icon: "history",
+      accent: "chart-2",
       ...latestFigure,
       delta: deltaEntry,
       hint: latest ? `${dateLabel(latest.date)} · ${n(latest.percentage)}%` : "Log a mock to begin",
-      tone: undefined,
+      series: percentageSeries,
+      valueFormat: ROLL_FORMAT,
     },
     {
       key: "average",
       label: "Average",
-      icon: "trend" as const,
+      icon: "trend",
+      accent: "chart-1",
       ...averageFigure,
       delta: null,
       hint: average.value != null ? average.hint : "no results yet",
-      tone: undefined,
     },
     {
       key: "best",
       label: "Best",
-      icon: "award" as const,
+      icon: "award",
+      accent: "chart-4",
       ...bestFigure,
       delta: null,
       hint: best.hint,
-      tone: undefined,
     },
     {
       key: "accuracy",
       label: "Accuracy",
-      icon: "success" as const,
+      icon: "success",
+      accent: "success",
       value: accuracy.value == null ? "—" : `${n(accuracy.value)}%`,
       roll: accuracy.value == null ? null : { value: accuracy.value, suffix: "%" },
       delta: null,
       hint: accuracy.hint,
-      tone: undefined,
+      series: accuracySeries,
+      valueFormat: ROLL_FORMAT,
+      suffix: "%",
     },
     ...(targetGap.value != null
       ? [
@@ -119,11 +155,14 @@ export function ScoreMetrics({ analytics }: { analytics: Analytics }) {
             key: "target-gap",
             label: "Target gap",
             icon: "flag" as const,
+            accent: (targetGap.value >= 0 ? "success" : "destructive") as "success" | "destructive",
             value: `${targetGap.value > 0 ? "+" : ""}${n(targetGap.value)} pts`,
             roll: null,
             delta: null,
             hint: targetGap.hint,
             tone: targetGap.value >= 0 ? ("success" as const) : ("danger" as const),
+            series: gapSeries,
+            valueFormat: ROLL_FORMAT,
           },
         ]
       : []),
@@ -131,22 +170,16 @@ export function ScoreMetrics({ analytics }: { analytics: Analytics }) {
 
   return (
     <section aria-label="Score summary">
-      <MetricBand className={plan.grid}>
-        {cells.map((cell, i) => (
-          <MetricCell
-            key={cell.key}
-            label={cell.label}
-            icon={cell.icon}
-            value={cell.value}
+      <div className={cn("grid gap-grouped", plan.grid)}>
+        {cells.map(({ key, ...cell }, i) => (
+          <MetricCard
+            key={key}
+            {...cell}
             roll={cell.roll ? { ...cell.roll, format: ROLL_FORMAT, locales: "en-IN" } : null}
-            hint={cell.hint}
-            pct={null}
-            delta={cell.delta}
-            tone={cell.tone}
-            className={plan.span(i)}
+            className={cn("min-h-40", plan.span(i))}
           />
         ))}
-      </MetricBand>
+      </div>
     </section>
   );
 }

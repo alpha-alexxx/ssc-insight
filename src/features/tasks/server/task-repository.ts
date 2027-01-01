@@ -16,6 +16,7 @@ import {
   calendarUnits,
   shiftIsoDate,
   foldDayCounts,
+  daySeries,
   boardStatsFromDays,
 } from "@/features/tasks/domain";
 import { istTodayIso } from "@/features/study-plan/view-model";
@@ -317,6 +318,7 @@ export async function todoBoardStats(userId: string, today: string) {
       undated,
     },
     ...boardStatsFromDays(byDay, today),
+    series: daySeries(byDay, today, 30),
   };
 }
 

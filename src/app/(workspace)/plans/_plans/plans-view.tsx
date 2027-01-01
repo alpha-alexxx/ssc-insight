@@ -18,7 +18,7 @@ import {
 import { EmptyState } from "@/components/ui/empty-state";
 import { PlainIcon } from "@/components/ui/icon";
 import { IconDriveButton } from "@/components/ui/icon-drive";
-import { MetricStripSkeleton } from "@/components/ui/metric-strip";
+import { MetricCardSkeleton } from "@/components/ui/metric-card";
 import { PageHeader } from "@/components/ui/page-header";
 import { SearchInput } from "@/components/ui/search-input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -211,11 +211,7 @@ export function PlansView({
       {loading && plans.length === 0 ? (
         <div role="status" aria-label="Loading your custom schedules">
           <span className="sr-only">Loading your custom schedules…</span>
-          <MetricStripSkeleton
-            label="Loading the schedule overview"
-            variant="ruled"
-            className="md:grid-cols-4"
-          />
+          <MetricCardSkeleton label="Loading the schedule overview" count={4} cols={4} />
           <div className="mt-region divide-y divide-border border-y border-border">
             {Array.from({ length: 3 }, (_, index) => (
               <div

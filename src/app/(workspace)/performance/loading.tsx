@@ -1,4 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
+import { MetricCardSkeleton } from "@/components/ui/metric-card";
 import { RouteSkeleton, SkeletonHeader, SkeletonFilterRow } from "@/components/ui/route-skeleton";
 
 /** KPI band and findings lead, followed by the full-width trend evidence. */
@@ -7,10 +8,8 @@ export default function PerformanceLoading() {
     <RouteSkeleton>
       <SkeletonHeader />
       <SkeletonFilterRow />
-      <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {Array.from({ length: 4 }, (_, index) => (
-          <Skeleton key={index} className="h-24 rounded-2xl" />
-        ))}
+      <div className="mb-5">
+        <MetricCardSkeleton label="Loading the score summary" count={4} cols={4} />
       </div>
       <div className="mb-5 rounded-2xl border border-border bg-card p-4 sm:p-5">
         <Skeleton className="h-5 w-40" />

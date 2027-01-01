@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { PlainIcon } from "@/components/ui/icon";
+import { MetricCard, MetricGrid } from "@/components/ui/metric-card";
 import { Select } from "@/components/ui/select";
 import { Sheet } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -297,77 +298,62 @@ export function PersonalTodos({
             </div>
           </div>
 
-          {/* ---- Clickable KPI cards (reference) ---- */}
-          <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-            {(
-              [
-                {
-                  id: "all" as View,
-                  icon: "clock" as const,
-                  tile: "bg-primary/10 text-primary",
-                  label: "Pending",
-                  value: data?.counts.pending,
-                },
-                {
-                  id: "completed" as View,
-                  icon: "success" as const,
-                  tile: "bg-success/10 text-success",
-                  label: "Completed",
-                  value: data?.counts.completed,
-                },
-                {
-                  id: "overdue" as View,
-                  icon: "warning" as const,
-                  tile: "bg-destructive/10 text-destructive",
-                  label: "Overdue",
-                  value: data?.counts.overdue,
-                },
-                {
-                  id: "today" as View,
-                  icon: "target" as const,
-                  tile: "bg-primary/10 text-primary",
-                  label: "Focus today",
-                  value: data?.counts.today,
-                },
-              ] as const
-            ).map((kpi) => (
-              <button
-                key={kpi.label}
-                type="button"
+          {/* ---- Clickable KPI cards — the shared metric card ---- */}
+          <div role="group" aria-label="Task overview">
+            <MetricGrid cols={4} className="lg:grid-cols-4">
+              <MetricCard
+                size="sm"
+                label="Pending"
+                icon="clock"
+                accent="primary"
+                value={data?.counts.pending ?? "—"}
                 onClick={() => {
-                  selectView(kpi.id);
+                  selectView("all");
                   setLayout("list");
                 }}
-                aria-pressed={view === kpi.id}
-                className={cn(
-                  "group flex items-center gap-3 rounded-2xl bg-card px-3.5 py-3 text-left shadow-[inset_0_0_0_1px_var(--border)] transition-colors",
-                  view === kpi.id ? "ring-2 ring-primary" : "hover:bg-accent",
-                )}
-              >
-                <span
-                  className={cn(
-                    "flex size-9 shrink-0 items-center justify-center rounded-lg",
-                    kpi.tile,
-                  )}
-                  aria-hidden="true"
-                >
-                  <PlainIcon name={kpi.icon} size={15} />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-xs font-medium text-muted-foreground">
-                    {kpi.label}
-                  </span>
-                  <span className="block font-serif text-xl leading-tight tabular-nums text-foreground">
-                    {kpi.value ?? "—"}
-                  </span>
-                </span>
-                <PlainIcon
-                  name="chevronRight"
-                  size={14}
-                  className="shrink-0 text-muted-foreground transition-colors group-hover:text-primary"
-                />
-              </button>
-            ))}
+                ariaPressed={view === "all"}
+                aria={`Pending: ${data?.counts.pending ?? 0}. Show all pending tasks.`}
+              />
+              <MetricCard
+                size="sm"
+                label="Completed"
+                icon="success"
+                accent="success"
+                value={data?.counts.completed ?? "—"}
+                onClick={() => {
+                  selectView("completed");
+                  setLayout("list");
+                }}
+                ariaPressed={view === "completed"}
+                aria={`Completed: ${data?.counts.completed ?? 0}. Show completed tasks.`}
+              />
+              <MetricCard
+                size="sm"
+                label="Overdue"
+                icon="warning"
+                accent="destructive"
+                value={data?.counts.overdue ?? "—"}
+                onClick={() => {
+                  selectView("overdue");
+                  setLayout("list");
+                }}
+                ariaPressed={view === "overdue"}
+                aria={`Overdue: ${data?.counts.overdue ?? 0}. Show overdue tasks.`}
+              />
+              <MetricCard
+                size="sm"
+                label="Focus today"
+                icon="target"
+                accent="chart-2"
+                value={data?.counts.today ?? "—"}
+                onClick={() => {
+                  selectView("today");
+                  setLayout("list");
+                }}
+                ariaPressed={view === "today"}
+                aria={`Focus today: ${data?.counts.today ?? 0}. Show today's tasks.`}
+              />
+            </MetricGrid>
           </div>
         </>
       )}

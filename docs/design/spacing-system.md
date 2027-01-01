@@ -170,7 +170,7 @@ Auth migration status:
 This slice covers every file under `src/app/(workspace)/dashboard` plus the
 dashboard-owned presentation components it renders directly:
 `dashboard-overview`, `dashboard-panels`, `performance-preview`,
-`ai-coach-card`, `metric-strip`, and `attempt-outcome-card`. Shared personal
+`ai-coach-card`, `metric-card`/`metric-chart`, and `attempt-outcome-card`. Shared personal
 task widgets remain a separate slice because one-tap completion, editing,
 AI review, and their animations are consumed by several routes.
 

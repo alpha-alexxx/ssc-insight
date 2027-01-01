@@ -128,7 +128,7 @@ The JSON template groups plans under `days[].items[]` — one item per plan, a d
 `POST /api/ai/plan-import` tries the local template reader first and answers `parsedBy: "template"` with no model call, rate limit or AI quota; other documents fall through to the AI reader (`parsedBy: "ai"`). Files carrying JSON are accepted for the `schedule` upload source.
 The import dialog's Cancel (or closing it) while reading aborts the request: the route aborts the provider, settles as aborted, and bills only a first answer that had already completed. Retrying the same file reuses its staged upload instead of uploading a second copy, and a 404 from a swept staging row drops the cached id. A quota refusal while reserving usage, like an unconfigured provider, rate limit or provider failure, marks the staged file `failed`; the status never stays `pending`.
 
-`/plans` manages schedules with a ruled overview band (`PlansOverview`), a hairline schedule list where each row opens into its dated rows under day headings (`plan-detail.tsx`), shared `MetricBand variant="ruled"` readings, and confirmed deletion.
+`/plans` manages schedules with a metric-card overview (`PlansOverview`), a hairline schedule list where each row opens into its dated rows under day headings (`plan-detail.tsx`), and confirmed deletion.
 Shared row/import editors and the shared `PlanItemRow` live under the plans feature's `client/` surface because the calendar, `/plan/<date>` and the dashboard also use them.
 Key each dialog by its parent identity; do not reset form state from an effect.
 `usePlansData` and both server pages use the same `plans` query factory.

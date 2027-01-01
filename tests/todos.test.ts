@@ -13,6 +13,7 @@ import {
   todoGroupPatchSchema,
   shiftIsoDate,
   boardStatsFromDays,
+  daySeries,
 } from "../src/features/tasks/domain";
 
 test("resource labels are bounded, nullable, and optional on partial updates", () => {
@@ -315,4 +316,19 @@ test("streak walks back from yesterday and today joins once it completes", () =>
     streak: 0,
     rate7: { done: 0, total: 0 },
   });
+});
+
+test("day series covers the last 30 IST days ascending with quiet days as zeroes", () => {
+  const byDay = new Map([
+    ["2027-01-10", { total: 4, done: 3 }],
+    ["2026-12-25", { total: 2, done: 1 }],
+  ]);
+  const series = daySeries(byDay, "2027-01-10", 30);
+  assert.equal(series.length, 30);
+  assert.equal(series[0]!.date, "2026-12-12");
+  assert.equal(series[29]!.date, "2027-01-10");
+  assert.deepEqual(series[29], { date: "2027-01-10", done: 3, total: 4 });
+  assert.deepEqual(series[13], { date: "2026-12-25", done: 1, total: 2 });
+  // Days with no scheduled task stay in the window as zeroes, not gaps.
+  assert.deepEqual(series[0], { date: "2026-12-12", done: 0, total: 0 });
 });

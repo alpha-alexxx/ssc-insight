@@ -1,5 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
-import { MetricStripSkeleton } from "@/components/ui/metric-strip";
+import { MetricCardSkeleton } from "@/components/ui/metric-card";
 import { AttemptCardSkeleton } from "@/features/attempts/client/attempt-card";
 
 /** Loading skeleton for history — mirrors the route's real geometry. */
@@ -17,12 +17,10 @@ export default function HistoryLoading() {
         </div>
         <Skeleton width={128} height={36} />
       </div>
-      {/* Ruled readings, matching the loaded MetricBand */}
-      <MetricStripSkeleton
-        label="Loading history readings"
-        variant="ruled"
-        className="md:grid-cols-4"
-      />
+      {/* KPI cards, matching the loaded MetricGrid */}
+      <div className="pb-region">
+        <MetricCardSkeleton label="Loading history readings" count={4} cols={4} />
+      </div>
       {/* The hairline filter band */}
       <div className="flex flex-col gap-2 border-b border-border py-grouped sm:flex-row sm:flex-wrap sm:items-center sm:gap-2">
         <Skeleton width={132} height={28} />

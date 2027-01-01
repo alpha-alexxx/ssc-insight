@@ -358,6 +358,21 @@ export type AttemptStats = {
   avgTime: number | null;
   timeDelta: number | null;
   newThisMonth: number;
+  /** Current-month mean percentage minus the earlier months' mean, in
+   * percentage points; null unless both sides hold rows. */
+  scoreDelta: number | null;
+  /** Ascending IST month buckets over the filtered set; null averages stay
+   * unknown inside a bucket rather than turning into zero. */
+  series: AttemptMonthSeries[];
+};
+
+/** One IST calendar month of the /history KPI series. */
+export type AttemptMonthSeries = {
+  month: string;
+  totalMocks: number;
+  avgScorePct: number | null;
+  avgAccuracy: number | null;
+  avgTime: number | null;
 };
 
 /** One server-paged page of attempts, plus the count metadata the shadcn

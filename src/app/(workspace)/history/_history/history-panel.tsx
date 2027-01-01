@@ -10,7 +10,7 @@ import { AttemptPagination } from "@/features/attempts/client/attempt-pagination
 import { AttemptCard, AttemptCardSkeleton } from "@/features/attempts/client/attempt-card";
 import { MasonryGrid } from "@/components/ui/masonry-grid";
 import { useSlowFlag } from "@/components/ui/hooks/use-slow-flag";
-import { MetricBand, MetricCell } from "@/components/ui/metric-strip";
+import { MetricCard, MetricGrid, type MetricPeriod } from "@/components/ui/metric-card";
 import { accuracyTone, scoreBarTone, typeChip } from "@/features/attempts/client/attempt-display";
 import {
   totals,
@@ -22,15 +22,15 @@ import {
   type PageSize,
   type SortKey,
 } from "@/features/attempts/domain";
-import { mockTypeLabel, shortDate } from "@/platform/format";
+import { mockTypeLabel, monthDate, shortDate } from "@/platform/format";
 import { cn } from "@/components/ui/class-names";
 import EmptyState from "@/components/ui/empty-state";
 
 /**
  * Mock history — a server-paged record list in the unboxed hairline grammar.
  *
- * The route owns the ruled readings (`HistoryStats`), the hairline filter band
- * and this panel: a plain list header (Results + sort summary, refresh status,
+ * The route owns the KPI cards (`HistoryStats`, the shared `MetricCard`
+ * family) and this panel: a plain list header (Results + sort summary, refresh status,
  * sort/view controls), a hairline above the masonry cards or desktop table,
  * `AttemptPagination`, and the three honest empty states. The default view is
  * a responsive `AttemptCard` masonry; the dense `DataTable` stays a desktop
@@ -317,14 +317,12 @@ export const HistoryPanel = memo(function HistoryPanel({
 
   return (
     <div className="min-w-0">
-      {stats && <HistoryStats stats={stats} />}
-      {band ? (
-        <div
-          className={cn("py-grouped", stats ? "border-b border-border" : "border-y border-border")}
-        >
-          {band}
+      {stats && (
+        <div className="pb-region">
+          <HistoryStats stats={stats} />
         </div>
-      ) : null}
+      )}
+      {band ? <div className="border-y border-border py-grouped">{band}</div> : null}
 
       <section aria-label="Saved mock results" className="mt-region">
         <div className="flex flex-wrap items-center justify-between gap-x-related gap-y-2 pb-grouped">
@@ -486,81 +484,167 @@ function sortLabel(key: SortKey): string {
   return labels[key];
 }
 
+const HISTORY_MONTH_PERIODS = [
+  { value: "all", label: "All", take: Number.POSITIVE_INFINITY },
+  { value: "12m", label: "12M", take: 12 },
+  { value: "6m", label: "6M", take: 6 },
+] as const;
+
+/** Month buckets for one figure, sliced into the All / 12M / 6M periods. */
+function historyPeriods(
+  buckets: AttemptStats["series"],
+  pick: (bucket: AttemptStats["series"][number]) => number | null,
+): MetricPeriod[] {
+  return HISTORY_MONTH_PERIODS.map((entry) => ({
+    value: entry.value,
+    label: entry.label,
+    series: [
+      {
+        key: "value",
+        points: (entry.take === Number.POSITIVE_INFINITY
+          ? buckets
+          : buckets.slice(-entry.take)
+        ).map((bucket) => ({ date: `${bucket.month}-01`, value: pick(bucket) })),
+      },
+    ],
+  }));
+}
+
+/** Signed percentage-point change for the score and accuracy readings. */
+function ppLabel(delta: number | null): { tone: "up" | "down" | "flat"; label: string } | null {
+  if (delta == null) return null;
+  const rounded = Math.round(delta * 10) / 10;
+  if (rounded === 0) return { tone: "flat", label: "0 pp vs earlier" };
+  return {
+    tone: rounded > 0 ? "up" : "down",
+    label: `${rounded > 0 ? "+" : "−"}${n(Math.abs(rounded))} pp vs earlier`,
+  };
+}
+
 /**
- * The four KPI cells. Each states what it is: an absolute average is shown as
- * an average, and a change is shown as a change.
+ * The four KPI cards on /history — the same global `MetricCard` every route
+ * uses. Total mocks and average score carry an IST-month series (with an
+ * All / 12M / 6M period picker once there are more than six months), accuracy
+ * and time follow the same rule. A figure with no history in its payload
+ * still reads as a card, just without a chart.
  */
 function HistoryStats({ stats }: { stats: AttemptStats }) {
+  const monthCount = stats.series.length;
+  const withPeriods = monthCount > 6;
+  const periods = (pick: (bucket: AttemptStats["series"][number]) => number | null) =>
+    withPeriods ? historyPeriods(stats.series, pick) : undefined;
+  const single = (pick: (bucket: AttemptStats["series"][number]) => number | null) =>
+    withPeriods
+      ? undefined
+      : stats.series.length > 0
+        ? [
+            {
+              key: "value",
+              points: stats.series.map((bucket) => ({
+                date: `${bucket.month}-01`,
+                value: pick(bucket),
+              })),
+            },
+          ]
+        : undefined;
+
+  const totalDelta = stats.newThisMonth
+    ? { tone: "up" as const, label: `+${n(stats.newThisMonth)} this month` }
+    : { tone: "flat" as const, label: "None this month" };
+  const timeDelta =
+    stats.timeDelta == null
+      ? null
+      : Math.round(stats.timeDelta * 100) === 0
+        ? { tone: "flat" as const, label: "0% vs earlier" }
+        : {
+            tone: stats.timeDelta < 0 ? ("up" as const) : ("down" as const),
+            label: `${stats.timeDelta > 0 ? "+" : "−"}${Math.abs(Math.round(stats.timeDelta * 100))}% vs earlier`,
+          };
+
   return (
-    <MetricBand variant="ruled" className="md:grid-cols-4">
-      <MetricCell
-        variant="ruled"
-        icon="history"
-        label="Total mocks"
-        value={n(stats.totalMocks)}
-        roll={{ value: stats.totalMocks }}
-        hint={
-          stats.newThisMonth ? `${stats.newThisMonth} added this month` : "None added this month"
-        }
-        pct={null}
-      />
-      <MetricCell
-        variant="ruled"
-        icon="target"
-        label="Average score"
-        value={stats.avgScore != null ? n(Math.round(stats.avgScore * 100) / 100) : "—"}
-        roll={
-          stats.avgScore != null
-            ? {
-                value: Math.round(stats.avgScore * 100) / 100,
-                format: { maximumFractionDigits: 1 },
-                locales: "en-IN",
-              }
-            : null
-        }
-        hint={
-          stats.avgScoreMax != null
-            ? `out of ${stats.avgScoreMax} · ${n(stats.avgScorePct)}%`
-            : stats.avgScorePct != null
-              ? `${n(stats.avgScorePct)}% average across mixed papers`
-              : "No scored results yet"
-        }
-        pct={null}
-      />
-      <MetricCell
-        variant="ruled"
-        icon="success"
-        label="Average accuracy"
-        value={stats.avgAccuracy != null ? `${n(stats.avgAccuracy)}%` : "—"}
-        roll={
-          stats.avgAccuracy != null
-            ? {
-                value: stats.avgAccuracy,
-                suffix: "%",
-                format: { maximumFractionDigits: 1 },
-                locales: "en-IN",
-              }
-            : null
-        }
-        hint={
-          stats.accuracyDelta != null
-            ? `${stats.accuracyDelta >= 0 ? "+" : ""}${n(stats.accuracyDelta)} pp vs earlier`
-            : "No earlier window to compare"
-        }
-        pct={null}
-      />
-      <MetricCell
-        variant="ruled"
-        icon="clock"
-        label="Average time"
-        value={stats.avgTime != null ? formatTime(stats.avgTime) : "—"}
-        hint={
-          stats.timeDelta != null
-            ? `${stats.timeDelta > 0 ? "+" : ""}${Math.round(stats.timeDelta * 100)}% vs earlier`
-            : "No earlier window to compare"
-        }
-        pct={null}
-      />
-    </MetricBand>
+    <div role="group" aria-label="Mock history readings">
+      <MetricGrid cols={4}>
+        <MetricCard
+          icon="history"
+          label="Total mocks"
+          accent="chart-2"
+          value={n(stats.totalMocks)}
+          roll={{ value: stats.totalMocks, format: { maximumFractionDigits: 0 }, locales: "en-IN" }}
+          delta={totalDelta}
+          hint="Saved in this selection"
+          periods={periods((bucket) => bucket.totalMocks)}
+          series={single((bucket) => bucket.totalMocks)}
+          valueFormat={{ maximumFractionDigits: 0 }}
+          dateFormat={monthDate}
+          emptyChartText="No monthly history yet"
+        />
+        <MetricCard
+          icon="target"
+          label="Average score"
+          accent="chart-1"
+          value={stats.avgScore != null ? n(Math.round(stats.avgScore * 100) / 100) : "—"}
+          roll={
+            stats.avgScore != null
+              ? {
+                  value: Math.round(stats.avgScore * 100) / 100,
+                  format: { maximumFractionDigits: 1 },
+                  locales: "en-IN",
+                }
+              : null
+          }
+          delta={ppLabel(stats.scoreDelta)}
+          hint={
+            stats.avgScoreMax != null
+              ? `out of ${stats.avgScoreMax} · ${n(stats.avgScorePct)}%`
+              : stats.avgScorePct != null
+                ? `${n(stats.avgScorePct)}% average across mixed papers`
+                : "No scored results yet"
+          }
+          periods={periods((bucket) => bucket.avgScorePct)}
+          series={single((bucket) => bucket.avgScorePct)}
+          valueFormat={{ maximumFractionDigits: 1 }}
+          suffix="%"
+          dateFormat={monthDate}
+          emptyChartText="No scored months yet"
+        />
+        <MetricCard
+          icon="success"
+          label="Average accuracy"
+          accent="success"
+          value={stats.avgAccuracy != null ? `${n(stats.avgAccuracy)}%` : "—"}
+          roll={
+            stats.avgAccuracy != null
+              ? {
+                  value: stats.avgAccuracy,
+                  suffix: "%",
+                  format: { maximumFractionDigits: 1 },
+                  locales: "en-IN",
+                }
+              : null
+          }
+          delta={ppLabel(stats.accuracyDelta)}
+          hint="Correct over attempted"
+          periods={periods((bucket) => bucket.avgAccuracy)}
+          series={single((bucket) => bucket.avgAccuracy)}
+          valueFormat={{ maximumFractionDigits: 1 }}
+          suffix="%"
+          dateFormat={monthDate}
+          emptyChartText="No accuracy history yet"
+        />
+        <MetricCard
+          icon="clock"
+          label="Average time"
+          accent="chart-4"
+          value={stats.avgTime != null ? formatTime(stats.avgTime) : "—"}
+          delta={timeDelta}
+          hint="Per saved result"
+          periods={periods((bucket) => bucket.avgTime)}
+          series={single((bucket) => bucket.avgTime)}
+          formatValue={formatTime}
+          dateFormat={monthDate}
+          emptyChartText="No timed months yet"
+        />
+      </MetricGrid>
+    </div>
   );
 }

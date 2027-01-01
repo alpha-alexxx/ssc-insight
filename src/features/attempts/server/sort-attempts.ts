@@ -113,6 +113,32 @@ export function buildAttemptStats(rows: AttemptSortRow[]): AttemptStats {
   // mixed tiers fall back to the percentage metric in the UI.
   const maxScores = new Set(rows.map((r) => totals(r).maxScore));
   const uniformMax = maxScores.size === 1 ? ([...maxScores][0] ?? null) : null;
+  // Monthly buckets, ascending by IST month key. Every aggregate inside a
+  // bucket goes through the same null-preserving helpers as the headline
+  // figures, so a month without timed or scored rows stays unknown.
+  const buckets = new Map<string, AttemptSortRow[]>();
+  for (const r of rows) {
+    const key = monthKey(r.completedAt);
+    if (!key) continue;
+    const list = buckets.get(key);
+    if (list) list.push(r);
+    else buckets.set(key, [r]);
+  }
+  const series = [...buckets.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([month, list]) => ({
+      month,
+      totalMocks: list.length,
+      avgScorePct: avg(list, (t) => (t.maxScore ? (t.score / t.maxScore) * 100 : 0)),
+      avgAccuracy: accOf(list),
+      avgTime: timeOf(list),
+    }));
+  const currentScorePct = avg(current, (t) => (t.maxScore ? (t.score / t.maxScore) * 100 : 0));
+  const earlierScorePct = avg(earlier, (t) => (t.maxScore ? (t.score / t.maxScore) * 100 : 0));
+  const scoreDelta =
+    current.length && earlier.length && currentScorePct != null && earlierScorePct != null
+      ? currentScorePct - earlierScorePct
+      : null;
   return {
     totalMocks: rows.length,
     avgScore,
@@ -123,5 +149,7 @@ export function buildAttemptStats(rows: AttemptSortRow[]): AttemptStats {
     avgTime,
     timeDelta,
     newThisMonth: current.length,
+    scoreDelta,
+    series,
   };
 }

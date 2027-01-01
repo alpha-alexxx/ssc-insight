@@ -40,7 +40,8 @@ const DASHBOARD_SLICE_SOURCES = [
   join(ROOT, "src/features/analytics/client/dashboard-panels.tsx"),
   join(ROOT, "src/features/analytics/client/performance-preview.tsx"),
   join(ROOT, "src/features/ai/client/ai-coach-card.tsx"),
-  join(ROOT, "src/components/ui/metric-strip.tsx"),
+  join(ROOT, "src/components/ui/metric-card.tsx"),
+  join(ROOT, "src/components/ui/metric-chart.tsx"),
   join(ROOT, "src/features/attempts/client/attempt-outcome-card.tsx"),
 ].filter((path) => path.endsWith(".tsx"));
 
@@ -203,7 +204,7 @@ test("dashboard slice preserves its existing motion contracts", () => {
     join(ROOT, "src/app/(workspace)/dashboard/_dashboard/week-strip.tsx"),
     "utf8",
   );
-  const metrics = readFileSync(join(ROOT, "src/components/ui/metric-strip.tsx"), "utf8");
+  const metrics = readFileSync(join(ROOT, "src/components/ui/metric-card.tsx"), "utf8");
   const plan = readFileSync(
     join(ROOT, "src/app/(workspace)/dashboard/_dashboard/dashboard-plan-sections.tsx"),
     "utf8",

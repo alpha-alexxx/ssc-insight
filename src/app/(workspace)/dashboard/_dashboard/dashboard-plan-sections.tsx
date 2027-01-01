@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Panel } from "@/features/analytics/client/dashboard-panels";
 import { PlainIcon } from "@/components/ui/icon";
 import { Button } from "@/components/ui/button";
-import { MetricBand, MetricCell } from "@/components/ui/metric-strip";
+import { MetricCard, MetricGrid } from "@/components/ui/metric-card";
 import { CategoryChip } from "@/features/study-plan/client/plan-shared";
 import { longDate, shortDate } from "@/platform/format";
 import { cn } from "@/components/ui/class-names";
@@ -257,36 +257,41 @@ function PipelineProgressSection({
         </h3>
       </div>
       <div>
-        <MetricBand className="md:grid-cols-3">
-          <MetricCell
+        <MetricGrid cols={3}>
+          <MetricCard
+            size="sm"
             label="Done"
             icon="success"
+            accent="success"
             value={stats.completedAssignments}
             hint={`${stats.completionPct}% of all scheduled assignments`}
             pct={stats.completionPct / 100}
             aria={`Done: ${stats.completedAssignments} assignments. ${stats.completionPct}% of the plan complete.`}
           />
-          <MetricCell
+          <MetricCard
+            size="sm"
             label="Left"
             icon="file"
+            accent="chart-2"
             value={stats.totalAssignments - stats.completedAssignments}
             hint={
               todayStats
                 ? `${todayStats.completed}/${todayStats.total} on day ${todayPlan?.day}`
                 : "Nothing scheduled today"
             }
-            pct={null}
             aria={`Left: ${stats.totalAssignments - stats.completedAssignments} assignments to go.`}
           />
-          <MetricCell
+          <MetricCard
+            size="sm"
             label="Plan day"
             icon="calendar"
+            accent="primary"
             value={`${todayPlan?.day ?? "—"}/50`}
             hint="Of the 50-day schedule"
             pct={todayPlan ? todayPlan.day / 50 : null}
             aria={`Plan day: ${todayPlan?.day ?? "—"} of 50.`}
           />
-        </MetricBand>
+        </MetricGrid>
         {/* Mobile: stacked list — the chevron strip truncates to a few
             characters per phase at phone widths. */}
         <div

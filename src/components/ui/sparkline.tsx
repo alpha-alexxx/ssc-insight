@@ -1,6 +1,14 @@
 "use client";
 
 import * as React from "react";
+import {
+  areaPath as buildAreaPath,
+  barRects,
+  chartCoords,
+  scrubIndex,
+  smoothPath,
+  type ChartPoint,
+} from "@/components/ui/chart-geometry";
 
 /* ─────────────────────────────────────────────────────────
  * SPARKLINE: an ultra-compact inline trendline with scrubber
@@ -86,6 +94,10 @@ export function Sparkline({
   // Parse points
   const points = React.useMemo(() => data.map(parsePoint), [data]);
   const values = React.useMemo(() => points.map((p) => p.val), [points]);
+  const chartPoints = React.useMemo<ChartPoint[]>(
+    () => points.map((p) => ({ date: p.date ?? p.label ?? "", value: p.val })),
+    [points],
+  );
 
   // Track container width via ResizeObserver
   React.useLayoutEffect(() => {
@@ -102,10 +114,6 @@ export function Sparkline({
     return () => ro.disconnect();
   }, []);
 
-  const minVal = values.length ? Math.min(...values) : 0;
-  const maxVal = values.length ? Math.max(...values) : 1;
-  const range = maxVal - minVal || 1;
-
   // Compute trend color
   const isPositive = values.length >= 2 ? values[values.length - 1] >= values[0] : true;
   const colorClass = React.useMemo(() => {
@@ -117,58 +125,33 @@ export function Sparkline({
     return color;
   }, [color, isPositive]);
 
-  // Coordinates
+  // Coordinates — the same pure geometry the metric card's chart draws.
   const padY = 4;
-  const usableH = Math.max(1, height - padY * 2);
   const n = points.length;
 
-  const coords = React.useMemo(() => {
-    if (n === 0) return [];
-    if (n === 1) return [{ x: containerWidth / 2, y: height / 2 }];
-
-    return points.map((p, i) => {
-      const x = (i / (n - 1)) * containerWidth;
-      const normalizedY = (p.val - minVal) / range;
-      const y = height - padY - normalizedY * usableH;
-      return { x, y };
-    });
-  }, [containerWidth, height, minVal, n, padY, points, range, usableH]);
+  const coords = React.useMemo(
+    () => chartCoords(chartPoints, containerWidth, height, padY),
+    [chartPoints, containerWidth, height],
+  );
 
   // Build SVG path strings
   const { linePath, areaPath } = React.useMemo(() => {
-    if (coords.length < 2) return { linePath: "", areaPath: "" };
-
-    // Smooth bezier curve generator
-    let d = `M ${coords[0].x.toFixed(1)} ${coords[0].y.toFixed(1)}`;
-    for (let i = 0; i < coords.length - 1; i++) {
-      const p0 = coords[Math.max(0, i - 1)];
-      const p1 = coords[i];
-      const p2 = coords[i + 1];
-      const p3 = coords[Math.min(coords.length - 1, i + 2)];
-
-      const cp1x = p1.x + (p2.x - p0.x) / 6;
-      const cp1y = p1.y + (p2.y - p0.y) / 6;
-      const cp2x = p2.x - (p3.x - p1.x) / 6;
-      const cp2y = p2.y - (p3.y - p1.y) / 6;
-
-      d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
-    }
-
-    const last = coords[coords.length - 1];
-    const first = coords[0];
-    const area = `${d} L ${last.x.toFixed(1)} ${height} L ${first.x.toFixed(1)} ${height} Z`;
-
-    return { linePath: d, areaPath: area };
+    if (coords.filter(Boolean).length < 2) return { linePath: "", areaPath: "" };
+    return { linePath: smoothPath(coords), areaPath: buildAreaPath(coords, height) };
   }, [coords, height]);
+
+  const bars = React.useMemo(
+    () => (variant === "bars" ? barRects(coords, containerWidth, height) : []),
+    [coords, containerWidth, height, variant],
+  );
 
   // Pointer interactions for magnetic scrubber
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!showScrubber || n < 2 || !containerRef.current) return;
     const rect = containerRef.current.getBoundingClientRect();
     const relX = e.clientX - rect.left;
-    const ratio = Math.max(0, Math.min(1, relX / rect.width));
-    const nearestIdx = Math.round(ratio * (n - 1));
-    setHoverIndex(nearestIdx);
+    const ratio = rect.width ? Math.max(0, Math.min(1, relX / rect.width)) : 0;
+    setHoverIndex(scrubIndex(ratio, n));
   };
 
   const handlePointerLeave = () => {
@@ -178,7 +161,7 @@ export function Sparkline({
   const activeIdx = hoverIndex;
   const activeCoord = activeIdx !== null && coords[activeIdx] ? coords[activeIdx] : null;
   const activePoint = activeIdx !== null && points[activeIdx] ? points[activeIdx] : null;
-  const lastCoord = coords.length ? coords[coords.length - 1] : null;
+  const lastCoord = coords.length ? (coords[coords.length - 1] ?? null) : null;
 
   return (
     <div
@@ -217,24 +200,19 @@ export function Sparkline({
         {/* Variant Bars */}
         {variant === "bars" && (
           <g>
-            {coords.map((c, i) => {
-              const barW = Math.max(2, Math.min(8, (containerWidth / n) * 0.55));
-              const barH = height - c.y;
-              const isHovered = activeIdx === i;
-              return (
-                <rect
-                  key={i}
-                  x={c.x - barW / 2}
-                  y={c.y}
-                  width={barW}
-                  height={Math.max(2, barH)}
-                  rx={1.5}
-                  fill="currentColor"
-                  opacity={isHovered ? 1 : 0.45}
-                  className="transition-[opacity,height] duration-200"
-                />
-              );
-            })}
+            {bars.map((bar) => (
+              <rect
+                key={bar.index}
+                x={bar.x}
+                y={bar.y}
+                width={bar.width}
+                height={bar.height}
+                rx={1.5}
+                fill="currentColor"
+                opacity={activeIdx === bar.index ? 1 : 0.45}
+                className="transition-[opacity,height] duration-200"
+              />
+            ))}
           </g>
         )}
 

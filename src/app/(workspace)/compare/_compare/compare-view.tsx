@@ -8,7 +8,7 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { CompareBars, type CompareBarsDatum } from "@/features/attempts/client/compare-bars";
 import { ThresholdLine, type ThresholdLineDatum } from "@/components/ui/threshold-line";
 import { AttemptPagination } from "@/features/attempts/client/attempt-pagination";
-import { MetricBand, MetricCell } from "@/components/ui/metric-strip";
+import { MetricCard, MetricGrid } from "@/components/ui/metric-card";
 import { scoreBarTone } from "@/features/attempts/client/attempt-display";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
@@ -780,12 +780,6 @@ function buildSectionRows(attempts: Attempt[]) {
 /* The read-out                                                        */
 /* ------------------------------------------------------------------ */
 
-const HEAD_COLS: Record<number, string> = {
-  2: "lg:grid-cols-2",
-  3: "lg:grid-cols-3",
-  4: "lg:grid-cols-4",
-};
-
 function ComparisonResults({
   comparison,
   reference,
@@ -854,17 +848,8 @@ function ComparisonResults({
         }
       />
 
-      {/* One head cell per mock — the shared metric band */}
-      <MetricBand
-        aria-label="Compared mocks"
-        className={
-          HEAD_COLS[attempts.length] === "lg:grid-cols-2"
-            ? "md:grid-cols-2"
-            : HEAD_COLS[attempts.length] === "lg:grid-cols-3"
-              ? "md:grid-cols-3"
-              : undefined
-        }
-      >
+      {/* One card per mock — the shared metric card */}
+      <MetricGrid cols={attempts.length === 4 ? 4 : 3} role="list" aria-label="Compared mocks">
         {attempts.map((attempt, i) => (
           <HeadCard
             key={attempt.id}
@@ -874,7 +859,7 @@ function ComparisonResults({
             baselinePct={comparable(comparison.totals[0]!)}
           />
         ))}
-      </MetricBand>
+      </MetricGrid>
 
       {(barData.length > 0 || hasThreshold) && (
         <div className={cn("grid grid-cols-1 items-start gap-4", chartCols)}>
@@ -1005,13 +990,15 @@ function HeadCard({
     index === 0
       ? null
       : {
-          tone: diff > 0.05 ? "is-up" : diff < -0.05 ? "is-down" : "is-flat",
+          tone: (diff > 0.05 ? "up" : diff < -0.05 ? "down" : "flat") as "up" | "down" | "flat",
           label: `${diff > 0 ? "+" : ""}${n(diff, 1)} pp`,
         };
   return (
-    <MetricCell
+    <MetricCard
+      size="sm"
       label={`${SLOT_LETTERS[index]} · ${attempt.name}`}
       icon="file"
+      accent={index === 0 ? "chart-5" : "primary"}
       value={pct}
       roll={{
         value: pct,

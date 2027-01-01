@@ -78,6 +78,8 @@ export type TodoStats = {
   streak: number;
   rate7: { done: number; total: number };
   todayUnits: { done: number; total: number };
+  /** Last 30 IST days, ascending, counts only (quiet days as zeroes). */
+  series: { date: string; done: number; total: number }[];
 };
 
 /** GET /api/todos/stats — the aggregate KPI figures, computed server-side. */

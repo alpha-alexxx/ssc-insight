@@ -1185,6 +1185,36 @@
       transform: scaleY(0.72);
     }
   }
+
+  /* Metric card chart entrance: one draw-in per data change. */
+  @keyframes ui-chart-draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @keyframes ui-chart-rise {
+    from {
+      opacity: 0;
+      transform: scaleY(0.55);
+    }
+    to {
+      opacity: 1;
+      transform: scaleY(1);
+    }
+  }
+
+  @keyframes ui-chart-fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
 }
 
 /* ============================================================

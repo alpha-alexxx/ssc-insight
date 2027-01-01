@@ -121,3 +121,77 @@ test("month split uses IST so UTC offsets do not move an attempt into the wrong 
   // second row, so the change is -100 pp.
   assert.equal(stats.accuracyDelta, -100);
 });
+
+test("monthly series is ascending and keeps unknown bucket averages null", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: new Date("2026-11-15T12:00:00.000Z") });
+  const stats = buildAttemptStats([
+    row({
+      id: "nov",
+      completedAt: "2026-11-10T10:00:00.000Z",
+      correct: 2,
+      incorrect: 0,
+      timeSeconds: null,
+    }),
+    row({
+      id: "sep",
+      completedAt: "2026-09-10T10:00:00.000Z",
+      correct: 5,
+      incorrect: 0,
+      timeSeconds: 120,
+    }),
+    row({
+      id: "oct",
+      completedAt: "2026-10-10T10:00:00.000Z",
+      correct: 3,
+      incorrect: 1,
+      timeSeconds: 90,
+    }),
+  ]);
+  assert.deepEqual(
+    stats.series.map((entry) => entry.month),
+    ["2026-09", "2026-10", "2026-11"],
+  );
+  const november = stats.series[2]!;
+  assert.equal(november.totalMocks, 1);
+  // No timed attempt in November: the bucket average is unknown, not 0.
+  assert.equal(november.avgTime, null);
+  // 2 correct at +3 over a 30-mark paper: 20%.
+  assert.equal(november.avgScorePct, 20);
+  const september = stats.series[0]!;
+  assert.equal(september.avgAccuracy, 100);
+});
+
+test("score delta compares the current month mean with earlier months", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: new Date("2026-11-15T12:00:00.000Z") });
+  const withHistory = buildAttemptStats([
+    row({
+      id: "earlier",
+      completedAt: "2026-10-10T10:00:00.000Z",
+      correct: 5,
+      incorrect: 0,
+      timeSeconds: 60,
+    }),
+    row({
+      id: "current",
+      completedAt: "2026-11-10T10:00:00.000Z",
+      correct: 4,
+      incorrect: 1,
+      timeSeconds: 60,
+    }),
+  ]);
+  // 11/30 this month against 15/30 earlier: -4/30 of the paper.
+  assert.ok(withHistory.scoreDelta !== null);
+  assert.ok(Math.abs(withHistory.scoreDelta - -40 / 3) < 1e-9);
+
+  const noEarlier = buildAttemptStats([
+    row({
+      id: "only-current",
+      completedAt: "2026-11-10T10:00:00.000Z",
+      correct: 4,
+      incorrect: 1,
+      timeSeconds: 60,
+    }),
+  ]);
+  assert.equal(noEarlier.scoreDelta, null);
+  assert.equal(noEarlier.series.length, 1);
+});

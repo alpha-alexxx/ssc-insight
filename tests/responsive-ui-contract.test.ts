@@ -760,9 +760,9 @@ test("Task 5D1 presentation edits preserve route handlers and state contracts", 
   assert.ok(boardKanbanSource.includes('onStatus(task, done ? "todo" : "completed")'));
 });
 
-/* ---------------- Task 5E: the shared metric-strip family ---------------- */
+/* ---------------- Task 5E: the shared metric-card family ---------------- */
 
-const metricStripSource = source("src/components/ui/metric-strip.tsx");
+const metricCardSource = source("src/components/ui/metric-card.tsx");
 const kpiStripSource = source("src/app/(workspace)/my-tasks/_tasks/kpi-strip.tsx");
 const calendarMetricsSource = source(
   "src/app/(workspace)/calendar/_calendar/calendar/calendar-metrics.tsx",
@@ -773,30 +773,37 @@ const planSectionsSource = source(
   "src/app/(workspace)/dashboard/_dashboard/dashboard-plan-sections.tsx",
 );
 const compareViewSource = source("src/app/(workspace)/compare/_compare/compare-view.tsx");
+const historyPanelSource = source("src/app/(workspace)/history/_history/history-panel.tsx");
+const plansOverviewSource = source("src/app/(workspace)/plans/_plans/plans-overview.tsx");
+const dashboardOverviewSource = source("src/features/analytics/client/dashboard-overview.tsx");
+const personalTodosSource = source("src/features/tasks/client/personal-todos.tsx");
 
-test("Task 5E every KPI strip renders the shared metric band", () => {
-  // The shared cell carries the band grammar: rolling figures, the ring slot,
-  // the aria override, and custom column spans for the 5-cell plans.
-  assert.match(metricStripSource, /export function MetricCell/);
-  assert.match(metricStripSource, /export function MetricBand/);
-  assert.match(metricStripSource, /ring\?: ReactNode/);
-  assert.match(metricStripSource, /aria\?: string/);
-  assert.match(metricStripSource, /className\?: string/);
-  assert.match(metricStripSource, /NumberRoll/);
+test("Task 5E every KPI surface renders the shared metric card", () => {
+  // The shared card carries the family grammar: rolling figures, the animated
+  // Hugeicon facade, the aria override and the padded card shell.
+  assert.match(metricCardSource, /export function MetricCard/);
+  assert.match(metricCardSource, /export function MetricGrid/);
+  assert.match(metricCardSource, /export function MetricCardSkeleton/);
+  assert.match(metricCardSource, /aria\?: string/);
+  assert.match(metricCardSource, /useIconDrive/);
+  assert.match(metricCardSource, /p-region/);
 
-  // No surface keeps a private MetricCell clone; every strip imports the
-  // shared family. The dashboard preview is deliberately not a strip any more:
-  // it renders one trend plus a ruled readings row, so the figures it shows are
-  // never a second KPI band beside the current-view strip above it.
+  // Every KPI surface imports the shared card; none keeps a private clone and
+  // the retired ruled strip is gone.
   const consumers = [
     ["my-tasks kpi strip", kpiStripSource],
     ["calendar metrics", calendarMetricsSource],
     ["performance score band", scoreMetricsSource],
     ["today's plan sections", planSectionsSource],
     ["compare head cards", compareViewSource],
+    ["history stats", historyPanelSource],
+    ["plans overview", plansOverviewSource],
+    ["dashboard overview", dashboardOverviewSource],
+    ["personal task tiles", personalTodosSource],
   ] as const;
   for (const [name, component] of consumers) {
-    assert.match(component, /metric-strip"/, `${name} must import the shared metric family`);
+    assert.match(component, /metric-card"/, `${name} must import the shared metric card`);
+    assert.doesNotMatch(component, /metric-strip/, `${name} must not use the retired strip`);
     assert.doesNotMatch(
       component,
       /function MetricCell\(/,
@@ -808,13 +815,13 @@ test("Task 5E every KPI strip renders the shared metric band", () => {
   assert.match(kpiStripSource, /aria-label="Task overview"/);
   assert.match(calendarMetricsSource, /aria-label="Calendar overview"/);
   assert.match(scoreMetricsSource, /aria-label="Score summary"/);
-  assert.match(planSectionsSource, /md:grid-cols-3/);
+  assert.match(planSectionsSource, /MetricGrid cols=\{3\}/);
 
-  // The dashboard preview is one trend with quiet readings, never a band.
+  // The dashboard preview is one trend with quiet readings, never a KPI card.
   assert.match(previewBandSource, /Sparkline/);
   assert.match(previewBandSource, /<dl /);
+  assert.doesNotMatch(previewBandSource, /MetricCard/);
   assert.doesNotMatch(previewBandSource, /MetricBand/);
-  assert.doesNotMatch(previewBandSource, /MetricCell/);
 
   // The compare heads keep their slot letters and the baseline note.
   assert.match(compareViewSource, /SLOT_LETTERS\[index\]/);

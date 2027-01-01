@@ -1,4 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
+import { MetricCardSkeleton } from "@/components/ui/metric-card";
 
 /** Loading skeleton for my-tasks — mirrors the route's real geometry: the page
  * header, the KPI strip, the work column (toolbar, quick-add pill, board
@@ -26,20 +27,8 @@ export default function MytasksLoading() {
         </div>
       </div>
       {/* KPI strip */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {Array.from({ length: 4 }, (_, cell) => (
-          <div
-            key={cell}
-            className="rounded-2xl bg-card p-3 shadow-[inset_0_0_0_1px_var(--border)]"
-          >
-            <Skeleton width={72} height={11} />
-            <div className="mt-1.5 flex items-center gap-2">
-              <Skeleton width={48} height={24} />
-              {cell === 0 && <Skeleton shape="circle" width={30} />}
-            </div>
-            <Skeleton className="mt-1" width={96} height={11} />
-          </div>
-        ))}
+      <div className="mb-5">
+        <MetricCardSkeleton label="Loading the task overview" count={4} cols={4} />
       </div>
       {/* Work column + rail */}
       <div className="mt-5 grid items-start gap-5 @5xl/mt-page:grid-cols-[minmax(0,1fr)_minmax(300px,360px)]">

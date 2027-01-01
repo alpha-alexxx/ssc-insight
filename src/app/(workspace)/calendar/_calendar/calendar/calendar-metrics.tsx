@@ -1,5 +1,5 @@
 "use client";
-import { MetricBand, MetricCell } from "@/components/ui/metric-strip";
+import { MetricCard, MetricGrid } from "@/components/ui/metric-card";
 import { shortDate } from "@/platform/format";
 import {
   nextMockDay,
@@ -16,13 +16,13 @@ import {
 } from "@/features/study-plan/calendar-entries";
 
 /**
- * The calendar's overview readings: next mock, plan completion and this week's
- * load — three quiet ruled readings derived from the plan payload, with the
+ * The calendar's overview cards: next mock, plan completion and this week's
+ * load — three global `MetricCard`s derived from the plan payload, with the
  * personal layer's count folded into the "this week" hint when it is visible.
  *
- * Still the shared `metric-strip` family, in its `ruled` variant: no card, no
- * icons, no chevrons and no duplicate gauge, so the readings sit between two
- * hairlines instead of inside a second boxed strip.
+ * The plan-completion card carries a cumulative completion curve built from the
+ * plan's own days; the other two have no history in the payload and stay
+ * chart-less cards in the same family.
  */
 export function CalendarMetrics({
   index,
@@ -39,9 +39,22 @@ export function CalendarMetrics({
   onOpenWeek: () => void;
   onOpenDate: (iso: string) => void;
 }) {
-  const days = [...index.planDayByDate.values()];
+  const days = [...index.planDayByDate.values()].sort((a, b) => a.date.localeCompare(b.date));
   const totals = index.totals;
   const next = nextMockDay(days, today);
+
+  // Cumulative completion over the plan's own days, ascending. A day without
+  // scheduled tasks leaves the running percentage where it is.
+  let runningDone = 0;
+  let runningTotal = 0;
+  const progressSeries = days.map((day) => {
+    runningDone += day.tasks.filter((task) => task.completed).length;
+    runningTotal += day.tasks.length;
+    return {
+      date: day.date,
+      value: runningTotal ? (runningDone / runningTotal) * 100 : 0,
+    };
+  });
 
   const week = weekRange(today);
   const weekDates = datesBetween(index, week.from, week.to, layers);
@@ -64,70 +77,70 @@ export function CalendarMetrics({
     totals.plan.total === 0 ? 0 : Math.round((totals.plan.done / totals.plan.total) * 100);
 
   return (
-    <MetricBand
-      role="group"
-      aria-label="Calendar overview"
-      variant="ruled"
-      className="grid-cols-1 md:grid-cols-3"
-    >
-      <MetricCell
-        label="Next mock"
-        icon="file"
-        value={next ? shortDate(next.task.date) : "—"}
-        hint={
-          next
-            ? next.task.name
-            : totals.plan.total > 0
-              ? "Every mock in the plan is done"
-              : "No mock scheduled"
-        }
-        pct={null}
-        variant="ruled"
-        onClick={next ? () => onOpenNextMock(next) : undefined}
-      />
-      <MetricCell
-        label="Plan completed"
-        icon="target"
-        value={`${planPct}%`}
-        roll={{ value: planPct, suffix: "%" }}
-        hint={`${totals.plan.done} of ${totals.plan.total} scheduled`}
-        pct={planPct / 100}
-        variant="ruled"
-        onClick={
-          days.length
-            ? () => {
-                const inPlan = days.find((day) => day.date >= today) ?? days[0];
-                if (inPlan) onOpenDate(inPlan.date);
-              }
-            : undefined
-        }
-      />
-      <MetricCell
-        label="This week"
-        icon="calendar"
-        value={
-          weekCounts.planTotal + weekCounts.plansTotal > 0
-            ? `${weekCounts.planDone + weekCounts.plansDone}/${
-                weekCounts.planTotal + weekCounts.plansTotal
-              }`
-            : "—"
-        }
-        hint={
-          weekCounts.plansTotal > 0
-            ? `${weekCounts.plansTotal} in my plans · ${weekCounts.tasks} personal`
-            : weekCounts.tasks || weekCounts.mocks
-              ? `${weekCounts.tasks} personal · ${weekCounts.mocks} logged`
-              : `${shortDate(week.from)} – ${shortDate(week.to)}`
-        }
-        pct={
-          weekCounts.planTotal + weekCounts.plansTotal > 0
-            ? (weekCounts.planDone + weekCounts.plansDone) /
-              (weekCounts.planTotal + weekCounts.plansTotal)
-            : null
-        }
-        variant="ruled"
-        onClick={onOpenWeek}
-      />
-    </MetricBand>
+    <div role="group" aria-label="Calendar overview">
+      <MetricGrid cols={3}>
+        <MetricCard
+          label="Next mock"
+          icon="file"
+          accent="chart-2"
+          value={next ? shortDate(next.task.date) : "—"}
+          hint={
+            next
+              ? next.task.name
+              : totals.plan.total > 0
+                ? "Every mock in the plan is done"
+                : "No mock scheduled"
+          }
+          onClick={next ? () => onOpenNextMock(next) : undefined}
+        />
+        <MetricCard
+          label="Plan completed"
+          icon="target"
+          accent="success"
+          value={`${planPct}%`}
+          roll={{ value: planPct, suffix: "%" }}
+          hint={`${totals.plan.done} of ${totals.plan.total} scheduled`}
+          pct={planPct / 100}
+          series={days.length ? [{ key: "progress", points: progressSeries }] : undefined}
+          valueFormat={{ maximumFractionDigits: 0 }}
+          suffix="%"
+          showStats={false}
+          onClick={
+            days.length
+              ? () => {
+                  const inPlan = days.find((day) => day.date >= today) ?? days[0];
+                  if (inPlan) onOpenDate(inPlan.date);
+                }
+              : undefined
+          }
+        />
+        <MetricCard
+          label="This week"
+          icon="calendar"
+          accent="chart-1"
+          value={
+            weekCounts.planTotal + weekCounts.plansTotal > 0
+              ? `${weekCounts.planDone + weekCounts.plansDone}/${
+                  weekCounts.planTotal + weekCounts.plansTotal
+                }`
+              : "—"
+          }
+          hint={
+            weekCounts.plansTotal > 0
+              ? `${weekCounts.plansTotal} in my plans · ${weekCounts.tasks} personal`
+              : weekCounts.tasks || weekCounts.mocks
+                ? `${weekCounts.tasks} personal · ${weekCounts.mocks} logged`
+                : `${shortDate(week.from)} – ${shortDate(week.to)}`
+          }
+          pct={
+            weekCounts.planTotal + weekCounts.plansTotal > 0
+              ? (weekCounts.planDone + weekCounts.plansDone) /
+                (weekCounts.planTotal + weekCounts.plansTotal)
+              : null
+          }
+          onClick={onOpenWeek}
+        />
+      </MetricGrid>
+    </div>
   );
 }

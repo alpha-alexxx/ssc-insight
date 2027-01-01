@@ -99,6 +99,22 @@ export function foldDayCounts(
   return byDay;
 }
 
+/** Ascending per-day counts for the last `days` IST days (oldest first),
+ * including quiet days as zeroes so a chart keeps its calendar gaps. */
+export function daySeries(
+  byDay: Map<string, { total: number; done: number }>,
+  today: string,
+  days = 30,
+): { date: string; done: number; total: number }[] {
+  const out: { date: string; done: number; total: number }[] = [];
+  for (let offset = days - 1; offset >= 0; offset -= 1) {
+    const date = shiftIsoDate(today, -offset);
+    const day = byDay.get(date);
+    out.push({ date, done: day?.done ?? 0, total: day?.total ?? 0 });
+  }
+  return out;
+}
+
 /** Completion streak and 7-day completion rate from per-day counts.
  * The streak counts consecutive IST days with at least one completion,
  * walking back from yesterday; today joins it once it has its own
