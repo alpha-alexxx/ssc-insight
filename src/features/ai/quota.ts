@@ -48,7 +48,12 @@ export function chargedOnFailure(knownTokens: number, reservedTokens: number) {
 }
 
 export function chargedForAiFailure(error: unknown, reservedTokens: number, knownTokens = 0) {
-  if (error instanceof AiError && error.billability === "none")
-    return Math.max(0, Math.floor(knownTokens));
-  return chargedOnFailure(knownTokens, reservedTokens);
+  // A failure after an earlier call succeeded carries that call's real usage;
+  // it is spent whether or not the request completed.
+  const partial = error instanceof AiError ? (error.partialTokens ?? 0) : 0;
+  const known = Math.max(Math.max(0, Math.floor(knownTokens)), Math.max(0, Math.floor(partial)));
+  // Definitive failures bill only what was actually spent (zero before any
+  // provider call). Unknown billability keeps the conservative reserved floor.
+  if (error instanceof AiError && error.billability === "none") return known;
+  return chargedOnFailure(known, reservedTokens);
 }

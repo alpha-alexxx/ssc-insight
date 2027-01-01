@@ -288,8 +288,11 @@ export async function updateItem(
   if (!Object.keys(data).length) throw new RequestError("Nothing to update");
 
   return database().$transaction(async (tx) => {
+    // A row of a soft-deleted plan is treated exactly like a missing one: the
+    // plan is gone from every surface, so a stale client cannot keep writing
+    // to its rows.
     const existing = await tx.planItem.findFirst({
-      where: { id: itemId, planId, userId },
+      where: { id: itemId, planId, userId, plan: { deletedAt: null } },
       select: { id: true, date: true },
     });
     if (!existing) throw new RequestError("Item not found", 404);
@@ -307,7 +310,7 @@ export async function updateItem(
 export async function deleteItem(userId: string, planId: string, itemId: string) {
   return database().$transaction(async (tx) => {
     const existing = await tx.planItem.findFirst({
-      where: { id: itemId, planId, userId },
+      where: { id: itemId, planId, userId, plan: { deletedAt: null } },
       select: { id: true },
     });
     if (!existing) throw new RequestError("Item not found", 404);

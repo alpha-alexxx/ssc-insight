@@ -33,10 +33,33 @@ export class AiError extends Error {
     public readonly status: number,
     public readonly retryAfterSeconds?: number,
     public readonly billability: AiBillability = "unknown",
+    /** Actual tokens already spent on provider calls that succeeded before this
+     * error ended the request (the first answer before a failed repair pass).
+     * Present only when those calls completed and returned usage. */
+    public readonly partialTokens?: number,
   ) {
     super(message);
     this.name = "AiError";
   }
+
+  /** Same error, now carrying the tokens an earlier successful call spent. */
+  withPartialTokens(tokens: number): AiError {
+    if (!Number.isFinite(tokens) || tokens <= 0 || this.partialTokens !== undefined) return this;
+    return new AiError(
+      this.code,
+      this.message,
+      this.status,
+      this.retryAfterSeconds,
+      this.billability,
+      Math.floor(tokens),
+    );
+  }
+}
+
+/** Attach the first call's real usage to a later failure, when it is an
+ * AiError. Non-AI failures keep their type and conservative reserved charge. */
+export function withPartialUsage(error: unknown, tokens: number): unknown {
+  return error instanceof AiError ? error.withPartialTokens(tokens) : error;
 }
 
 export function aiNotConfigured() {

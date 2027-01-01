@@ -365,8 +365,14 @@ export function PlansView({
                           }}
                           onDeletePlan={() => setConfirm(plan)}
                           onDeleteItem={async (item) => {
-                            await deleteItem(plan.id, item.id);
-                            toast.success("Row removed", { description: item.title });
+                            try {
+                              await deleteItem(plan.id, item.id);
+                              toast.success("Row removed", { description: item.title });
+                            } catch (cause) {
+                              toast.error("Couldn't delete the row", {
+                                description: cause instanceof Error ? cause.message : undefined,
+                              });
+                            }
                           }}
                         />
                       </Fold>

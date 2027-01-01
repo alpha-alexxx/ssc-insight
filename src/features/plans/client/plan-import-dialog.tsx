@@ -20,7 +20,7 @@ import { useCloudUploads, useUploadSurface } from "@/features/storage/client/clo
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { toast } from "@/components/ui/toast-stack";
-import { api } from "@/platform/http/browser-api-client";
+import { api, ApiError } from "@/platform/http/browser-api-client";
 import {
   draftCounts,
   draftToItems,
@@ -93,6 +93,8 @@ export function PlanImportDialog({
     name: string;
     byteSize: number;
     hoursLeft: number | null;
+    /** The local file this row holds, so retrying it reuses the same upload. */
+    source: File;
   } | null>(null);
   const [rows, setRows] = useState<DraftRow[]>([]);
   const [draft, setDraft] = useState<PlanDraft | null>(null);
@@ -100,12 +102,19 @@ export function PlanImportDialog({
   useUploadSurface(open);
   /** Bumped on close and unmount so a late upload never reopens a review. */
   const generation = useRef(0);
+  /** The in-flight read's abort controller; cancelling closes the request. */
+  const abortRef = useRef<AbortController | null>(null);
   useEffect(() => {
-    if (!open) generation.current += 1;
+    if (!open) {
+      generation.current += 1;
+      abortRef.current?.abort();
+      abortRef.current = null;
+    }
   }, [open]);
   useEffect(
     () => () => {
       generation.current += 1;
+      abortRef.current?.abort();
     },
     [],
   );
@@ -144,20 +153,33 @@ export function PlanImportDialog({
     }
     setReading(true);
     const started = generation.current;
+    const controller = new AbortController();
+    abortRef.current = controller;
     try {
       // The document is stored FIRST (source "schedule": a one-day staging
       // row, swept by the daily cron), then the importer reads those bytes
       // back by id — no 3 MB base64 in the JSON body, and the same file is
       // visible on the Storage page with its countdown. The workspace queue
       // owns the transfer, so closing this dialog mid-upload cannot lose it.
-      const [stored] = await uploads.upload([file], "schedule");
-      if (started !== generation.current) return;
-      setStoredFile({
-        id: stored.id,
-        name: stored.name,
-        byteSize: stored.byteSize,
-        hoursLeft: stored.hoursLeft,
-      });
+      // Retrying the same file reuses its staging row instead of uploading a
+      // second copy.
+      let stored = storedFile?.source === file ? storedFile : null;
+      if (!stored) {
+        const [uploaded] = await uploads.upload([file], "schedule");
+        if (started !== generation.current) return;
+        stored = {
+          id: uploaded.id,
+          name: uploaded.name,
+          byteSize: uploaded.byteSize,
+          hoursLeft: uploaded.hoursLeft,
+          source: file,
+        };
+        setStoredFile(stored);
+      }
+      if (controller.signal.aborted) {
+        if (started === generation.current) toast.info("Read cancelled");
+        return;
+      }
       const response = await api<{ draft: PlanDraft; parsedBy?: "template" | "ai" }>(
         "/api/ai/plan-import",
         {
@@ -166,6 +188,7 @@ export function PlanImportDialog({
             fileId: stored.id,
             ...(planStartDate ? { planStartDate } : {}),
           }),
+          signal: controller.signal,
         },
       );
       if (started !== generation.current) return;
@@ -185,6 +208,15 @@ export function PlanImportDialog({
         });
       }
     } catch (cause) {
+      // Cancelling is the user's own action, not a failed read.
+      if (controller.signal.aborted) {
+        if (started === generation.current) toast.info("Read cancelled");
+        return;
+      }
+      if (started !== generation.current) return;
+      // The staging row is gone (swept after a day): the next attempt uploads
+      // the file again instead of retrying a dead id.
+      if (cause instanceof ApiError && cause.status === 404) setStoredFile(null);
       toast.error("Couldn't read that document", {
         description:
           cause instanceof Error
@@ -192,8 +224,14 @@ export function PlanImportDialog({
             : "The upload may still be on the Storage page — check there if it keeps failing.",
       });
     } finally {
+      if (abortRef.current === controller) abortRef.current = null;
       setReading(false);
     }
+  };
+
+  /** Stop an in-flight read: the server aborts and bills only completed work. */
+  const cancelRead = () => {
+    abortRef.current?.abort();
   };
 
   /**
@@ -344,7 +382,7 @@ export function PlanImportDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="lg" dismissible={!reading && !saving}>
+      <DialogContent size="lg" dismissible={!saving}>
         <DialogHeader>
           <DialogTitle>Import a schedule from a document</DialogTitle>
           <DialogDescription>
@@ -502,11 +540,15 @@ export function PlanImportDialog({
         <DialogFooter className={step === "review" ? "sm:justify-between" : undefined}>
           {step === "choose" ? (
             <>
-              <DialogClose asChild>
-                <Button variant="ghost" disabled={reading}>
+              {reading ? (
+                <Button variant="ghost" onClick={cancelRead}>
                   Cancel
                 </Button>
-              </DialogClose>
+              ) : (
+                <DialogClose asChild>
+                  <Button variant="ghost">Cancel</Button>
+                </DialogClose>
+              )}
               <Button
                 loading={reading}
                 disabled={!file || (!aiReady && !templateCapable)}

@@ -1,7 +1,13 @@
 import { generateText, streamText, type ModelMessage, type TextStreamPart } from "ai";
 import type { AiConfig } from "@/features/ai/config-core";
 import type { AiContentPart, AiMessage, AiProvider, AiUsage } from "@/features/ai/provider-types";
-import { aiAborted, aiInvalidOutput, aiOutputIncomplete, aiRefused } from "@/features/ai/errors";
+import {
+  aiAborted,
+  aiInvalidOutput,
+  aiOutputIncomplete,
+  aiRefused,
+  withPartialUsage,
+} from "@/features/ai/errors";
 import { estimateTokens } from "@/features/ai/tokens";
 import { mapSdkError } from "@/features/ai/sdk/errors";
 import { createSdkModel, normaliseSdkConfig } from "@/features/ai/sdk/model";
@@ -353,17 +359,22 @@ export function createSdkAiProvider(
         truncated: first.truncated,
       };
     } catch {
-      if (args.signal.aborted) throw aiAborted();
+      if (args.signal.aborted) throw withPartialUsage(aiAborted(), first.usage.totalTokens);
     }
-    const repaired = await complete({
-      messages: [
-        ...args.messages,
-        { role: "assistant", content: first.text.slice(0, 12_000) },
-        { role: "user", content: REPAIR_INSTRUCTION },
-      ],
-      maxOutputTokens: args.maxOutputTokens,
-      signal: args.signal,
-    });
+    let repaired;
+    try {
+      repaired = await complete({
+        messages: [
+          ...args.messages,
+          { role: "assistant", content: first.text.slice(0, 12_000) },
+          { role: "user", content: REPAIR_INSTRUCTION },
+        ],
+        maxOutputTokens: args.maxOutputTokens,
+        signal: args.signal,
+      });
+    } catch (error) {
+      throw withPartialUsage(error, first.usage.totalTokens);
+    }
     let value: T;
     try {
       value = args.parse(repaired.text);
@@ -389,16 +400,23 @@ export function createSdkAiProvider(
         providerCalls: first.providerCalls,
       };
     } catch {
-      if (args.signal.aborted) throw aiAborted();
+      // The first answer was produced (and billed) before the abort; carry its
+      // usage so the ledger charges what was actually spent.
+      if (args.signal.aborted) throw withPartialUsage(aiAborted(), first.usage.totalTokens);
     }
-    const repaired = await complete({
-      ...args,
-      messages: [
-        ...args.messages,
-        { role: "assistant", content: first.text.slice(0, 12_000) },
-        { role: "user", content: REPAIR_INSTRUCTION },
-      ],
-    });
+    let repaired;
+    try {
+      repaired = await complete({
+        ...args,
+        messages: [
+          ...args.messages,
+          { role: "assistant", content: first.text.slice(0, 12_000) },
+          { role: "user", content: REPAIR_INSTRUCTION },
+        ],
+      });
+    } catch (error) {
+      throw withPartialUsage(error, first.usage.totalTokens);
+    }
     let value: T;
     try {
       value = args.parse(repaired.text);

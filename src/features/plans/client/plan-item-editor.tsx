@@ -293,8 +293,14 @@ function DeleteRowButton({
       className="text-destructive"
       disabled={disabled}
       onClick={async () => {
-        await onDelete(item.planId, item.id);
-        close();
+        try {
+          await onDelete(item.planId, item.id);
+          close();
+        } catch (cause) {
+          toast.error("Couldn't delete the row", {
+            description: cause instanceof Error ? cause.message : undefined,
+          });
+        }
       }}
     >
       Delete

@@ -171,6 +171,7 @@ It never stores prompts, responses, notes, reports, or reasoning, and backups ex
 - `reserveAiUsage` checks deployment caps before context work in a serializable transaction.
 - Preserve `maxWait: 10s` and `timeout: 15s`; shorter Prisma defaults fail on cold connections.
 - `settleAiUsage` is idempotent. Use `chargedForAiFailure` and the error's billability policy.
+- A failure after a completed model call carries that call's real usage (`AiError.partialTokens`, attached with `withPartialUsage` by both `completeJson`/`streamJson` providers). Definitive failures bill that partial usage instead of the full reservation; unknown-billability failures keep the conservative reserved floor.
 - Definitive pre-generation errors settle at zero. Timeouts/disconnects follow the conservative failure policy.
 - Personal credentials have unlimited request and token quotas. `USER_KEY_SAFETY_LIMITS` uses Infinity; reservation skips those limits.
 - `outputReserveForSource` reserves zero output tokens for personal keys and 8,000 for a deployment key.

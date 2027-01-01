@@ -5,6 +5,7 @@ import { AiError, aiAborted, aiProviderRateLimit, aiTimeout } from "../src/featu
 import { readAiConfig, type AiConfig } from "../src/features/ai/config-core";
 import {
   CONTEXT_TOKEN_ESTIMATE,
+  chargedForAiFailure,
   chargedOnFailure,
   planReservation,
   reservationTokens,
@@ -333,6 +334,14 @@ test("quota reservation covers requests, tokens, and repair calls", () => {
   assert.equal(two - one, 0);
   assert.equal(chargedOnFailure(10, 200), 200);
   assert.equal(chargedOnFailure(250, 200), 250);
+  // A first answer that completed before the failure carries its real usage:
+  // a definitive failure bills that usage only, never the full reservation.
+  assert.equal(chargedForAiFailure(aiProviderRateLimit().withPartialTokens(42), 500), 42);
+  assert.equal(chargedForAiFailure(aiAborted().withPartialTokens(12), 500), 12);
+  // Definitive failures with no partial usage still charge zero.
+  assert.equal(chargedForAiFailure(aiProviderRateLimit(), 500), 0);
+  // Unknown billability (timeout) keeps the conservative reserved floor.
+  assert.equal(chargedForAiFailure(aiTimeout().withPartialTokens(42), 500), 500);
 });
 
 test("IST day keys and reset time use Asia/Kolkata", () => {
@@ -758,6 +767,35 @@ test("provider repairs invalid JSON once and sums usage", async () => {
   assert.deepEqual(result.value, { ok: true });
   assert.equal(result.providerCalls, 2);
   assert.equal(result.usage.totalTokens, 24);
+});
+
+test("provider carries the first answer's usage when the repair pass fails", async () => {
+  let calls = 0;
+  const fetchImpl = (async () => {
+    calls += 1;
+    if (calls === 1)
+      return jsonResponse({
+        choices: [{ message: { content: "not json" } }],
+        usage: { prompt_tokens: 8, completion_tokens: 4, total_tokens: 12 },
+      });
+    return jsonResponse({ error: { message: "slow down" } }, 429);
+  }) as typeof fetch;
+
+  const provider = createAiProvider(config, fetchImpl);
+  await assert.rejects(
+    () =>
+      provider.completeJson({
+        messages: [{ role: "user", content: "return json" }],
+        maxOutputTokens: 20,
+        signal: new AbortController().signal,
+        parse: (raw) => JSON.parse(raw) as { ok: boolean },
+      }),
+    (error: unknown) =>
+      error instanceof AiError &&
+      error.code === "AI_PROVIDER_RATE_LIMIT" &&
+      error.partialTokens === 12,
+  );
+  assert.equal(calls, 2);
 });
 
 test("provider streams split chunks and estimates missing usage", async () => {

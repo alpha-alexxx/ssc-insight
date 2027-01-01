@@ -115,7 +115,8 @@ Kinds are `mock`, `sectional`, `topic`, `revision`, `practice`, `class`, and `ot
 
 - `src/features/plans/model.ts` owns `comparePlanItems`, `planSummary`, `planRangeFromItems`, `resolveDraftDate`, `partitionNewItems`, and `PLAN_LIMITS`.
 - `schema.ts` owns write validation and reuses the shared safe URL policy.
-- `store.ts` scopes owner and `deletedAt: null`, enforces 10 plans / 500 rows, and returns uniform missing/foreign 404s.
+- `store.ts` scopes owner and `deletedAt: null`, enforces 10 plans / 500 rows, and returns uniform missing/foreign 404s. Row updates and deletes require the parent plan to be live (`plan: { deletedAt: null }`), so a stale client cannot write to a soft-deleted plan's rows.
+- Row deletes surface failure through a toast in every caller (the shared editor and the `/plans` inline delete button) instead of an unhandled rejection.
 - Start and end dates derive from rows in the same write transaction. Users do not enter a second date range.
 - `documents-core.ts` owns pure sniffing, HTML rows, text normalization, and base64 helpers.
 - `documents.ts` uses `unpdf`, `mammoth`, and `read-excel-file` for PDF, DOCX, and XLSX; CSV/JSON/TXT use UTF-8.
@@ -125,6 +126,7 @@ Kinds are `mock`, `sectional`, `topic`, `revision`, `practice`, `class`, and `ot
 The JSON template groups plans under `days[].items[]` — one item per plan, a day's `date`/`dayNumber` inherited by its items — because a day usually holds several plans; CSV/XLSX stay flat with the date repeated per row.
 `template-import.ts` reads a filled template locally (nested or legacy flat JSON, CSV or XLSX text from `documents.ts`, header synonyms included) and hands it to the same `normalisePlanDraft` the AI answer uses; anything not template-shaped returns null.
 `POST /api/ai/plan-import` tries the local template reader first and answers `parsedBy: "template"` with no model call, rate limit or AI quota; other documents fall through to the AI reader (`parsedBy: "ai"`). Files carrying JSON are accepted for the `schedule` upload source.
+The import dialog's Cancel (or closing it) while reading aborts the request: the route aborts the provider, settles as aborted, and bills only a first answer that had already completed. Retrying the same file reuses its staged upload instead of uploading a second copy, and a 404 from a swept staging row drops the cached id. A quota refusal while reserving usage, like an unconfigured provider, rate limit or provider failure, marks the staged file `failed`; the status never stays `pending`.
 
 `/plans` manages schedules with a ruled overview band (`PlansOverview`), a hairline schedule list where each row opens into its dated rows under day headings (`plan-detail.tsx`), shared `MetricBand variant="ruled"` readings, and confirmed deletion.
 Shared row/import editors and the shared `PlanItemRow` live under the plans feature's `client/` surface because the calendar, `/plan/<date>` and the dashboard also use them.
@@ -143,6 +145,7 @@ Generation never creates the schedule.
 - A blocked row cannot be added until the user fixes or excludes it.
 - Explicit Add calls `/api/plans`; append calls `/api/plans/[id]/items` and skips existing `(date, title)` rows.
 - Unconfigured AI displays the true state. Do not simulate a successful parse.
+- A repair-pass failure charges only the first answer's actual usage (`chargedForAiFailure` with `AiError.partialTokens`), never the full reservation for a call that was never made.
 
 Todo assistance can propose creation and changes to personal tasks only.
 The user reviews before/after values and explicitly applies selected changes.

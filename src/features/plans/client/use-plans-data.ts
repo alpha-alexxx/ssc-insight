@@ -82,7 +82,7 @@ export function usePlansData() {
       if (context?.previous)
         queryClient.setQueryData(planCollectionKeys.current(), context.previous);
       toast.error("Couldn't update the plan item", {
-        description: error instanceof Error ? error.message : "Could not save — retrying.",
+        description: error instanceof Error ? error.message : "Couldn't save. Refreshing the list.",
       });
       void queryClient.invalidateQueries({ queryKey: planCollectionKeys.all });
     },

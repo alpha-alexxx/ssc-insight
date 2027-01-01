@@ -177,6 +177,11 @@ export async function POST(request: Request) {
         outputTokens: outputReserveForSource(resolved.source),
         providerCalls: 2,
       }),
+    }).catch(async (error: unknown) => {
+      // A quota/limit/busy refusal happens before any model call: the source is
+      // done with, so mark it failed instead of leaving it looking in progress.
+      await setExtractionState(userId, file.id, "failed").catch(() => undefined);
+      throw error;
     });
 
     const deadline = AbortSignal.timeout(PLAN_IMPORT_AI_DEADLINE_MS);
@@ -193,8 +198,9 @@ export async function POST(request: Request) {
         parse: (raw: string) => parsePlanDraft(raw, { planStartDate }),
       });
     } catch (original) {
-      // Settle from the ORIGINAL failure (an aborted request is not billed)
-      // and answer with the classified one (a deadline is a timeout).
+      // Settle from the ORIGINAL failure (a first answer that completed before
+      // an abort or a failed repair pass carries its real usage, so only that
+      // is billed) and answer with the classified one (a deadline is a timeout).
       const error = classifyDeadlineError(deadline, request.signal, original);
       const code = error instanceof AiError ? error.code : "AI_PROVIDER_ERROR";
       await settleSafely({

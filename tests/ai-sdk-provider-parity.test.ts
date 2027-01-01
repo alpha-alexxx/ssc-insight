@@ -263,6 +263,36 @@ test("SDK adapter repairs invalid JSON once and sums usage", async () => {
   assert.equal(result.usage.totalTokens, 14);
 });
 
+test("SDK adapter carries the first answer's usage when the repair pass fails", async () => {
+  let calls = 0;
+  const fetcher: typeof fetch = async () => {
+    calls += 1;
+    if (calls === 1)
+      return json({
+        ...chatJson,
+        choices: [
+          { index: 0, message: { role: "assistant", content: "not json" }, finish_reason: "stop" },
+        ],
+        usage: { prompt_tokens: 8, completion_tokens: 4, total_tokens: 12 },
+      });
+    return json({ error: { message: "slow down" } }, 429);
+  };
+  await assert.rejects(
+    () =>
+      createSdkAiProvider(config("openai-chat"), fetcher).completeJson({
+        messages: [{ role: "user", content: "Return JSON." }],
+        maxOutputTokens: 20,
+        signal: new AbortController().signal,
+        parse: (raw) => JSON.parse(raw) as { ok: boolean },
+      }),
+    (error: unknown) =>
+      error instanceof AiError &&
+      error.code === "AI_PROVIDER_RATE_LIMIT" &&
+      error.partialTokens === 12,
+  );
+  assert.equal(calls, 2);
+});
+
 test("SDK adapter sends image parts as base64 data and media type", async () => {
   let body: Record<string, unknown> | null = null;
   const fetcher: typeof fetch = async (_input, init) => {

@@ -11,6 +11,7 @@ import {
   aiProviderRateLimit,
   aiRefused,
   aiTimeout,
+  withPartialUsage,
 } from "@/features/ai/errors";
 import { retryAfterFromHeaders } from "@/platform/retry-after";
 import {
@@ -887,22 +888,27 @@ export function createAiProvider(
         truncated: first.truncated,
       };
     } catch {
-      if (args.signal.aborted) throw aiAborted();
+      if (args.signal.aborted) throw withPartialUsage(aiAborted(), first.usage.totalTokens);
     }
 
-    const repaired = await complete(
-      {
-        messages: [
-          ...args.messages,
-          { role: "assistant", content: first.text.slice(0, 12_000) },
-          { role: "user", content: REPAIR_INSTRUCTION },
-        ],
-        maxOutputTokens: args.maxOutputTokens,
-        signal: args.signal,
-      },
-      true,
-      undefined,
-    );
+    let repaired;
+    try {
+      repaired = await complete(
+        {
+          messages: [
+            ...args.messages,
+            { role: "assistant", content: first.text.slice(0, 12_000) },
+            { role: "user", content: REPAIR_INSTRUCTION },
+          ],
+          maxOutputTokens: args.maxOutputTokens,
+          signal: args.signal,
+        },
+        true,
+        undefined,
+      );
+    } catch (error) {
+      throw withPartialUsage(error, first.usage.totalTokens);
+    }
     let value: T;
     try {
       value = args.parse(repaired.text);
@@ -928,21 +934,28 @@ export function createAiProvider(
         providerCalls: first.providerCalls,
       };
     } catch {
-      if (args.signal.aborted) throw aiAborted();
+      // The first answer was produced (and billed) before the abort; carry its
+      // usage so the ledger charges what was actually spent.
+      if (args.signal.aborted) throw withPartialUsage(aiAborted(), first.usage.totalTokens);
     }
 
-    const repaired = await complete(
-      {
-        ...args,
-        messages: [
-          ...args.messages,
-          { role: "assistant", content: first.text.slice(0, 12_000) },
-          { role: "user", content: REPAIR_INSTRUCTION },
-        ],
-      },
-      true,
-      args.format,
-    );
+    let repaired;
+    try {
+      repaired = await complete(
+        {
+          ...args,
+          messages: [
+            ...args.messages,
+            { role: "assistant", content: first.text.slice(0, 12_000) },
+            { role: "user", content: REPAIR_INSTRUCTION },
+          ],
+        },
+        true,
+        args.format,
+      );
+    } catch (error) {
+      throw withPartialUsage(error, first.usage.totalTokens);
+    }
     let value: T;
     try {
       value = args.parse(repaired.text);
