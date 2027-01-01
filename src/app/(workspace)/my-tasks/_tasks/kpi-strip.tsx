@@ -1,16 +1,15 @@
 "use client";
 
 import { MetricBand, MetricCell, MetricStripSkeleton } from "@/components/ui/metric-strip";
-import { ProgressRing } from "@/components/ui/progress-ring";
 import { progressFraction } from "@/platform/band-color";
 import type { TodoStats } from "@/features/tasks/queries";
 
 /**
- * The tasks overview strip — the same shared metric band every other surface
- * renders: today's weighted progress with its ring, the overdue count, the
- * 7-day completion rate, and the completion streak. Today and Overdue jump
- * somewhere; rate and streak are read-only figures. Loading renders the
- * shared skeleton (with the ring stub) so the strip never changes shape.
+ * The tasks overview strip — the shared metric band in its `ruled` variant:
+ * today's weighted progress, the overdue count, the 7-day completion rate and
+ * the completion streak, as four quiet readings between hairlines. Today and
+ * Overdue jump somewhere; rate and streak are read-only figures. Loading
+ * renders the shared skeleton so the strip never changes shape.
  */
 export function KpiStrip({
   stats,
@@ -24,7 +23,7 @@ export function KpiStrip({
   onOpenOverdue: () => void;
 }) {
   if (loading && !stats) {
-    return <MetricStripSkeleton label="Task overview" ring />;
+    return <MetricStripSkeleton label="Task overview" variant="ruled" className="md:grid-cols-4" />;
   }
   const units = stats?.todayUnits;
   const todayProgress = progressFraction(units);
@@ -33,16 +32,19 @@ export function KpiStrip({
   const ratePct = rate && rate.total > 0 ? Math.round((rate.done / rate.total) * 100) : null;
   const streak = stats?.streak ?? 0;
   return (
-    <MetricBand role="group" aria-label="Task overview" aria-busy={loading}>
+    <MetricBand
+      role="group"
+      aria-label="Task overview"
+      aria-busy={loading}
+      variant="ruled"
+      className="md:grid-cols-4"
+    >
       <MetricCell
+        variant="ruled"
         label="Today"
         icon="target"
         value={units && units.total > 0 ? `${units.done}/${units.total}` : "—"}
-        hint={
-          units && units.total > 0
-            ? "Tasks due today — tap for the day list"
-            : "Nothing scheduled today"
-        }
+        hint={units && units.total > 0 ? "Due today" : "Nothing due today"}
         pct={todayProgress}
         onClick={onOpenToday}
         aria={
@@ -50,36 +52,25 @@ export function KpiStrip({
             ? `Today: ${units.done} of ${units.total} tasks done. Open today's list.`
             : "Today: no tasks due. Open today's list."
         }
-        ring={
-          units && units.total > 0 ? (
-            <ProgressRing
-              progress={todayProgress}
-              size={30}
-              label={`${units.done} of ${units.total} done today`}
-            />
-          ) : undefined
-        }
       />
       <MetricCell
+        variant="ruled"
         label="Overdue"
         icon="warning"
         value={overdue}
-        hint={overdue ? "Past due — rescue on the board" : "Nothing past due"}
+        hint={overdue ? "Past due" : "Nothing past due"}
         pct={null}
         tone={overdue > 0 ? "danger" : undefined}
         onClick={onOpenOverdue}
         aria={`${overdue} overdue. Open the board.`}
       />
       <MetricCell
+        variant="ruled"
         label="7-day rate"
         icon="calendar"
         value={ratePct === null ? "—" : `${ratePct}%`}
         roll={ratePct === null ? null : { value: ratePct, suffix: "%" }}
-        hint={
-          rate && rate.total > 0
-            ? `${rate.done} of ${rate.total} done this week`
-            : "Complete a task to start the measure"
-        }
+        hint={rate && rate.total > 0 ? `${rate.done} of ${rate.total} this week` : "No measure yet"}
         pct={null}
         aria={
           ratePct === null
@@ -88,15 +79,16 @@ export function KpiStrip({
         }
       />
       <MetricCell
+        variant="ruled"
         label="Streak"
         icon="success"
         value={streak}
         hint={
           streak > 0
             ? streak === 1
-              ? "1 day in a row — keep it going"
+              ? "1 day in a row"
               : `${streak} days in a row`
-            : "Finish a task today to start it"
+            : "Finish a task to start"
         }
         pct={null}
         aria={`Streak: ${streak} ${streak === 1 ? "day" : "days"} in a row.`}

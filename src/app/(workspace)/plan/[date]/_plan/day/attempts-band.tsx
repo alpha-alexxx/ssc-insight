@@ -26,14 +26,9 @@ export function AttemptsBand({
   return (
     <section aria-label="Logged attempts" className="min-w-0">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0">
-          <h2 className="font-serif text-[1.0625rem] leading-tight text-foreground">
-            Logged attempts
-          </h2>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            Tracker results whose attempt date is this day.
-          </p>
-        </div>
+        <h2 className="min-w-0 font-serif text-[1.0625rem] leading-tight text-foreground">
+          Logged attempts
+        </h2>
         <Button variant="outline" size="sm" onClick={onAdd}>
           <PlainIcon name="plus" size={12} /> Add
         </Button>
@@ -45,13 +40,9 @@ export function AttemptsBand({
           ))}
         </MasonryGrid>
       ) : (
-        <div className="flex items-start gap-3 rounded-xl border border-dashed border-border px-4 py-4">
-          <PlainIcon name="file" size={17} className="mt-0.5 shrink-0 text-muted-foreground" />
-          <p className="text-[12px] leading-relaxed text-muted-foreground">
-            Nothing logged for this date yet. Log a mock to record how it went — the plan itself
-            never moves.
-          </p>
-        </div>
+        <p className="border-t border-border pt-2 text-[12px] text-muted-foreground">
+          Nothing logged for this date yet.
+        </p>
       )}
     </section>
   );

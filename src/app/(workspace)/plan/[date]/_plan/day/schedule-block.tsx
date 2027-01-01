@@ -56,7 +56,7 @@ export function ScheduleBlock({ date, plansApi }: { date: string; plansApi: Plan
   return (
     <BlockFrame
       title="Schedules"
-      count={total > 0 ? `${done}/${total}` : "0"}
+      count={`${done} of ${total}`}
       done={allDone}
       action={
         <div className="flex flex-wrap items-center gap-1.5">

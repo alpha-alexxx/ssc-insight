@@ -651,7 +651,7 @@ export function MyTasksView() {
           </span>
         }
         title="My tasks"
-        description="Capture work, decide what's next, and finish it — the board, the day, and the month in one place. Separate from the study plan."
+        description="Your own tasks, separate from the study plan."
         meta={<span>{weekdayDate(today)}</span>}
         actions={
           <>
@@ -775,10 +775,7 @@ export function MyTasksView() {
         </main>
 
         <aside className="hidden min-w-0 flex-col gap-4 @5xl/mt-page:col-start-2 @5xl/mt-page:row-start-1 @5xl/mt-page:flex @5xl/mt-page:sticky @5xl/mt-page:top-4">
-          <section
-            className="rounded-2xl bg-card p-4 shadow-[inset_0_0_0_1px_var(--border)]"
-            aria-label="Task calendar"
-          >
+          <section className="border-t border-border pt-4" aria-label="Task calendar">
             <CalendarRail
               selected={selectedDate}
               onSelect={openDate}

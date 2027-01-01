@@ -73,15 +73,13 @@ const css = `
 }
 .hb-wi7 *, .hb-wi7 *::before, .hb-wi7 *::after { box-sizing: border-box; }
 .hb-wi7-grp {
-  border-radius: var(--radius-panel);
-  border: var(--hairline-width) solid var(--border);
-  background: var(--card);
+  border-top: var(--hairline-width) solid var(--border);
+  background: transparent;
   overflow: hidden;
-  transition: border-color 0.2s ease, background 0.2s ease;
+  transition: background 0.2s ease;
 }
 .hb-wi7-grp[data-target="true"] {
-  border-color: color-mix(in srgb, var(--hb-wi7-g) 55%, var(--border));
-  background: color-mix(in srgb, var(--hb-wi7-g) 5%, var(--card));
+  background: color-mix(in srgb, var(--hb-wi7-g) 5%, transparent);
 }
 .hb-wi7-gh {
   display: flex;
@@ -123,24 +121,11 @@ const css = `
 }
 .hb-wi7-wip {
   margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  font-size: 0.65625rem;
+  font-size: var(--type-xs);
   color: var(--muted-foreground);
   font-variant-numeric: tabular-nums;
 }
-.hb-wi7-wip i { display: inline-flex; gap: 0.125rem; }
-.hb-wi7-wip i b {
-  width: 0.375rem;
-  height: 0.625rem;
-  border-radius: var(--radius-xs);
-  background: var(--border);
-  transition: background 0.25s ease;
-}
-.hb-wi7-wip i b[data-on="true"] { background: var(--hb-wi7-g); }
 .hb-wi7-wip[data-over="true"] { color: var(--destructive); font-weight: 500; }
-.hb-wi7-wip[data-over="true"] i b[data-on="true"] { background: var(--destructive); }
 .hb-wi7-body {
   display: grid;
   grid-template-rows: 1fr;
@@ -150,18 +135,15 @@ const css = `
 .hb-wi7-bi { min-height: 0; overflow: hidden; }
 .hb-wi7-list {
   margin: 0;
-  padding: 0 0.375rem 0.375rem;
+  padding: 0 0.375rem 0.25rem;
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 0.1875rem;
   min-height: 0.5rem;
 }
 .hb-wi7-empty {
-  margin: 0 0.375rem 0.375rem;
-  min-height: 2.25rem;
-  border-radius: var(--radius-md);
-  border: var(--hairline-width) dashed var(--border);
+  margin: 0 0.625rem 0.5rem;
+  min-height: 1.75rem;
   display: grid;
   place-items: center;
   font-size: var(--type-xs);
@@ -173,16 +155,15 @@ const css = `
   grid-template-columns: 1.125rem auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-2);
-  padding: 0.375rem 0.375rem 0.375rem var(--space-1);
-  border-radius: var(--radius-md);
-  background: var(--card);
-  border: var(--hairline-width) solid var(--border);
-  transition: background 0.18s ease, border-color 0.18s ease,
-    box-shadow 0.25s ease, opacity 0.2s ease;
+  padding: 0.4375rem 0.375rem 0.4375rem var(--space-1);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  border: 0;
+  transition: background 0.18s ease, box-shadow 0.25s ease, opacity 0.2s ease;
 }
+.hb-wi7-row + .hb-wi7-row { box-shadow: inset 0 1px 0 var(--border); }
 .hb-wi7-row:hover {
-  background: color-mix(in oklab, var(--foreground) 3%, var(--card));
-  border-color: color-mix(in oklab, var(--foreground) 16%, var(--border));
+  background: color-mix(in oklab, var(--foreground) 3%, transparent);
 }
 .hb-wi7-row[data-done="true"] .hb-wi7-tt {
   color: var(--muted-foreground);
@@ -192,15 +173,13 @@ const css = `
 .hb-wi7-row[data-drag="true"] {
   z-index: 10;
   background: var(--card);
-  border-color: color-mix(in srgb, var(--hb-wi7-a) 60%, var(--border));
   box-shadow: 0 1.125rem 2.5rem color-mix(in srgb, var(--foreground) 18%, transparent),
     0 0 0 0.0625rem color-mix(in srgb, var(--hb-wi7-a) 30%, transparent);
   cursor: grabbing;
 }
 .hb-wi7-row[data-drag="true"] .hb-wi7-tx { transform: rotate(-0.5deg); }
 .hb-wi7-row[data-lifted="true"] {
-  border-color: var(--hb-wi7-a);
-  box-shadow: 0 0 0 0.1875rem color-mix(in srgb, var(--hb-wi7-a) 25%, transparent);
+  box-shadow: inset 0 0 0 1px var(--hb-wi7-a), 0 0 0 0.1875rem color-mix(in srgb, var(--hb-wi7-a) 25%, transparent);
 }
 .hb-wi7-hd {
   display: grid;
@@ -269,8 +248,26 @@ button.hb-wi7-tt:focus-visible { outline: none; box-shadow: 0 0 0 0.125rem var(-
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+.hb-wi7-hd { grid-column: 1; grid-row: 1; }
+.hb-wi7-ld { grid-column: 2; grid-row: 1; }
+.hb-wi7-tx { grid-column: 3; grid-row: 1; }
+.hb-wi7-mt { grid-column: 4; grid-row: 1; }
 @container (max-width: 21.25rem) {
   .hb-wi7-chips { display: none; }
+}
+@container (max-width: 28rem) {
+  .hb-wi7-row { row-gap: var(--space-1); }
+  .hb-wi7-hd { grid-row: 1; align-self: center; }
+  .hb-wi7-mt {
+    grid-column: 3 / -1;
+    grid-row: 2;
+    flex-wrap: wrap;
+    white-space: normal;
+  }
+  .hb-wi7-tt {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .hb-wi7-body, .hb-wi7-gh > svg, .hb-wi7-row { transition: none; }
@@ -529,12 +526,9 @@ export function ListKanbanGrouped({
                   data-over={over}
                   title={`Work in progress limit ${g.limit}`}
                 >
-                  {over ? "Over limit" : `${items.length}/${g.limit}`}
-                  <i aria-hidden="true">
-                    {Array.from({ length: Math.max(g.limit, items.length) }, (_, k) => (
-                      <b key={k} data-on={k < items.length} />
-                    ))}
-                  </i>
+                  {over
+                    ? `Over limit · ${items.length} of ${g.limit}`
+                    : `${items.length} of ${g.limit}`}
                 </span>
               ) : null}
             </button>

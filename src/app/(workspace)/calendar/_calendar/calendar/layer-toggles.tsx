@@ -1,5 +1,4 @@
 "use client";
-import { PlainIcon } from "@/components/ui/icon";
 import { cn } from "@/components/ui/class-names";
 import {
   CALENDAR_LAYERS,
@@ -18,6 +17,10 @@ import { LAYER_META } from "./visuals";
  * The last visible layer cannot be turned off — an empty calendar reads as a
  * broken calendar, and there is no "show all" recovery gesture that a
  * first-time user would find.
+ *
+ * Each toggle carries its layer's swatch — the same form the month cells and
+ * the ledger rows draw — so the grid explains itself and no second key row is
+ * needed. Only the two date states keep a short key under the surface.
  *
  * Hairline rebuild: the toggles are token-composed pill buttons that keep the
  * aria-pressed semantics (a multi-select, not a radiogroup). Four labels do not
@@ -66,15 +69,17 @@ export function LayerToggles({
             className={cn(
               "inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[12px] font-medium transition-colors duration-200",
               active
-                ? "bg-primary/10 text-primary shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary)_35%,transparent)]"
-                : "text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)] hover:bg-accent hover:text-foreground",
+                ? "bg-primary/10 text-primary"
+                : "text-muted-foreground hover:bg-accent hover:text-foreground",
               last && "cursor-not-allowed opacity-70",
             )}
           >
-            <PlainIcon
-              name={LAYER_META[layer].icon}
-              size={13}
-              className={cn("shrink-0", !active && "text-muted-foreground")}
+            <span
+              aria-hidden="true"
+              className={cn(
+                "inline-block h-3.5 w-2.5 shrink-0 rounded-[var(--radius-xs)]",
+                LAYER_META[layer].swatch,
+              )}
             />
             <span className="truncate">{LAYER_META[layer].label}</span>
             {count > 0 && (

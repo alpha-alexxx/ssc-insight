@@ -11,8 +11,8 @@ import type { ComponentProps, ReactNode } from "react";
  * `flush` removes the body's horizontal padding for surfaces whose rows carry
  * their own gutters.
  *
- * Hairline rebuild: the panel is the token-composed card
- * (rounded-2xl bg-card + inset hairline border).
+ * Hairline rebuild: the surface is a ruled section — a top hairline and the
+ * body, with no second rounded card nested inside the page's own chrome.
  */
 export function CalendarSurface({
   meta,
@@ -31,16 +31,16 @@ export function CalendarSurface({
   flush?: boolean;
 }) {
   return (
-    <section className="rounded-2xl bg-card text-card-foreground shadow-[inset_0_0_0_1px_var(--border)]">
+    <section className="border-t border-border text-card-foreground">
       {(meta || actions) && (
-        <div className="flex-row flex items-center justify-between gap-3 border-b border-border px-4 pb-2.5 pt-3 sm:px-6">
+        <div className="flex flex-row items-center justify-between gap-3 pb-2 pt-3">
           <div className="min-w-0">
-            {meta && <p className="text-[13px] text-muted-foreground">{meta}</p>}
+            {meta && <p className="text-xs text-muted-foreground">{meta}</p>}
           </div>
           {actions}
         </div>
       )}
-      <div className={flush ? "pb-4 pt-3" : "px-4 pb-4 pt-3 sm:px-6"} {...touchHandlers}>
+      <div className={flush ? "pb-3 pt-2" : "pb-3 pt-2"} {...touchHandlers}>
         {children}
       </div>
     </section>

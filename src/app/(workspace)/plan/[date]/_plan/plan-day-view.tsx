@@ -334,14 +334,10 @@ export function PlanDayView({
             itself ignores gestures that start in form fields. */}
         <main className="flex min-w-0 flex-col gap-6" {...swipe}>
           <section aria-labelledby="day-work-heading">
-            <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <div className="mb-3 flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
               <h2 id="day-work-heading" className="sr-only">
                 Today&apos;s work
               </h2>
-              <p className="min-w-0 flex-1 text-xs leading-relaxed text-muted-foreground">
-                Tick what you did, then record how it went — checking an assignment opens its
-                revision passes.
-              </p>
               {allDone ? (
                 <ProgressRing
                   progress={1}
@@ -404,7 +400,7 @@ export function PlanDayView({
             )}
 
             {openTask ? (
-              <div className="mt-4 rounded-2xl bg-card p-4 shadow-[inset_0_0_0_1px_var(--border)]">
+              <div className="mt-4 border-t border-border pt-3">
                 <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
                   <h3 className="min-w-0 break-words text-[13px] font-medium text-foreground">
                     Result for {openTask.name}
@@ -430,10 +426,7 @@ export function PlanDayView({
 
           {/* Habits and revision — the plan's rhythm for the day. */}
           <div className="grid gap-4 md:grid-cols-2">
-            <section
-              aria-label="Daily habits"
-              className="rounded-2xl bg-card p-4 shadow-[inset_0_0_0_1px_var(--border)]"
-            >
+            <section aria-label="Daily habits" className="border-t border-border pt-3">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="font-serif text-[1.0625rem] leading-tight text-foreground">
                   Daily habits
@@ -442,10 +435,6 @@ export function PlanDayView({
                   {checklistDone} of {current.checklist.length}
                 </span>
               </div>
-              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                The plan&apos;s habits for every study day — they decide whether the day counts as
-                complete.
-              </p>
               <ul className="mt-3 flex flex-col gap-2.5">
                 {current.checklist.map((item) => (
                   <li key={item.id}>
@@ -466,10 +455,7 @@ export function PlanDayView({
               </ul>
             </section>
 
-            <section
-              aria-label="Revision blocks"
-              className="rounded-2xl bg-card p-4 shadow-[inset_0_0_0_1px_var(--border)]"
-            >
+            <section aria-label="Revision blocks" className="border-t border-border pt-3">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="font-serif text-[1.0625rem] leading-tight text-foreground">
                   Revision blocks
@@ -482,9 +468,6 @@ export function PlanDayView({
               </div>
               {current.revisionTasks.length ? (
                 <>
-                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                    The schedule&apos;s revision for this day.
-                  </p>
                   <ul className="mt-3 flex flex-col gap-2.5">
                     {current.revisionTasks.map((label, index) => {
                       const done = current.revisionDone.includes(String(index));
@@ -533,7 +516,7 @@ export function PlanDayView({
             href={"/journal?date=" + current.date}
             className="inline-flex items-center gap-2 text-sm text-primary underline underline-offset-4"
           >
-            <PlainIcon name="book" size={16} /> Open this day\u2019s private journal
+            <PlainIcon name="book" size={16} /> Open this day’s journal
           </Link>
           <DayNotes day={current.day} initial={current.notes} onSave={saveDayNotes} />
 
@@ -635,7 +618,7 @@ function RestDay({
 }) {
   const [title, setTitle] = useState("");
   return (
-    <div className="rounded-2xl bg-card px-5 py-6 shadow-[inset_0_0_0_1px_var(--border)]">
+    <div className="border-y border-border py-6">
       <p className="font-serif text-[1.125rem] leading-snug text-foreground">
         Nothing is scheduled for this day
       </p>
@@ -768,19 +751,11 @@ function DayNotes({
   }
 
   return (
-    <section
-      className="rounded-2xl bg-card px-4 py-4 shadow-[inset_0_0_0_1px_var(--border)] sm:px-5"
-      aria-label="Day notes"
-    >
+    <section className="border-t border-border pt-3" aria-label="Day notes">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <div className="min-w-0">
-          <h2 className="font-serif text-[1.0625rem] leading-tight text-foreground">
-            Weak areas &amp; notes
-          </h2>
-          <p className="mt-1 text-xs text-muted-foreground">
-            What needs another look from this day&apos;s work?
-          </p>
-        </div>
+        <h2 className="min-w-0 font-serif text-[1.0625rem] leading-tight text-foreground">
+          Weak areas &amp; notes
+        </h2>
         <div className="flex items-center gap-2">
           {savedAt && (
             <span role="status" className="text-xs text-success">

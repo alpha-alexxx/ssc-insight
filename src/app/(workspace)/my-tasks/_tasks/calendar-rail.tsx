@@ -133,18 +133,19 @@ export function CalendarRail({
       </div>
       <div className="flex items-center justify-between gap-2 pb-2 text-xs text-muted-foreground">
         <span className="tabular-nums">
-          {monthTotals.total} {monthTotals.total === 1 ? "task" : "tasks"} · {monthTotals.done} done
-          {monthTotals.overdue > 0
-            ? ` · ${monthTotals.overdue} overdue`
-            : monthTotals.total === 0
-              ? " · quiet month"
-              : ""}
+          {monthTotals.total === 0
+            ? "Quiet month"
+            : `${monthTotals.total} ${monthTotals.total === 1 ? "task" : "tasks"} · ${monthTotals.done} done${
+                monthTotals.overdue > 0 ? ` · ${monthTotals.overdue} overdue` : ""
+              }`}
         </span>
-        <ProgressRing
-          progress={monthProgress}
-          size={16}
-          label={`${monthTotals.total ? Math.round((monthTotals.done / monthTotals.total) * 100) : 0}% of this month done`}
-        />
+        {monthTotals.total > 0 && (
+          <ProgressRing
+            progress={monthProgress}
+            size={16}
+            label={`${Math.round((monthTotals.done / monthTotals.total) * 100)}% of this month done`}
+          />
+        )}
       </div>
       <div
         key={month}
@@ -227,10 +228,12 @@ export function CalendarRail({
             {longDate(selected)}
             {selected === today ? " · today" : ""}
           </span>
-          <span className="flex items-center gap-1.5 text-xs tabular-nums text-muted-foreground">
-            {units?.[selected] ? `${units[selected].done}/${units[selected].total}` : "—"}
-            <ProgressRing progress={progressFraction(units?.[selected])} size={14} />
-          </span>
+          {units?.[selected] ? (
+            <span className="flex items-center gap-1.5 text-xs tabular-nums text-muted-foreground">
+              {units[selected].done}/{units[selected].total}
+              <ProgressRing progress={progressFraction(units[selected])} size={14} />
+            </span>
+          ) : null}
         </div>
         {dayTasks.length === 0 ? (
           <p className="mt-1.5 text-xs text-muted-foreground">

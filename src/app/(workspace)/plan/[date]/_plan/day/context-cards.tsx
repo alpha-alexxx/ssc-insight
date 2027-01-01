@@ -1,9 +1,7 @@
 "use client";
 import Link from "next/link";
 import { PlainIcon } from "@/components/ui/icon";
-import { ProgressRule } from "@/features/study-plan/client/plan-shared";
 import { MasonryGrid } from "@/components/ui/masonry-grid";
-import { GlowCard } from "./glow-card";
 import { linkHost, type PlanTaskView } from "@/features/study-plan/view-model";
 import { shortDate } from "@/platform/format";
 
@@ -64,8 +62,8 @@ export function ContextRail({
   return (
     <MasonryGrid ariaLabel="Day context" minColumnWidthRem={19} gapRem={0.75}>
       {nextUp ? (
-        <GlowCard key="next-up" className="p-4">
-          <p className="text-xs font-medium text-primary">
+        <section key="next-up" aria-label="Next up" className="border-t border-border pt-3">
+          <p className="text-xs text-muted-foreground">
             {nextUp.carriedFrom ? "Carried over" : "Next up"}
           </p>
           {nextUp.carriedFrom ? (
@@ -89,92 +87,58 @@ export function ContextRail({
               href={nextUp.task.url}
               target="_blank"
               rel="noopener noreferrer nofollow"
-              className="mt-3 inline-flex min-h-9 items-center gap-1 rounded-full px-3 text-[12px] font-medium text-primary shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent sm:min-h-8"
+              className="mt-3 inline-flex items-center gap-1 text-[12px] font-medium text-primary underline-offset-4 hover:underline"
             >
               Start
               <PlainIcon name="arrowUpRight" size={12} />
             </a>
           ) : null}
-        </GlowCard>
+        </section>
       ) : null}
 
-      <section
-        key="plan-context"
-        aria-label="Plan context"
-        className="rounded-2xl bg-card p-4 shadow-[inset_0_0_0_1px_var(--border)]"
-      >
+      <section key="plan-context" aria-label="Plan context" className="border-t border-border pt-3">
         <h2 className="text-[13px] font-medium text-foreground">Plan context</h2>
 
-        <div className="mt-3">
+        <dl className="mt-2 flex flex-col gap-2 text-xs">
           <div className="flex items-baseline justify-between gap-2">
-            <p className="text-[12px] text-foreground">
+            <dt className="text-foreground">
               Day {context.day} of {context.totalDays}
-            </p>
-            <p className="text-xs tabular-nums text-muted-foreground">
+            </dt>
+            <dd className="tabular-nums text-muted-foreground">
               {context.startLabel} – {context.endLabel}
-            </p>
+            </dd>
           </div>
-          <ProgressRule
-            done={context.dayDone}
-            total={context.dayTotal}
-            label={`Day ${context.day}`}
-            className="mt-2"
-          />
-        </div>
+          <div className="flex items-baseline justify-between gap-2 border-t border-border pt-2">
+            <dt className="min-w-0 truncate text-foreground">{context.phaseName}</dt>
+            <dd className="shrink-0 tabular-nums text-muted-foreground">
+              {context.phaseDone} of {context.phaseTotal}
+              {context.phaseFirstDay != null && context.phaseLastDay != null
+                ? ` · days ${context.phaseFirstDay}–${context.phaseLastDay}`
+                : ""}
+            </dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-2 border-t border-border pt-2">
+            <dt className="text-foreground">Whole plan · {context.planPct}%</dt>
+            <dd className="shrink-0 tabular-nums text-muted-foreground">
+              {context.completedDays} of {context.totalDays} days · {context.planDone} of{" "}
+              {context.planTotal}
+            </dd>
+          </div>
+        </dl>
 
-        <div className="mt-3.5 border-t border-border pt-3">
-          <p className="text-[12px] text-foreground">{context.phaseName}</p>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            {context.phaseDone} of {context.phaseTotal} assignments
-            {context.phaseFirstDay != null && context.phaseLastDay != null
-              ? ` · days ${context.phaseFirstDay}–${context.phaseLastDay}`
-              : ""}
-          </p>
-          <ProgressRule
-            done={context.phaseDone}
-            total={context.phaseTotal}
-            label={context.phaseName}
-            className="mt-2"
-          />
-        </div>
-
-        <div className="mt-3.5 border-t border-border pt-3">
-          <p className="text-[12px] text-foreground">Whole plan · {context.planPct}%</p>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            {context.completedDays} of {context.totalDays} days · {context.planDone} of{" "}
-            {context.planTotal} assignments
-          </p>
-          <ProgressRule
-            done={context.planDone}
-            total={context.planTotal}
-            label="Whole plan"
-            className="mt-2"
-          />
-        </div>
-
-        <div className="mt-3.5 flex flex-wrap items-center gap-2 border-t border-border pt-3">
-          {nearestToday && nearestToday.date !== today ? (
+        {nearestToday && nearestToday.date !== today ? (
+          <div className="mt-3 border-t border-border pt-2">
             <Link
               href={`/plan/${nearestToday.date}`}
-              className="inline-flex min-h-8 items-center rounded-full px-3 text-[12px] font-medium text-primary shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent"
+              className="inline-flex min-h-8 items-center text-[12px] font-medium text-primary underline-offset-4 hover:underline"
             >
               Jump to today
             </Link>
-          ) : null}
-          <Link
-            href="/calendar"
-            className="inline-flex min-h-8 items-center rounded-full px-2.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-          >
-            Open calendar
-          </Link>
-        </div>
+          </div>
+        ) : null}
       </section>
 
-      <section
-        key="links"
-        aria-label="Links for this day"
-        className="rounded-2xl bg-card p-4 shadow-[inset_0_0_0_1px_var(--border)]"
-      >
+      <section key="links" aria-label="Links for this day" className="border-t border-border pt-3">
         <h2 className="text-[13px] font-medium text-foreground">Links for this day</h2>
         {links.length ? (
           <ul className="mt-2.5 flex flex-col gap-1.5">
@@ -210,7 +174,7 @@ export function ContextRail({
           </ul>
         ) : (
           <p className="mt-2 text-[12px] text-muted-foreground">
-            Nothing scheduled for this day carries a link. Add one to a todo and it appears here.
+            No links on this day&apos;s tasks.
           </p>
         )}
       </section>

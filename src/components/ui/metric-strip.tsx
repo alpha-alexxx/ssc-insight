@@ -51,6 +51,7 @@ export function MetricCell({
   ring,
   aria,
   className,
+  variant = "band",
 }: {
   label: string;
   icon: IconName;
@@ -72,8 +73,13 @@ export function MetricCell({
   aria?: string;
   /** Extra classes on the cell (column spans for custom band plans). */
   className?: string;
+  /** `ruled` drops the card, icon, chevron, gauge and empty track so a strip
+   * reads as quiet readings between hairlines; the full band stays the
+   * default for surfaces that keep the card grammar. */
+  variant?: "band" | "ruled";
 }) {
   const interactive = !!(href || onClick);
+  const ruled = variant === "ruled";
   const figure = roll ? (
     <NumberRoll
       value={roll.value}
@@ -89,7 +95,48 @@ export function MetricCell({
   );
   const accessibleValue =
     aria ?? `${label}: ${typeof value === "number" ? String(value) : value}. ${hint}`;
-  const inner = (
+  const inner = ruled ? (
+    <>
+      <span className="truncate text-xs text-muted-foreground">{label}</span>
+      <span className="flex min-w-0 flex-wrap items-baseline gap-x-related gap-y-attached">
+        <span
+          className={cn(
+            "font-serif text-[22px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-foreground",
+            tone === "danger" && "text-destructive",
+            tone === "success" && "text-success",
+          )}
+        >
+          {figure}
+        </span>
+        {delta && (
+          <span
+            className={cn(
+              "text-xs font-medium tabular-nums",
+              DELTA_TONE[delta.tone] ?? "text-muted-foreground",
+            )}
+          >
+            {delta.label}
+          </span>
+        )}
+      </span>
+      <span className="truncate text-xs leading-snug text-muted-foreground">{hint}</span>
+      {pct != null && (
+        <span
+          className="mt-attached block h-0.5 w-full bg-muted"
+          role="progressbar"
+          aria-label={`${label} progress`}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(pct * 100)}
+        >
+          <span
+            className="block h-full bg-primary transition-[width] duration-300"
+            style={{ width: `${Math.round(pct * 100)}%` }}
+          />
+        </span>
+      )}
+    </>
+  ) : (
     <>
       <span className="flex min-w-0 items-center gap-attached">
         <PlainIcon name={icon} size={13} tone="muted" className="shrink-0" aria-hidden="true" />
@@ -140,13 +187,22 @@ export function MetricCell({
       </span>
     </>
   );
-  const cellClassName = cn(
-    "flex min-w-0 flex-col gap-attached bg-card px-region py-region text-left",
-    interactive
-      ? "cursor-pointer transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 sm:px-5 sm:py-5"
-      : "cursor-default",
-    className,
-  );
+  const cellClassName = ruled
+    ? cn(
+        "flex min-w-0 flex-col gap-attached bg-background px-region py-grouped text-left",
+        "odd:pl-0 md:pl-region md:first:pl-0 md:last:pr-0",
+        interactive
+          ? "cursor-pointer transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+          : "cursor-default",
+        className,
+      )
+    : cn(
+        "flex min-w-0 flex-col gap-attached bg-card px-region py-region text-left",
+        interactive
+          ? "cursor-pointer transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 sm:px-5 sm:py-5"
+          : "cursor-default",
+        className,
+      );
   if (href) {
     return (
       <Link href={href} className={cellClassName} aria-label={accessibleValue}>
@@ -174,11 +230,19 @@ export function MetricCell({
  * grid inside, two cells wide on phones, four from md. The gap-px trick draws
  * every interior divider at any column count without per-cell border math.
  */
-export function MetricBand({ children, className, ...props }: HTMLAttributes<HTMLDivElement>) {
+export function MetricBand({
+  children,
+  className,
+  variant = "band",
+  ...props
+}: HTMLAttributes<HTMLDivElement> & { variant?: "band" | "ruled" }) {
   return (
     <div
       className={cn(
-        "grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-border shadow-[inset_0_0_0_1px_var(--border)] md:grid-cols-4",
+        "grid grid-cols-2 gap-px overflow-hidden bg-border",
+        variant === "ruled"
+          ? "border-y border-border"
+          : "rounded-2xl shadow-[inset_0_0_0_1px_var(--border)] md:grid-cols-4",
         className,
       )}
       {...props}
@@ -196,27 +260,34 @@ export function MetricStripSkeleton({
   ring = false,
   count = 4,
   className,
+  variant = "band",
 }: {
   label: string;
   ring?: boolean;
   count?: number;
   className?: string;
+  variant?: "band" | "ruled";
 }) {
+  const ruled = variant === "ruled";
   return (
     <div aria-busy="true" aria-label={label}>
-      <MetricBand className={className}>
+      <MetricBand className={className} variant={variant}>
         {Array.from({ length: count }).map((_, index) => (
           <div
             key={index}
-            className="flex flex-col gap-related bg-card px-region py-region sm:px-5 sm:py-5"
+            className={
+              ruled
+                ? "flex flex-col gap-attached bg-background px-region py-grouped odd:pl-0 md:pl-region md:first:pl-0 md:last:pr-0"
+                : "flex flex-col gap-related bg-card px-region py-region sm:px-5 sm:py-5"
+            }
           >
             <Skeleton width={80} height={12} />
             <div className="flex items-center justify-between gap-related">
-              <Skeleton width={80} height={28} />
-              {index === 0 && ring && <Skeleton shape="circle" width={30} />}
+              <Skeleton width={80} height={ruled ? 24 : 28} />
+              {!ruled && index === 0 && ring && <Skeleton shape="circle" width={30} />}
             </div>
             <Skeleton width={96} height={12} />
-            <Skeleton height={2} className="mt-attached" />
+            {!ruled && <Skeleton height={2} className="mt-attached" />}
           </div>
         ))}
       </MetricBand>

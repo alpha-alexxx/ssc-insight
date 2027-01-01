@@ -2,7 +2,6 @@
 import { MetricBand, MetricCell } from "@/components/ui/metric-strip";
 import { shortDate } from "@/platform/format";
 import {
-  isMockType,
   nextMockDay,
   weekRange,
   type PlanDayView,
@@ -17,14 +16,13 @@ import {
 } from "@/features/study-plan/calendar-entries";
 
 /**
- * The calendar's divided metric strip: next mock, plan completion, this week's
- * load, and scheduled mocks done — all derived from the plan payload, with the
- * personal layer's outstanding count folded into the "this week" hint when it
- * is visible. Two cells are deliberately static: they have no surface to open,
- * and inventing one would be worse than the documented exception.
+ * The calendar's overview readings: next mock, plan completion and this week's
+ * load — three quiet ruled readings derived from the plan payload, with the
+ * personal layer's count folded into the "this week" hint when it is visible.
  *
- * The strip is the shared `metric-strip` family — the same band and cells the
- * dashboard overview and the history KPIs render.
+ * Still the shared `metric-strip` family, in its `ruled` variant: no card, no
+ * icons, no chevrons and no duplicate gauge, so the readings sit between two
+ * hairlines instead of inside a second boxed strip.
  */
 export function CalendarMetrics({
   index,
@@ -64,11 +62,14 @@ export function CalendarMetrics({
 
   const planPct =
     totals.plan.total === 0 ? 0 : Math.round((totals.plan.done / totals.plan.total) * 100);
-  const mocks = days.flatMap((day) => day.tasks.filter((task) => isMockType(task.type)));
-  const mocksDone = mocks.filter((task) => task.completed).length;
 
   return (
-    <MetricBand role="group" aria-label="Calendar overview">
+    <MetricBand
+      role="group"
+      aria-label="Calendar overview"
+      variant="ruled"
+      className="grid-cols-1 md:grid-cols-3"
+    >
       <MetricCell
         label="Next mock"
         icon="file"
@@ -81,6 +82,7 @@ export function CalendarMetrics({
               : "No mock scheduled"
         }
         pct={null}
+        variant="ruled"
         onClick={next ? () => onOpenNextMock(next) : undefined}
       />
       <MetricCell
@@ -90,6 +92,7 @@ export function CalendarMetrics({
         roll={{ value: planPct, suffix: "%" }}
         hint={`${totals.plan.done} of ${totals.plan.total} scheduled`}
         pct={planPct / 100}
+        variant="ruled"
         onClick={
           days.length
             ? () => {
@@ -122,14 +125,8 @@ export function CalendarMetrics({
               (weekCounts.planTotal + weekCounts.plansTotal)
             : null
         }
+        variant="ruled"
         onClick={onOpenWeek}
-      />
-      <MetricCell
-        label="Mocks done"
-        icon="success"
-        value={`${mocksDone}/${mocks.length}`}
-        hint="Scheduled mocks completed"
-        pct={mocks.length > 0 ? mocksDone / mocks.length : null}
       />
     </MetricBand>
   );

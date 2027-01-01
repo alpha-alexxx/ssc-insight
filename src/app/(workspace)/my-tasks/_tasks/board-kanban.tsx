@@ -122,7 +122,7 @@ export function BoardKanban({
           chips: (
             <>
               {name && color ? (
-                <span className="inline-flex max-w-36 items-center gap-1 truncate rounded-full bg-muted px-1.5 py-0.5">
+                <span className="inline-flex max-w-36 items-center gap-1 truncate">
                   <span
                     aria-hidden="true"
                     className="size-1.5 shrink-0 rounded-full"
@@ -390,8 +390,7 @@ export function BoardKanban({
 
 function cnPriority(priority: string, done: boolean) {
   if (done) return "text-muted-foreground/50";
-  if (priority === "high")
-    return "rounded-full bg-primary/10 px-1.5 py-0.5 font-medium text-primary";
+  if (priority === "high") return "font-medium text-primary";
   if (priority === "low") return "text-muted-foreground/70";
   return "text-muted-foreground/50";
 }

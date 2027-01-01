@@ -497,7 +497,7 @@ export function CalendarView({
     <div className="flex min-w-0 flex-col @container/cal-page">
       <PageHeader
         title="Study calendar"
-        description="Scheduled tests and revision, your own tasks, and every result you have logged — one ledger."
+        description="Scheduled tests and revision, your own tasks, and the results you have logged."
         icon={
           <span
             aria-hidden="true"
@@ -553,7 +553,7 @@ export function CalendarView({
       </div>
 
       <div className="cal-heatmap mt-4">
-        <CalendarSurface meta="Year progress · every completed unit and logged mock">
+        <CalendarSurface meta="Year progress">
           <YearHeatmap index={index} today={today} onCellSelect={selectDay} />
         </CalendarSurface>
       </div>
@@ -692,12 +692,12 @@ function currentPath(): string | undefined {
   return `${window.location.pathname}${window.location.search}`;
 }
 
-/** One context line for the month surface: the plan's relation to the month
- * being viewed, said once. */
-function monthMeta(selected: string, planStart: string, planEnd: string): string {
+/** One context line for the month surface only when the month sits outside
+ * the plan; inside the plan the grid needs no caption. */
+function monthMeta(selected: string, planStart: string, planEnd: string): string | null {
   if (selected < planStart) return `Before the plan · it starts ${shortDate(planStart)}`;
   if (selected > planEnd) return `After the plan · it ended ${shortDate(planEnd)}`;
-  return "Select any date to open its ledger";
+  return null;
 }
 
 function weekStart(iso: string): string {

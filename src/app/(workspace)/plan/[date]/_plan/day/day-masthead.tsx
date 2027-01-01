@@ -3,7 +3,6 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Icon, PlainIcon } from "@/components/ui/icon";
 import { NumberRoll } from "@/components/ui/number-roll";
-import { ProgressRule } from "@/features/study-plan/client/plan-shared";
 import { dayTypeLabel } from "@/features/study-plan/view-model";
 import { cn } from "@/components/ui/class-names";
 
@@ -14,7 +13,8 @@ import { cn } from "@/components/ui/class-names";
  * position in a 50-day schedule, three live figures and a state (past, today,
  * upcoming), which is more than one title line can hold. The header keeps the
  * house grammar — square rules, serif display, no shadow — and puts the date
- * line *beneath* the title, so nothing is an eyebrow above the heading.
+ * line *beneath* the title, so nothing is an eyebrow above the heading. Each
+ * figure is one reading (a fraction); no second gauge repeats it.
  *
  * Day stepping is one bordered group; Calendar and Week are quiet links; the
  * primary action is the only filled control on the page above the fold.
@@ -143,7 +143,7 @@ export function DayMasthead({
               >
                 {stateLabel}
               </span>
-              <span className="font-medium text-primary" title={dayType}>
+              <span className="text-muted-foreground" title={dayType}>
                 {dayTypeLabel(dayType)}
               </span>
             </p>
@@ -167,18 +167,13 @@ export function DayMasthead({
 function Figure({ label, done, total }: { label: string; done: number; total: number | null }) {
   return (
     <div className="min-w-0 px-3 first:pl-0 last:pr-0">
-      <p className="text-xs font-medium text-muted-foreground">{label}</p>
-      <p className="mt-0.5 font-serif text-xl leading-none tabular-nums text-foreground">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="mt-1 font-serif text-lg leading-none tabular-nums text-foreground">
         <NumberRoll value={done} />
         {total !== null ? (
           <span className="text-[13px] text-muted-foreground">/{total}</span>
         ) : null}
       </p>
-      {total !== null ? (
-        <ProgressRule done={done} total={total} label={`${label} progress`} className="mt-1.5" />
-      ) : (
-        <span className="mt-1.5 block h-0.5" aria-hidden="true" />
-      )}
     </div>
   );
 }

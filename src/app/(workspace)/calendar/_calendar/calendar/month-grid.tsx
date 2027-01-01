@@ -12,7 +12,6 @@ import {
   weekStartIso,
 } from "@/features/study-plan/view-model";
 import {
-  CALENDAR_LAYERS,
   countEntries,
   dayUnits,
   entriesFor,
@@ -24,7 +23,6 @@ import {
 import { progressFraction } from "@/platform/band-color";
 import { planItemTime } from "@/features/plans/domain";
 import {
-  LAYER_META,
   planItemPillClass,
   planItemRowClass,
   planItemTickClass,
@@ -153,7 +151,7 @@ export const MonthGrid = memo(function MonthGrid({
       {/* The ruled weekday strip — app-calendar-month's header block. */}
       <div
         aria-hidden="true"
-        className="grid grid-cols-7 overflow-hidden rounded-t-xl border-b border-border/60 shadow-[inset_0_0_0_1px_var(--border)]"
+        className="grid grid-cols-7 overflow-hidden border-x border-t border-border"
       >
         {WEEKDAYS.map((name) => (
           <div
@@ -166,7 +164,7 @@ export const MonthGrid = memo(function MonthGrid({
         ))}
       </div>
       <div
-        className="cal-month-slide overflow-hidden rounded-b-xl shadow-[inset_0_-1px_0_0_var(--border),inset_1px_0_0_0_var(--border),inset_-1px_0_0_0_var(--border)]"
+        className="cal-month-slide overflow-hidden border-x border-b border-border"
         key={monthKey}
         data-dir={slide}
       >
@@ -321,9 +319,6 @@ function MonthCell({
               aria-hidden="true"
             />
           ))}
-          <span className="ml-auto text-xs tabular-nums leading-none text-muted-foreground">
-            {entries.length}
-          </span>
         </span>
       )}
     </button>
@@ -422,25 +417,13 @@ function entryTickClass(entry: CalendarEntry): string {
 }
 
 /**
- * The grid's key: the four layer forms, then the plan category tints, then the
- * two date states. Layer identity is form (tinted / dashed / outline / stamp);
- * the hues belong to subject work only.
+ * The grid's key for the two date states only: the four layer forms are named
+ * by the toolbar toggles above, which carry the same swatches, so the key no
+ * longer repeats every layer label below the grid.
  */
 export function CalendarLegend() {
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-1 pt-3 text-xs text-muted-foreground">
-      {CALENDAR_LAYERS.map((layer) => (
-        <span key={layer} className="inline-flex items-center gap-1.5">
-          <span
-            className={cn(
-              "inline-block h-2.5 w-3.5 rounded-[var(--radius-xs)]",
-              LAYER_META[layer].swatch,
-            )}
-            aria-hidden="true"
-          />
-          {LAYER_META[layer].label}
-        </span>
-      ))}
       <span className="inline-flex items-center gap-1.5">
         <span
           className="inline-block size-2.5 rounded-full border border-primary"
