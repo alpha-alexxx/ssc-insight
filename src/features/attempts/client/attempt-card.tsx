@@ -100,9 +100,7 @@ function ScoreRing({ pct, size = 48 }: { pct: number; size?: number }) {
 function Vital({ label, value, tone }: { label: string; value: string; tone?: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-0.5 px-3 py-2 first:pl-3">
-      <dt className="truncate text-xs font-medium uppercase tracking-widest text-muted-foreground">
-        {label}
-      </dt>
+      <dt className="truncate text-xs font-medium text-muted-foreground">{label}</dt>
       <dd className={cn("truncate text-[13px] font-semibold tabular-nums text-foreground", tone)}>
         {value}
       </dd>

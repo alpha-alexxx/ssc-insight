@@ -1,4 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
+import { MetricStripSkeleton } from "@/components/ui/metric-strip";
 import { AttemptCardSkeleton } from "@/features/attempts/client/attempt-card";
 
 /** Loading skeleton for history — mirrors the route's real geometry. */
@@ -16,20 +17,25 @@ export default function HistoryLoading() {
         </div>
         <Skeleton width={128} height={36} />
       </div>
-      {/* The filter row */}
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <Skeleton width={224} height={36} />
-        <Skeleton width={128} height={36} />
-        <Skeleton width={128} height={36} />
-        <Skeleton width={160} height={36} />
+      {/* Ruled readings, matching the loaded MetricBand */}
+      <MetricStripSkeleton
+        label="Loading history readings"
+        variant="ruled"
+        className="md:grid-cols-4"
+      />
+      {/* The hairline filter band */}
+      <div className="flex flex-col gap-2 border-b border-border py-grouped sm:flex-row sm:flex-wrap sm:items-center sm:gap-2">
+        <Skeleton width={132} height={28} />
+        <Skeleton width={184} height={28} />
+        <Skeleton className="sm:ml-auto" width={208} height={28} />
       </div>
-      {/* The initial client frame uses the shared mock-card skeleton too. */}
-      <div className="rounded-2xl border border-border bg-card p-4 sm:px-6">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <Skeleton className="h-5 w-36" />
-          <Skeleton className="h-8 w-40" />
+      {/* The list section: header row, hairline, masonry */}
+      <div className="mt-region">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-grouped">
+          <Skeleton width={144} height={14} />
+          <Skeleton width={176} height={28} />
         </div>
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-3">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] gap-related border-t border-border pt-grouped">
           {Array.from({ length: 6 }, (_, i) => (
             <AttemptCardSkeleton key={i} />
           ))}

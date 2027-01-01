@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { DateRangePicker, type DateRange } from "@/components/ui/date-range-picker";
 import { Icon, PlainIcon } from "@/components/ui/icon";
 import { NumberRoll } from "@/components/ui/number-roll";
 import { TextMorph } from "@/components/ui/text-morph";
@@ -18,6 +19,9 @@ import { TextMorph } from "@/components/ui/text-morph";
  *             panel opens from the chip, values tick on and off)
  *   describe  with parse(), a sentence becomes filters: "high
  *             priority bugs from Maya" → three chips
+ *   range     a range field's step opens the date-range picker
+ *             (presets + month grid + Apply); Apply lands as one
+ *             "between" chip carrying the from/to day keys
  *   count     "37 of 128 issues" rolls as the filters change
  *
  * Filters are plain data ({ field, op, values | text | number |
@@ -26,7 +30,7 @@ import { TextMorph } from "@/components/ui/text-morph";
  * on the page while nothing is being typed.
  * ───────────────────────────────────────────────────────── */
 
-export type FilterFieldType = "option" | "text" | "number" | "date";
+export type FilterFieldType = "option" | "text" | "number" | "date" | "range";
 
 export interface FilterOption {
   value: string;
@@ -51,7 +55,9 @@ export type Filter =
   | { id: string; field: string; op: "is" | "is not"; values: string[] }
   | { id: string; field: string; op: "contains" | "does not contain"; text: string }
   | { id: string; field: string; op: "at least" | "at most" | "is exactly"; number: number }
-  | { id: string; field: string; op: "within" | "older than"; days: number };
+  | { id: string; field: string; op: "within" | "older than"; days: number }
+  /** Two day keys ("YYYY-MM-DD"), inclusive on both ends; either may be open. */
+  | { id: string; field: string; op: "between"; from?: string; to?: string };
 
 type Without<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 /** A filter before it has an id: what parse() returns. */
@@ -152,6 +158,23 @@ const OPS: Record<FilterFieldType, Filter["op"][]> = {
   text: ["contains", "does not contain"],
   number: ["at least", "at most", "is exactly"],
   date: ["within", "older than"],
+  range: ["between"],
+};
+
+/** A "YYYY-MM-DD" key as local midnight; null when it isn't one. */
+const parseDayKey = (key: string): Date | null => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key);
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+};
+
+/** The local date as a "YYYY-MM-DD" key (never toISOString: east of Greenwich that lands a day early). */
+const dayKeyOf = (d: Date): string =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+const shortDay = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
+const dayKeyLabel = (key: string): string => {
+  const d = parseDayKey(key);
+  return d ? shortDay.format(d) : key;
 };
 
 /** The words a chip shows for a filter: "is any of", "Todo +2". */
@@ -179,6 +202,19 @@ function words(f: Filter | NewFilter, field: FilterField | undefined, num: Intl.
       icon: undefined,
     };
   if ("number" in f) return { op: f.op, value: num.format(f.number), icon: undefined };
+  if (f.op === "between")
+    return {
+      op: "between",
+      value:
+        f.from && f.to
+          ? `${dayKeyLabel(f.from)} – ${dayKeyLabel(f.to)}`
+          : f.from
+            ? `from ${dayKeyLabel(f.from)}`
+            : f.to
+              ? `until ${dayKeyLabel(f.to)}`
+              : "any date",
+      icon: undefined,
+    };
   return { op: f.op, value: dayLabel(f.days), icon: undefined };
 }
 
@@ -189,7 +225,9 @@ export function matchFilters<T>(
   fields: FilterField<T>[],
   now = Date.now(),
 ): T[] {
-  const live = filters.filter((f) => !("values" in f) || f.values.length);
+  const live = filters.filter((f) =>
+    f.op === "between" ? Boolean(f.from || f.to) : !("values" in f) || f.values.length,
+  );
   if (!live.length) return rows;
   const byId = new Map(fields.map((f) => [f.id, f]));
   return rows.filter((row) =>
@@ -231,6 +269,24 @@ export function matchFilters<T>(
                 : NaN;
           if (Number.isNaN(t)) return false;
           return f.op === "within" ? t >= now - f.days * DAY : t < now - f.days * DAY;
+        }
+        case "between": {
+          // Day keys compare as strings; a Date or timestamp is read in the
+          // runner's own timezone, which is the one its day keys came from.
+          const key =
+            raw instanceof Date
+              ? dayKeyOf(raw)
+              : typeof raw === "string"
+                ? /^\d{4}-\d{2}-\d{2}/.test(raw)
+                  ? raw.slice(0, 10)
+                  : Number.isNaN(new Date(raw).getTime())
+                    ? null
+                    : dayKeyOf(new Date(raw))
+                : typeof raw === "number"
+                  ? dayKeyOf(new Date(raw))
+                  : null;
+          if (!key) return false;
+          return (!f.from || key >= f.from) && (!f.to || key <= f.to);
         }
       }
     }),
@@ -391,6 +447,65 @@ function CheckBox({ on, reduced }: { on: boolean; reduced: boolean }) {
   );
 }
 
+/** The panel's range step: the shared date-range picker (presets, month grid, Apply) behind one row. */
+function RangeStep({
+  from,
+  to,
+  onApply,
+  onOpenChange,
+}: {
+  from?: string;
+  to?: string;
+  onApply: (from: string | undefined, to: string | undefined) => void;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const start = from ? parseDayKey(from) : null;
+  const end = to ? parseDayKey(to) : null;
+  const value: DateRange | null =
+    start && end
+      ? { start, end }
+      : start
+        ? { start, end: start }
+        : end
+          ? { start: end, end }
+          : null;
+  const shown =
+    from && to
+      ? `${dayKeyLabel(from)} – ${dayKeyLabel(to)}`
+      : from
+        ? `from ${dayKeyLabel(from)}`
+        : to
+          ? `until ${dayKeyLabel(to)}`
+          : "Any date";
+  return (
+    <div className="p-1">
+      <DateRangePicker
+        value={value}
+        placeholder="Any date"
+        portal
+        onOpenChange={onOpenChange}
+        onValueChange={(range) => onApply(dayKeyOf(range.start), dayKeyOf(range.end))}
+        onClear={() => onApply(undefined, undefined)}
+        trigger={
+          <button
+            type="button"
+            className={`flex h-8 w-full cursor-pointer items-center gap-2 rounded-[var(--radius-control)] px-2 text-left text-[13px] text-foreground/90 transition-colors hover:bg-accent ${FOCUS}`}
+          >
+            <span
+              className="flex size-4 shrink-0 items-center justify-center text-muted-foreground [&_svg]:size-3.5"
+              aria-hidden="true"
+            >
+              <PlainIcon name="calendar" strokeWidth={1.75} />
+            </span>
+            <span className="min-w-0 flex-1 truncate">{shown}</span>
+            <span className="shrink-0 text-[12px] text-muted-foreground">Pick dates</span>
+          </button>
+        }
+      />
+    </div>
+  );
+}
+
 export function FilterBar({
   fields,
   value: controlled,
@@ -432,6 +547,9 @@ export function FilterBar({
   );
   const [slide, setSlide] = React.useState({ dir: 0, key: 0 });
   const [announce, setAnnounce] = React.useState("");
+  /* The range step's own date picker floats over the panel; while it is open
+     a press outside the panel belongs to it, not to the bar. */
+  const [pickerOpen, setPickerOpen] = React.useState(false);
 
   const wrapRef = React.useRef<HTMLDivElement>(null);
   const listRef = React.useRef<HTMLDivElement>(null);
@@ -498,12 +616,14 @@ export function FilterBar({
     setLeaving(null);
     setSlide((s) => ({ dir: 0, key: s.key + 1 }));
     setParsing({ status: "idle" });
+    setPickerOpen(false);
     setPhase(reduced ? "open" : "opening");
   };
 
   const close = React.useCallback(
     (refocus = true) => {
       window.clearTimeout(timer.current);
+      setPickerOpen(false);
       // A chip whose values were all ticked off goes when the panel closes.
       const empty = filtersRef.current.filter((f) => "values" in f && !f.values.length);
       if (empty.length) {
@@ -561,13 +681,13 @@ export function FilterBar({
 
   // A press outside closes it.
   React.useEffect(() => {
-    if (!menu || phase === "closing") return;
+    if (!menu || phase === "closing" || pickerOpen) return;
     const onDown = (e: PointerEvent) => {
       if (!wrapRef.current?.contains(e.target as Node)) close(false);
     };
     document.addEventListener("pointerdown", onDown);
     return () => document.removeEventListener("pointerdown", onDown);
-  }, [menu, phase, close]);
+  }, [menu, phase, close, pickerOpen]);
 
   // F (or your key) opens it from anywhere, unless something is being typed.
   React.useEffect(() => {
@@ -614,6 +734,8 @@ export function FilterBar({
       return out;
     }
     const field = stepField;
+    // A range field's step is the date picker itself, not a list of rows.
+    if (field.type === "range") return [];
     if (field.type === "option") {
       const ticked = editing && "values" in editing ? editing.values : [];
       const out: Row[] = (field.options ?? [])
@@ -701,6 +823,40 @@ export function FilterBar({
     const next = merge(filtersRef.current, draft, added);
     commit(next, true, added);
     say(`Filter added: ${sentence(draft)}.`);
+  };
+
+  /** Apply or clear the date picker's answer for a range field. */
+  const applyRange = (
+    field: FilterField,
+    current: Filter | undefined,
+    from?: string,
+    to?: string,
+  ) => {
+    const empty = !from && !to;
+    if (empty) {
+      if (current) {
+        commit(filtersRef.current.filter((f) => f.id !== current.id));
+        say(`Removed ${field.label} filter.`);
+      }
+      close();
+      return;
+    }
+    const draft: NewFilter = { field: field.id, op: "between", from, to };
+    if (current) {
+      commit(
+        filtersRef.current.map((f) =>
+          f.id === current.id ? ({ ...draft, id: current.id } as Filter) : f,
+        ),
+        false,
+      );
+      say(`Filter changed: ${sentence(draft)}.`);
+    } else {
+      const added: string[] = [];
+      const next = merge(filtersRef.current, draft, added);
+      commit(next, true, added);
+      say(`Filter added: ${sentence(draft)}.`);
+    }
+    close();
   };
 
   const toggleValue = (field: FilterField, option: FilterOption) => {
@@ -1000,6 +1156,7 @@ export function FilterBar({
       onBlur={(e) => {
         // Focus leaving for another window (a screenshot, a switch of app) keeps it open; leaving the bar closes it.
         if (
+          pickerOpen ||
           !menu ||
           phase === "closing" ||
           !document.hasFocus() ||
@@ -1022,6 +1179,8 @@ export function FilterBar({
             const field = fieldOf(f.field);
             const w = words(f, field, num);
             const isOpen = mounted && editing?.id === f.id && phase !== "closing";
+            // A single-op field (a range) has nothing to flip to.
+            const flippable = (OPS[field?.type ?? "option"] ?? []).length > 1;
             return (
               <div
                 key={f.id}
@@ -1035,15 +1194,21 @@ export function FilterBar({
                   {field?.label ?? f.field}
                 </span>
                 <span aria-hidden="true" className="h-3.5 w-px bg-border" />
-                <button
-                  type="button"
-                  onClick={() => flipOp(f)}
-                  aria-label={`${field?.label}: “${w.op}”. Change it`}
-                  title="Change"
-                  className={`mx-0.5 inline-flex h-6 cursor-pointer items-center whitespace-nowrap rounded-full px-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground ${FOCUS}`}
-                >
-                  <TextMorph>{w.op}</TextMorph>
-                </button>
+                {flippable ? (
+                  <button
+                    type="button"
+                    onClick={() => flipOp(f)}
+                    aria-label={`${field?.label}: “${w.op}”. Change it`}
+                    title="Change"
+                    className={`mx-0.5 inline-flex h-6 cursor-pointer items-center whitespace-nowrap rounded-full px-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground ${FOCUS}`}
+                  >
+                    <TextMorph>{w.op}</TextMorph>
+                  </button>
+                ) : (
+                  <span className="mx-0.5 inline-flex h-6 items-center whitespace-nowrap px-1.5 text-muted-foreground">
+                    {w.op}
+                  </span>
+                )}
                 <span aria-hidden="true" className="h-3.5 w-px bg-border" />
                 <button
                   type="button"
@@ -1208,81 +1373,98 @@ export function FilterBar({
                   {stepField?.icon ?? <PlainIcon name="filter" strokeWidth={1.75} />}
                 </span>
               )}
-              <input
-                ref={inputRef}
-                role="combobox"
-                aria-expanded={expanded}
-                aria-controls={listId}
-                aria-autocomplete="list"
-                aria-activedescendant={choosable.length ? optionId(activeIndex) : undefined}
-                aria-label={placeholder}
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setActive(0);
-                  if (parsing.status === "error") setParsing({ status: "idle" });
-                }}
-                onKeyDown={onInputKey}
-                placeholder={placeholder}
-                inputMode={
-                  stepField?.type === "number" || stepField?.type === "date" ? "decimal" : undefined
-                }
-                className="h-9 min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-muted-foreground [@media(pointer:coarse)]:text-[16px]"
-              />
-            </div>
-            <div className="relative max-h-[296px] overflow-y-auto overflow-x-clip p-1">
-              <div
-                key={slide.key}
-                id={listId}
-                role="listbox"
-                aria-label={stepField ? stepField.label : "Properties"}
-                aria-multiselectable={stepField?.type === "option" ? true : undefined}
-                className="relative"
-                ref={(el) => {
-                  if (!el || !slide.dir || el.dataset.in || reduced) return;
-                  el.dataset.in = "1";
-                  el.animate(
-                    [
-                      { transform: `translateX(${slide.dir * 16}px)`, opacity: 0 },
-                      { transform: "none", opacity: 1 },
-                    ],
-                    { duration: 240, easing: EASE, fill: "backwards" },
-                  );
-                }}
-              >
-                {/* The highlight glides between rows; rows are a fixed height, so its place needs no measuring. */}
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 top-0 h-8 rounded-[var(--radius-control)] bg-accent"
-                  style={{
-                    transform: `translateY(${activeIndex * ROW}px)`,
-                    opacity: choosable.length ? 1 : 0,
-                    transition: reduced ? "none" : `transform 160ms ${UI}`,
+              {stepField?.type === "range" ? (
+                <span className="min-w-0 flex-1 truncate text-[13px] text-foreground">
+                  {stepField.label}
+                </span>
+              ) : (
+                <input
+                  ref={inputRef}
+                  role="combobox"
+                  aria-expanded={expanded}
+                  aria-controls={listId}
+                  aria-autocomplete="list"
+                  aria-activedescendant={choosable.length ? optionId(activeIndex) : undefined}
+                  aria-label={placeholder}
+                  value={query}
+                  onChange={(e) => {
+                    setQuery(e.target.value);
+                    setActive(0);
+                    if (parsing.status === "error") setParsing({ status: "idle" });
                   }}
+                  onKeyDown={onInputKey}
+                  placeholder={placeholder}
+                  inputMode={
+                    stepField?.type === "number" || stepField?.type === "date"
+                      ? "decimal"
+                      : undefined
+                  }
+                  className="h-9 min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-muted-foreground [@media(pointer:coarse)]:text-[16px]"
                 />
-                {renderRows(rows, true)}
-              </div>
-              {leaving && (
-                <div
-                  key={leaving.key}
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-1 top-1"
-                  ref={(el) => {
-                    if (!el || el.dataset.out) return;
-                    el.dataset.out = "1";
-                    el.animate(
-                      [
-                        { transform: "none", opacity: 1 },
-                        { transform: `translateX(${-leaving.dir * 16}px)`, opacity: 0 },
-                      ],
-                      { duration: 160, easing: EASE, fill: "forwards" },
-                    ).onfinish = () => setLeaving((l) => (l?.key === leaving.key ? null : l));
-                  }}
-                >
-                  {renderRows(leaving.rows, false)}
-                </div>
               )}
             </div>
+            {stepField?.type === "range" ? (
+              <RangeStep
+                from={editing?.op === "between" ? editing.from : undefined}
+                to={editing?.op === "between" ? editing.to : undefined}
+                onOpenChange={setPickerOpen}
+                onApply={(from, to) => applyRange(stepField, editing, from, to)}
+              />
+            ) : (
+              <div className="relative max-h-[296px] overflow-y-auto overflow-x-clip p-1">
+                <div
+                  key={slide.key}
+                  id={listId}
+                  role="listbox"
+                  aria-label={stepField ? stepField.label : "Properties"}
+                  aria-multiselectable={stepField?.type === "option" ? true : undefined}
+                  className="relative"
+                  ref={(el) => {
+                    if (!el || !slide.dir || el.dataset.in || reduced) return;
+                    el.dataset.in = "1";
+                    el.animate(
+                      [
+                        { transform: `translateX(${slide.dir * 16}px)`, opacity: 0 },
+                        { transform: "none", opacity: 1 },
+                      ],
+                      { duration: 240, easing: EASE, fill: "backwards" },
+                    );
+                  }}
+                >
+                  {/* The highlight glides between rows; rows are a fixed height, so its place needs no measuring. */}
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 top-0 h-8 rounded-[var(--radius-control)] bg-accent"
+                    style={{
+                      transform: `translateY(${activeIndex * ROW}px)`,
+                      opacity: choosable.length ? 1 : 0,
+                      transition: reduced ? "none" : `transform 160ms ${UI}`,
+                    }}
+                  />
+                  {renderRows(rows, true)}
+                </div>
+                {leaving && (
+                  <div
+                    key={leaving.key}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-1 top-1"
+                    ref={(el) => {
+                      if (!el || el.dataset.out) return;
+                      el.dataset.out = "1";
+                      el.animate(
+                        [
+                          { transform: "none", opacity: 1 },
+                          { transform: `translateX(${-leaving.dir * 16}px)`, opacity: 0 },
+                        ],
+                        { duration: 160, easing: EASE, fill: "forwards" },
+                      ).onfinish = () => setLeaving((l) => (l?.key === leaving.key ? null : l));
+                    }}
+                  >
+                    {renderRows(leaving.rows, false)}
+                  </div>
+                )}
+              </div>
+            )}
             {editing && stepField?.type === "option" && (
               <div className="flex h-9 items-center justify-between border-t border-border pl-3 pr-1.5 text-[12px] text-muted-foreground">
                 <span className="tabular-nums">

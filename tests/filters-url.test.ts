@@ -52,6 +52,56 @@ test("multi-check filters serialize sorted, comma-joined, and round-trip", () =>
   });
 });
 
+test("negated and tier-list filters round-trip without changing legacy URLs", () => {
+  const url = serializeWorkspaceState("/history", {
+    filters: {
+      type: "sectional",
+      typeNot: "full",
+      subject: ["quant"],
+      subjectNot: ["ga"],
+      platform: ["RBE", "Testbook"],
+      platformNot: ["Careerwill"],
+      tierIn: ["tier1", "tier2"],
+      tierNot: ["tier3"],
+      from: "2026-01-01",
+      to: "2026-01-31",
+    },
+    scope: DEFAULT_SCOPE,
+    list: defaultListState,
+  });
+  assert.equal(
+    url,
+    "/history?type=sectional&typeNot=full&from=2026-01-01&to=2026-01-31&subject=quant&subjectNot=ga&platform=RBE,Testbook&platformNot=Careerwill&tierIn=tier1,tier2&tierNot=tier3",
+  );
+  assert.deepEqual(parseWorkspaceState(url.slice(url.indexOf("?"))).filters, {
+    type: "sectional",
+    typeNot: "full",
+    from: "2026-01-01",
+    to: "2026-01-31",
+    subject: ["quant"],
+    subjectNot: ["ga"],
+    platform: ["RBE", "Testbook"],
+    platformNot: ["Careerwill"],
+    tierIn: ["tier1", "tier2"],
+    tierNot: ["tier3"],
+  });
+  // Legacy URLs still parse exactly as before: no negated keys are invented.
+  assert.deepEqual(parseWorkspaceState("?type=full&tier=tier2").filters, {
+    type: "full",
+    tier: "tier2",
+  });
+});
+
+test("repeated negated keys parse to one list and bad values drop only their own filter", () => {
+  const repeated = parseWorkspaceState("?platformNot=RBE&platformNot=Testbook&subjectNot=quant,ga");
+  assert.deepEqual(repeated.filters, {
+    platformNot: ["RBE", "Testbook"],
+    subjectNot: ["quant", "ga"],
+  });
+  const bad = parseWorkspaceState("?subjectNot=quant,bogus&platformNot=Testbook&typeNot=nope");
+  assert.deepEqual(bad.filters, { platformNot: ["Testbook"] });
+});
+
 test("repeated keys and comma-joined deep links parse to one list", () => {
   const repeated = parseWorkspaceState("?platform=Testbook&platform=RBE");
   assert.deepEqual(repeated.filters.platform, ["Testbook", "RBE"]);

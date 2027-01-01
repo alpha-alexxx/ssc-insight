@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { describeError } from "@/components/ui/route-error";
 
@@ -22,32 +23,31 @@ export default function HistoryError({ error, retry }: { error: unknown; retry: 
 
   return (
     <div role="alert" className="mx-auto w-full max-w-lg px-5 py-16">
-      <div className="rounded-2xl bg-card p-8 shadow-[inset_0_0_0_1px_var(--border)]">
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-          Something went wrong
-        </p>
-        <h1 className="mt-2 font-serif text-2xl leading-tight text-foreground">
+      <div className="border-y border-border py-region">
+        <h1 className="font-serif text-2xl leading-tight text-foreground">
           Your mock history didn&apos;t load
         </h1>
-        <p className="mt-4 text-sm leading-6 text-muted-foreground">
+        <p className="mt-related text-sm leading-6 text-muted-foreground">
           We couldn&apos;t render the saved results list. Try again to reload it.
         </p>
         {message ? (
-          <p className="mt-4 rounded-[var(--radius-panel)] bg-muted/60 px-3 py-2 text-xs leading-5 text-muted-foreground">
+          <p className="mt-related text-xs leading-5 text-muted-foreground">
             {message}
-            {digest ? <span className="mt-1 block opacity-70">Reference: {digest}</span> : null}
+            {digest ? (
+              <span className="mt-attached block opacity-70">Reference: {digest}</span>
+            ) : null}
           </p>
         ) : null}
-        <div className="mt-7 flex flex-wrap items-center gap-3">
+        <div className="mt-region flex flex-wrap items-center gap-related">
           <Button onClick={retry}>Try again</Button>
-          <a
+          <Link
             href="/dashboard"
-            className="inline-flex items-center justify-center rounded-full px-5 py-2 text-sm font-medium text-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent"
+            className="inline-flex h-9 items-center rounded-full px-4 text-[13px] font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
           >
             Go to dashboard
-          </a>
+          </Link>
         </div>
-        <p className="mt-6 text-xs text-muted-foreground">
+        <p className="mt-region text-xs text-muted-foreground">
           Your saved mocks, plan progress and settings are untouched.
         </p>
       </div>

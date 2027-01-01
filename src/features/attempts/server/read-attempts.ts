@@ -37,13 +37,23 @@ export function attemptFiltersFrom(
   return {
     examId: ctx?.activeExamId,
     type: list.type,
+    typeNot: list.typeNot,
     subject: list.subject,
+    subjectNot: list.subjectNot,
     platform: list.platform,
+    platformNot: list.platformNot,
     from: list.from,
     to: list.to,
     search: list.search,
-    // attemptWhere skips "all", so the combined view stays unfiltered.
-    tier: list.tier ?? ctx?.activeTierId,
+    // attemptWhere skips "all", so the combined view stays unfiltered. A tier
+    // chip already names the tiers the reader wants (or excludes), so the
+    // switcher's default scope must not be injected on top of it — the reader
+    // asked about tiers the switcher is not scoped to, and `tier A + not tier
+    // B` would silently narrow the answer to A.
+    tier:
+      list.tier ?? (list.tierIn?.length || list.tierNot?.length ? undefined : ctx?.activeTierId),
+    tierIn: list.tierIn,
+    tierNot: list.tierNot,
   };
 }
 
@@ -59,12 +69,17 @@ export function attemptFiltersFrom(
 export function clientFiltersFrom(list: ReturnType<typeof attemptListSchema.parse>): Filters {
   return filtersSchema.parse({
     type: list.type,
+    typeNot: list.typeNot,
     subject: list.subject,
+    subjectNot: list.subjectNot,
     platform: list.platform,
+    platformNot: list.platformNot,
     from: list.from,
     to: list.to,
     search: list.search,
     tier: list.tier,
+    tierIn: list.tierIn,
+    tierNot: list.tierNot,
   });
 }
 

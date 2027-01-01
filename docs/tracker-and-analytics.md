@@ -96,13 +96,15 @@ An explicit tier filter selects the target's paper. History and Compare use pers
 ## Filters, refresh, and performance views
 
 `filtersSchema` in `domain.ts` and `src/platform/filters-url.ts` share the filter vocabulary.
-Platform and subject are multi-value arrays. Values within each filter match with OR.
+Platform, subject and tier are multi-value arrays (`platform`, `subject`, `tierIn`); `typeNot`, `subjectNot`, `platformNot` and `tierNot` carry "is not" chip exclusions. Values within an include filter match with OR; each exclude removes matching records.
+A legacy single `tier` still parses and still scopes the switcher views. When a tier chip sets `tierIn` or `tierNot`, `read-attempts.ts` suppresses the active-tier default so the reader's tier choice is not silently narrowed.
 Accept scalar, CSV, repeated keys, or arrays; deduplicate values and normalize `all` or empty to absent.
 Keep database `attemptWhere` and in-memory `filterAttempts` behavior equal.
 Subject multi-check controls belong to History and Compare, not analytical projections.
+History's filter band is the shared Hairline `FilterBar` through the pure `filter-bar-adapter.ts`; its `range` field renders the shared `DateRangePicker` and emits a `between` chip over `from`/`to` IST day keys.
 
 Serialize multi-values in sorted CSV order. Query-key serializers must use the same order.
-Platform values are free text; a literal comma cannot represent one platform in the CSV form.
+Platform values are free text; a literal comma cannot represent one platform in the CSV form. Tier ids are safe slugs and join raw like subjects.
 `history.replaceState` mirrors filters without an RSC navigation. Back changes routes, not filter history.
 Compare mirrors at most four selected IDs through `?ids=`.
 See [routing](routing.md) for route-specific exclusions and safe return links.

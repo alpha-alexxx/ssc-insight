@@ -1,64 +1,80 @@
 "use client";
-import { useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useUiStore } from "@/stores/ui-store";
 import { useQuery } from "@tanstack/react-query";
 import { PageHeader } from "@/components/ui/page-header";
 import { PlainIcon } from "@/components/ui/icon";
 import { Button } from "@/components/ui/button";
-import { ScopeFilters } from "@/features/attempts/client/scope-filters";
 import { StudyContextControl } from "@/app/(workspace)/_shell/study-context-control";
 import { useFiltersState } from "@/features/attempts/client/use-attempt-filters";
 import { useAnalyticsData } from "@/features/analytics/client";
+import { useExamScope } from "@/features/exams/client/use-exam-scope";
 import { attemptListQueryOptions } from "@/features/attempts/queries";
 import { useDebouncedValue } from "@/components/ui/hooks/use-debounced-value";
+import type { Filters } from "@/features/attempts/domain";
+import type { HistoryFilterContext } from "@/features/attempts/client/filter-bar-adapter";
+import { HistoryFilterBand } from "./history-filter-band";
 import { HistoryPanel } from "./history-panel";
 
 /**
- * Client shell for `/history`: paged record list, its filter row, and the
- * header. The refresh indicator now lives inside the panel so a filter change
- * does not push the list down. The list query is seeded by the page's server prefetch under the same
- * key, so the first paint contains the first page.
+ * Client shell for `/history`: the header, the Hairline filter band and the
+ * paged record list. The list query is seeded by the page's server prefetch
+ * under the same key, so the first paint contains the first page.
+ *
+ * Every filter write goes through the URL-backed `useFiltersState` hook: the
+ * band translates chips into the flat `Filters` contract, the hook mirrors it
+ * with `history.replaceState`, and the list query key follows. Search remains
+ * its own field beside the bar with the unified two-character gate and 350 ms
+ * debounce.
  */
 export function HistoryRoute() {
   const router = useRouter();
-  const s = useFiltersState();
+  const {
+    filters,
+    page,
+    pageSize,
+    sort,
+    dir,
+    updateFilters,
+    changeFilter,
+    setPage,
+    setPageSize,
+    changeSort,
+  } = useFiltersState();
+  const examScope = useExamScope();
   const { allAttempts } = useAnalyticsData({
     scope: "full",
-    filters: s.filters,
+    filters,
     // Analytics is not rendered here; the attempt list carries its own KPIs.
     enabled: false,
   });
 
   // The unified 350ms search debounce: a one-character query is too broad to
   // fetch, so it holds until the second character (or clears).
-  const debouncedSearch = useDebouncedValue(s.filters.search ?? "", 350);
+  const debouncedSearch = useDebouncedValue(filters.search ?? "", 350);
   const gated = useMemo(
     () => ({
-      ...s.filters,
+      ...filters,
       search: debouncedSearch.length >= 2 ? debouncedSearch : "",
     }),
-    [s.filters, debouncedSearch],
+    [filters, debouncedSearch],
   );
 
   const list = useQuery(
     attemptListQueryOptions({
       filters: gated,
-      page: s.page,
-      pageSize: s.pageSize,
-      sort: s.sort,
-      dir: s.dir,
+      page,
+      pageSize,
+      sort,
+      dir,
       withStats: true,
     }),
   );
 
   // A filter/sort/page-size change can leave the page past the end of the new
   // result set; clamp once the server answers.
-  const { page, setPage } = s;
   useEffect(() => {
-    // `s` is a fresh object every render, so the fields that matter are pulled
-    // out above and listed individually; depending on `s` would re-run this on
-    // every keystroke.
     if (list.data && page > list.data.pageCount) setPage(list.data.pageCount);
   }, [list.data, page, setPage]);
 
@@ -66,6 +82,37 @@ export function HistoryRoute() {
     () => [...new Set(allAttempts.map((a) => a.platform))].sort(),
     [allAttempts],
   );
+
+  // The bar's tier options come from the active exam's catalog. Custom exams
+  // are resolved too so a custom-exam reader gets the same chip.
+  const tiers = useMemo(() => {
+    const activeBuiltIn = examScope.exams?.builtIn.find(
+      (exam) => exam.id === examScope.activeExamId,
+    );
+    if (activeBuiltIn)
+      return activeBuiltIn.tiers.map((tier) => ({ id: tier.id, label: tier.label }));
+    const activeCustom = examScope.exams?.customExams.find(
+      (exam) => exam.id === examScope.activeExamId,
+    );
+    return (activeCustom?.tiers ?? []).map((tier) => ({ id: tier.id, label: tier.label }));
+  }, [examScope.exams, examScope.activeExamId]);
+
+  const filterContext = useMemo<HistoryFilterContext>(
+    () => ({ platforms, tiers }),
+    [platforms, tiers],
+  );
+
+  const handleFiltersChange = useCallback(
+    (next: Filters) => updateFilters(() => next),
+    [updateFilters],
+  );
+  const handleSearch = useCallback(
+    (value: string) => changeFilter("search", value),
+    [changeFilter],
+  );
+  // Clearing is ONE click: the bar chips, the date range and the search reset
+  // together, which is also the filtered-empty state's action.
+  const clearAll = useCallback(() => updateFilters(() => ({ type: "all" })), [updateFilters]);
 
   return (
     <div className="mx-auto w-full max-w-[1560px]">
@@ -85,38 +132,34 @@ export function HistoryRoute() {
           </>
         }
       />
-      <div className="mb-4 rounded-2xl bg-card px-3.5 py-3 shadow-[inset_0_0_0_1px_var(--border)] sm:px-5">
-        <ScopeFilters
-          mode="type"
-          scope={s.scope}
-          setScope={s.setScope}
-          filters={s.filters}
-          setFilters={s.updateFilters}
-          changeFilter={s.changeFilter}
-          platforms={platforms}
-          onReset={s.clearFilters}
-        />
-      </div>
       <HistoryPanel
         data={list.data}
         isFetching={list.isFetching}
         error={list.isError ? list.error : null}
-        onRetry={() => {
-          s.clearFilters();
-          void list.refetch();
-        }}
-        sort={{ key: s.sort, dir: s.dir }}
-        onSort={s.changeSort}
-        onPageChange={s.setPage}
-        onPageSizeChange={s.setPageSize}
-        search={s.filters.search ?? ""}
-        onSearch={(value) => s.changeFilter("search", value)}
+        onRetry={() => void list.refetch()}
+        onResetFilters={clearAll}
+        sort={{ key: sort, dir }}
+        onSort={changeSort}
+        onPageChange={setPage}
+        onPageSizeChange={setPageSize}
         onOpen={(attempt) => useUiStore.getState().openAttempt(attempt.id)}
         onAdd={() => router.push("/add")}
         // A comparison is a place: send the record to /compare with its id
         // selected, and let that page own its own selection state.
         onCompare={(attempt) => router.push(`/compare?ids=${attempt.id}`)}
         accountTotal={allAttempts.length}
+        band={
+          <HistoryFilterBand
+            filters={filters}
+            onFiltersChange={handleFiltersChange}
+            search={filters.search ?? ""}
+            onSearch={handleSearch}
+            onClearAll={clearAll}
+            context={filterContext}
+            count={list.data?.total}
+            total={allAttempts.length}
+          />
+        }
       />
     </div>
   );

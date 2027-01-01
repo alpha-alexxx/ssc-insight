@@ -154,6 +154,44 @@ test("Postgres filters preserve IST inclusive dates, subject relation and litera
   );
 });
 
+test("negated filters translate to Prisma not/notIn/none clauses alongside positives", () => {
+  assert.deepEqual(
+    attemptWhere({
+      type: "sectional",
+      typeNot: "full",
+      subject: ["quant"],
+      subjectNot: ["ga"],
+      platform: ["RBE"],
+      platformNot: ["Testbook"],
+      tierIn: ["tier1", "tier2"],
+      tierNot: ["tier3"],
+    }),
+    {
+      deletedAt: null,
+      tierId: { in: ["tier1", "tier2"], notIn: ["tier3"] },
+      type: { equals: "sectional", not: "full" },
+      subjects: {
+        some: { subjectId: { in: ["quant"] } },
+        none: { subjectId: { in: ["ga"] } },
+      },
+      platform: { in: ["RBE"], notIn: ["Testbook"] },
+    },
+  );
+  assert.deepEqual(attemptWhere({ typeNot: "full", platformNot: ["RBE"] }), {
+    deletedAt: null,
+    type: { not: "full" },
+    platform: { notIn: ["RBE"] },
+  });
+  assert.deepEqual(attemptWhere({ tierNot: ["tier2"] }), {
+    deletedAt: null,
+    tierId: { notIn: ["tier2"] },
+  });
+  assert.deepEqual(attemptWhere({ subjectNot: ["ga"] }), {
+    deletedAt: null,
+    subjects: { none: { subjectId: { in: ["ga"] } } },
+  });
+});
+
 test("search where-clauses sweep notes alongside name and platform", () => {
   const where = attemptWhere({ search: "mock" });
   assert.deepEqual(where.OR, [

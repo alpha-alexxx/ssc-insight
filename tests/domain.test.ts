@@ -160,6 +160,17 @@ test("IST date range includes the correct UTC boundaries", () => {
   const a = stored({ ...input, completedAt: "2026-10-23T19:00:00.000Z" });
   assert.equal(filterAttempts([a], { from: "2026-10-24", to: "2026-10-24" }).length, 1);
   assert.equal(filterAttempts([a], { from: "2026-10-25" }).length, 0);
+  // Negations match the server's semantics: a positive and a negative can
+  // coexist, and a subject exclusion drops an attempt with any matching row.
+  assert.equal(filterAttempts([a], { typeNot: "full" }).length, 0);
+  assert.equal(filterAttempts([a], { typeNot: "sectional" }).length, 1);
+  assert.equal(filterAttempts([a], { subjectNot: ["ga"] }).length, 0);
+  assert.equal(filterAttempts([a], { subjectNot: ["computer"] }).length, 1);
+  assert.equal(filterAttempts([a], { platformNot: ["Testbook"] }).length, 0);
+  assert.equal(filterAttempts([a], { platformNot: ["RBE"] }).length, 1);
+  assert.equal(filterAttempts([a], { tierIn: ["tier2"] }).length, 1);
+  assert.equal(filterAttempts([a], { tierIn: ["tier1"] }).length, 0);
+  assert.equal(filterAttempts([a], { tierNot: ["tier2"] }).length, 0);
 });
 test("ordered snapshots and duplicate key", () => {
   const rows = Array.from({ length: 10 }, (_, i) =>

@@ -25,13 +25,24 @@ import {
 // param drops only its own filter, not the whole state.
 const lenientFiltersSchema = filtersSchema.extend({
   type: filtersSchema.shape.type.catch(undefined),
+  typeNot: filtersSchema.shape.typeNot.catch(undefined),
   subject: filtersSchema.shape.subject.catch(undefined),
+  subjectNot: filtersSchema.shape.subjectNot.catch(undefined),
   tier: filtersSchema.shape.tier.catch(undefined),
+  tierIn: filtersSchema.shape.tierIn.catch(undefined),
+  tierNot: filtersSchema.shape.tierNot.catch(undefined),
   platform: filtersSchema.shape.platform.catch(undefined),
+  platformNot: filtersSchema.shape.platformNot.catch(undefined),
   search: filtersSchema.shape.search.catch(undefined),
   from: filtersSchema.shape.from.catch(undefined),
   to: filtersSchema.shape.to.catch(undefined),
 });
+
+// A negated param may arrive comma-joined or repeated, like the positive ones.
+function many(params: URLSearchParams, key: string): string[] | undefined {
+  const all = params.getAll(key);
+  return all.length ? all : undefined;
+}
 
 // List-state mirror (page/pageSize/sort/dir). One `page` param serves both
 // /history and /compare — each view owns its own page state and only the
@@ -132,18 +143,28 @@ export function parseWorkspaceState(search: string): WorkspaceUrlState {
   // repeated keys ("?platform=A&platform=B"); both parse to one list.
   const parsed = lenientFiltersSchema.parse({
     type: params.get("type") ?? undefined,
-    subject: params.getAll("subject").length ? params.getAll("subject") : undefined,
-    platform: params.getAll("platform").length ? params.getAll("platform") : undefined,
+    typeNot: params.get("typeNot") ?? undefined,
+    subject: many(params, "subject"),
+    subjectNot: many(params, "subjectNot"),
+    platform: many(params, "platform"),
+    platformNot: many(params, "platformNot"),
     tier: params.get("tier") ?? undefined,
+    tierIn: many(params, "tierIn"),
+    tierNot: many(params, "tierNot"),
     search: params.get("search") ?? undefined,
     from: params.get("from") ?? undefined,
     to: params.get("to") ?? undefined,
   });
   const filters: Filters = {};
   if (parsed.type) filters.type = parsed.type;
+  if (parsed.typeNot) filters.typeNot = parsed.typeNot;
   if (parsed.subject?.length) filters.subject = parsed.subject;
+  if (parsed.subjectNot?.length) filters.subjectNot = parsed.subjectNot;
   if (parsed.tier) filters.tier = parsed.tier;
+  if (parsed.tierIn?.length) filters.tierIn = parsed.tierIn;
+  if (parsed.tierNot?.length) filters.tierNot = parsed.tierNot;
   if (parsed.platform?.length) filters.platform = parsed.platform;
+  if (parsed.platformNot?.length) filters.platformNot = parsed.platformNot;
   if (parsed.search) filters.search = parsed.search;
   if (parsed.from) filters.from = parsed.from;
   if (parsed.to) filters.to = parsed.to;
@@ -166,6 +187,7 @@ export function serializeWorkspaceState(
 ): string {
   const params = new URLSearchParams();
   if (filters.type && filters.type !== "all") params.set("type", filters.type);
+  if (filters.typeNot) params.set("typeNot", filters.typeNot);
   if (filters.tier && filters.tier !== "all") params.set("tier", filters.tier);
   if (filters.search) params.set("search", filters.search);
   if (filters.from) params.set("from", filters.from);
@@ -178,8 +200,17 @@ export function serializeWorkspaceState(
   // itself contains a comma is not representable (the parse re-splits it).
   const rawParams: string[] = [];
   if (filters.subject?.length) rawParams.push(`subject=${[...filters.subject].sort().join(",")}`);
+  if (filters.subjectNot?.length)
+    rawParams.push(`subjectNot=${[...filters.subjectNot].sort().join(",")}`);
   if (filters.platform?.length)
     rawParams.push(`platform=${[...filters.platform].map(encodeURIComponent).sort().join(",")}`);
+  if (filters.platformNot?.length)
+    rawParams.push(
+      `platformNot=${[...filters.platformNot].map(encodeURIComponent).sort().join(",")}`,
+    );
+  // Tier ids are a safe slug charset, so they join raw like subjects do.
+  if (filters.tierIn?.length) rawParams.push(`tierIn=${[...filters.tierIn].sort().join(",")}`);
+  if (filters.tierNot?.length) rawParams.push(`tierNot=${[...filters.tierNot].sort().join(",")}`);
   // Neither default is worth a query param: "full" is /performance's initial
   // scope and "all" is the dashboard's fixed one.
   if (scope !== DEFAULT_SCOPE) params.set("scope", scope);

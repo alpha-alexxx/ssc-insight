@@ -25,11 +25,18 @@ export function filterAttempts(attempts: AnalyticsAttempt[], f: Filters) {
   return attempts.filter(
     (a) =>
       (!f.type || f.type === "all" || a.type === f.type) &&
+      (!f.typeNot || a.type !== f.typeNot) &&
       // Multi-check filters: an empty list filters nothing; a non-empty one
       // matches when ANY checked value is present (same OR as attemptWhere).
       (!f.subject?.length || a.subjects.some((s) => f.subject!.includes(s.subjectId))) &&
+      // Negated subjects exclude an attempt when ANY of its rows is listed —
+      // the same `none` rule attemptWhere uses.
+      (!f.subjectNot?.length || !a.subjects.some((s) => f.subjectNot!.includes(s.subjectId))) &&
       (!f.platform?.length || f.platform.includes(a.platform)) &&
+      (!f.platformNot?.length || !f.platformNot.includes(a.platform)) &&
       (!f.tier || f.tier === "all" || a.tierId === f.tier) &&
+      (!f.tierIn?.length || f.tierIn.includes(a.tierId)) &&
+      (!f.tierNot?.length || !f.tierNot.includes(a.tierId)) &&
       (!f.from ||
         new Date(a.completedAt).getTime() >= new Date(`${f.from}T00:00:00+05:30`).getTime()) &&
       (!f.to ||

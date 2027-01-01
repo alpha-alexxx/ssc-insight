@@ -247,14 +247,24 @@ export type Attempt = AttemptInput & {
 export type AnalyticsAttempt = Omit<Attempt, "notes">;
 export type Filters = {
   type?: string;
+  /** Mock type to exclude (the FilterBar's "is not" direction). */
+  typeNot?: string;
   /** Checked subjects; empty/absent means all. Multi-check select. */
   subject?: string[];
+  /** Subjects to exclude: an attempt is dropped when any row is one of these. */
+  subjectNot?: string[];
   /** Checked platforms; empty/absent means all. Multi-check select. */
   platform?: string[];
+  /** Platforms to exclude. */
+  platformNot?: string[];
   from?: string;
   to?: string;
   search?: string;
   tier?: string;
+  /** Tiers checked in the FilterBar (positive, OR across values). */
+  tierIn?: string[];
+  /** Exam tiers to exclude. */
+  tierNot?: string[];
   /** Set server-side from the user's active exam; never user input. */
   examId?: string;
 };
@@ -286,12 +296,19 @@ function multiFilter(item: z.ZodType<string>) {
 }
 export const filtersSchema = z.object({
   type: z.enum(["all", "full", "subject", "sectional"]).optional(),
+  // The negated direction the FilterBar's "is not" chip writes. Kept separate
+  // from `type` so a positive and a negative selection can coexist.
+  typeNot: z.enum(["full", "subject", "sectional"]).optional(),
   subject: multiFilter(z.enum(["quant", "reasoning", "english", "ga", "computer"])),
+  subjectNot: multiFilter(z.enum(["quant", "reasoning", "english", "ga", "computer"])),
   platform: multiFilter(z.string().min(1).max(80)),
+  platformNot: multiFilter(z.string().min(1).max(80)),
   search: z.string().max(150).optional(),
   from: z.iso.date().or(z.literal("")).optional(),
   to: z.iso.date().or(z.literal("")).optional(),
   tier: z.string().max(40).optional(),
+  tierIn: multiFilter(z.string().min(1).max(40)),
+  tierNot: multiFilter(z.string().min(1).max(40)),
 });
 
 /** Server-paged list columns, in table order. Score/accuracy/time are

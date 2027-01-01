@@ -130,28 +130,65 @@ export function attemptData(input: AttemptInput, pattern?: PatternShape) {
 }
 
 export function attemptWhere(filters: Filters): Prisma.MockAttemptWhereInput {
+  // Positive and negative directions are resolved together so one field can
+  // carry both ("is Quant" and "is not GA" are two chips on one query).
+  const type =
+    filters.type && filters.type !== "all" ? (filters.type as Attempt["type"]) : undefined;
+  const typeNot = filters.typeNot as Attempt["type"] | undefined;
+  const tier = filters.tier && filters.tier !== "all" ? filters.tier : undefined;
+  const tierIn = filters.tierIn?.length ? filters.tierIn : undefined;
+  const tierNot = filters.tierNot?.length ? filters.tierNot : undefined;
+  const subjectIn = filters.subject?.length
+    ? (filters.subject as Attempt["subjects"][number]["subjectId"][])
+    : undefined;
+  const subjectNotIn = filters.subjectNot?.length
+    ? (filters.subjectNot as Attempt["subjects"][number]["subjectId"][])
+    : undefined;
+  const platformIn = filters.platform?.length ? filters.platform : undefined;
+  const platformNotIn = filters.platformNot?.length ? filters.platformNot : undefined;
+
   return {
     // Trash boundary. Every attempt read funnels through this builder, so a
     // trashed attempt cannot reach analytics, history, compare, the calendar,
     // the plan matcher, or the AI context.
     deletedAt: null,
     ...(filters.examId ? { examId: filters.examId } : {}),
-    ...(filters.tier && filters.tier !== "all" ? { tierId: filters.tier } : {}),
-    ...(filters.type && filters.type !== "all" ? { type: filters.type as Attempt["type"] } : {}),
-    ...(filters.subject?.length
+    ...(tier || tierIn || tierNot
       ? {
-          // An attempt matches when ANY of its subject rows is one the
-          // reader checked — the multi-select is an OR within the filter.
-          subjects: {
-            some: {
-              subjectId: {
-                in: filters.subject as Attempt["subjects"][number]["subjectId"][],
-              },
-            },
+          tierId: {
+            ...(tier ? { equals: tier } : {}),
+            ...(tierIn ? { in: tierIn } : {}),
+            ...(tierNot ? { notIn: tierNot } : {}),
           },
         }
       : {}),
-    ...(filters.platform?.length ? { platform: { in: filters.platform } } : {}),
+    ...(type && typeNot
+      ? { type: { equals: type, not: typeNot } }
+      : type
+        ? { type }
+        : typeNot
+          ? { type: { not: typeNot } }
+          : {}),
+    ...(subjectIn || subjectNotIn
+      ? {
+          subjects: {
+            // Positive: an attempt matches when ANY of its subject rows is one
+            // the reader checked — the multi-select is an OR within the filter.
+            ...(subjectIn ? { some: { subjectId: { in: subjectIn } } } : {}),
+            // Negative: an attempt is out when ANY row is a subject the reader
+            // excluded, so "is not GA" drops a full mock that has a GA row.
+            ...(subjectNotIn ? { none: { subjectId: { in: subjectNotIn } } } : {}),
+          },
+        }
+      : {}),
+    ...(platformIn || platformNotIn
+      ? {
+          platform: {
+            ...(platformIn ? { in: platformIn } : {}),
+            ...(platformNotIn ? { notIn: platformNotIn } : {}),
+          },
+        }
+      : {}),
     ...(filters.from || filters.to
       ? {
           completedAt: {
