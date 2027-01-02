@@ -5,6 +5,7 @@ import { Icon } from "@/components/ui/icon";
 import { IconDriveButton } from "@/components/ui/icon-drive";
 import { MODAL_ROOT, SCRIM, useModal } from "@/components/ui/modal";
 import {
+  DUR_MS,
   EASE_OUT,
   INTERACTION_FOCUS,
   INTERACTION_PRESS,
@@ -35,6 +36,8 @@ export interface SheetProps {
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /** Called once the panel has left and focus is back where it came from. */
+  onAfterClose?: () => void;
   trigger?: React.ReactElement<React.HTMLAttributes<HTMLElement>>;
   side?: "right" | "left" | "bottom";
   title: React.ReactNode;
@@ -70,6 +73,7 @@ export function Sheet({
   open: controlled,
   defaultOpen = false,
   onOpenChange,
+  onAfterClose,
   trigger,
   side = "right",
   title,
@@ -91,7 +95,12 @@ export function Sheet({
     onOpenChange?.(next);
   };
   const close = () => setOpen(false);
-  const { dialog, mounted, shown } = useModal(open, close, 320);
+  const { dialog, mounted, shown } = useModal(
+    open,
+    close,
+    reduced ? DUR_MS.exit : 320,
+    onAfterClose,
+  );
   const panel = React.useRef<HTMLDivElement>(null);
   const drag = React.useRef<{
     start: number;
@@ -252,7 +261,7 @@ export function Sheet({
                     <IconDriveButton
                       aria-label="Close"
                       onClick={close}
-                      className={`absolute right-2 top-2 z-10 flex size-8 items-center justify-center rounded-full text-muted-foreground cursor-pointer hover:bg-accent hover:text-foreground ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
+                      className={`hit-area absolute right-2 top-2 z-10 flex size-8 items-center justify-center rounded-full text-muted-foreground cursor-pointer hover:bg-accent hover:text-foreground ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
                     >
                       <Icon name="close" size={14} className="size-3.5" />
                     </IconDriveButton>
@@ -270,7 +279,7 @@ export function Sheet({
                         {title}
                       </h2>
                       {description && (
-                        <p className="text-[13.5px] leading-relaxed text-muted-foreground">
+                        <p className="text-body leading-relaxed text-muted-foreground">
                           {description}
                         </p>
                       )}
@@ -278,7 +287,7 @@ export function Sheet({
                     <IconDriveButton
                       aria-label="Close"
                       onClick={close}
-                      className={`-mr-1.5 flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground cursor-pointer hover:bg-accent hover:text-foreground ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
+                      className={`hit-area relative -mr-1.5 flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground cursor-pointer hover:bg-accent hover:text-foreground ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
                     >
                       <Icon name="close" size={14} className="size-3.5" />
                     </IconDriveButton>
@@ -287,7 +296,7 @@ export function Sheet({
                 <div
                   className={
                     contentClassName ||
-                    "min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4 text-[13.5px] leading-relaxed text-foreground"
+                    "min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4 text-body leading-relaxed text-foreground"
                   }
                 >
                   {typeof children === "function" ? children({ close }) : children}

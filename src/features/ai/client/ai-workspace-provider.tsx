@@ -18,9 +18,7 @@ import {
 import { createContext, useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/platform/http/browser-api-client";
-import { retryAfterFromHeaders } from "@/platform/retry-after";
 import { aiKeys, aiStatusQueryOptions } from "@/features/ai/queries";
-import { NdjsonDecoder, parseChatEvent } from "@/features/ai/ndjson";
 import { toast } from "@/components/ui/toast-stack";
 import type {
   AiScreenContext,
@@ -65,6 +63,17 @@ class ChatRequestError extends Error {
 }
 
 export const AiWorkspaceContext = createContext<AiWorkspace | null>(null);
+
+type ChatSubmission = {
+  text: string;
+  screen?: AiScreenContext | null;
+  images?: string[];
+  imageIds?: string[];
+  displayImages?: string[];
+  documentIds?: string[];
+  imageNames?: string[];
+  documentNames?: string[];
+};
 
 function newId() {
   return (
@@ -201,6 +210,15 @@ function useAiWorkspaceState() {
   const requestKindRef = useRef<"coach" | "chat" | null>(null);
   const versionIndexesRef = useRef<Record<string, number>>({});
   const [versionIndexes, setVersionIndexes] = useState<Record<string, number>>({});
+  const [chatAnnouncement, setChatAnnouncement] = useState("Idle");
+  const replayAttachmentsRef = useRef(new Map<string, ChatSubmission>());
+  const resumedChatRunRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!chatStreaming) return;
+    const last = messagesRef.current.findLast((message) => message.role === "assistant");
+    setChatAnnouncement(last?.content ? "Generating answer" : "Thinking");
+  }, [chatStreaming, chatPhase, chatMessages]);
 
   const clearVersionIndexes = useCallback(() => {
     versionIndexesRef.current = {};
@@ -690,6 +708,9 @@ function useAiWorkspaceState() {
       displayImages?: string[],
       /** Owner-scoped cloud documents. Raw browser text is never trusted. */
       documentIds?: string[],
+      imageNames?: string[],
+      /** Labels required to restore a failed document turn without another upload. */
+      documentNames?: string[],
     ) => {
       if (chatAbort.current) return; // a run is already in flight
       let conversationKey = activeIdRef.current;
@@ -717,8 +738,19 @@ function useAiWorkspaceState() {
           : text,
         at: new Date().toISOString(),
         ...(shownImages?.length ? { images: shownImages } : {}),
+        ...(imageNames?.length ? { displayNames: imageNames } : {}),
         ...(attachmentOnly && shownImages?.length && !documentOnly ? { imageOnly: true } : {}),
       };
+      const submission: ChatSubmission = {
+        text,
+        images,
+        imageIds,
+        displayImages,
+        documentIds,
+        imageNames,
+        documentNames,
+      };
+      replayAttachmentsRef.current.set(userMessage.id, submission);
       const assistantId = newId();
       const preservedVersions = preserveVersions
         ? messagesRef.current.findLast((message) => message.role === "assistant")?.versions
@@ -765,7 +797,10 @@ function useAiWorkspaceState() {
           abort.signal,
         );
         if (!isCurrent()) return;
-        if (started.kind !== "run") return;
+        if (started.kind !== "run") {
+          setChatAnnouncement("Answer complete");
+          return true;
+        }
         runId = started.runId;
         chatRunIdRef.current = runId;
         applyMessages((current) =>
@@ -790,6 +825,7 @@ function useAiWorkspaceState() {
         if (!isCurrent()) return;
         if (outcome.detached) return;
         if (outcome.cancelled || chatStopRequested.current) {
+          setChatAnnouncement("Stopped");
           applyMessages((current) =>
             current.map((message) =>
               message.id === assistantId
@@ -799,14 +835,41 @@ function useAiWorkspaceState() {
           );
           updateLocalRun(runId, { status: "cancelled" });
         } else if (outcome.failed) {
+          setChatAnnouncement("Response interrupted");
+          applyMessages((current) =>
+            current.map((message) =>
+              message.id === assistantId
+                ? {
+                    ...message,
+                    runId: undefined,
+                    error: "The answer was interrupted before it finished.",
+                  }
+                : message,
+            ),
+          );
           updateLocalRun(runId, { status: "failed" });
         } else if (outcome.completed) {
           updateLocalRun(runId, { status: "completed" });
+          setChatAnnouncement("Answer complete");
+        } else {
+          setChatAnnouncement("Response interrupted");
+          applyMessages((current) =>
+            current.map((message) =>
+              message.id === assistantId
+                ? {
+                    ...message,
+                    runId: undefined,
+                    error: "Recovered partial answer. The run was interrupted.",
+                  }
+                : message,
+            ),
+          );
         }
       } catch (e) {
         if (!isCurrent()) return;
         if (abort.signal.aborted) {
           if (chatStopRequested.current) {
+            setChatAnnouncement("Stopped");
             applyMessages((current) =>
               current.map((message) =>
                 message.id === assistantId
@@ -816,18 +879,25 @@ function useAiWorkspaceState() {
             );
           }
         } else {
-          setChatFailure(
+          const failure =
             e instanceof ChatRequestError
-              ? { code: e.code, message: e.message, ...(e.retryAt ? { retryAt: e.retryAt } : {}) }
+              ? { code: e.code, message: e.message, retryAt: e.retryAt }
               : {
                   code: "REQUEST_ERROR",
                   message: e instanceof Error ? e.message : "The coach could not answer.",
-                },
-          );
+                };
+          setChatFailure(failure);
+          setChatAnnouncement("Response interrupted");
           if (runId) updateLocalRun(runId, { status: "failed" });
           applyMessages((current) =>
             current.map((message) =>
-              message.id === assistantId ? { ...message, runId: undefined } : message,
+              message.id === assistantId
+                ? {
+                    ...message,
+                    runId: undefined,
+                    error: "The answer was interrupted before it finished.",
+                  }
+                : message,
             ),
           );
         }
@@ -855,9 +925,28 @@ function useAiWorkspaceState() {
     ],
   );
 
+  const replayFromMessages = useCallback((messages: ChatMessage[]): ChatSubmission | null => {
+    const last = messages.findLast((message) => message.role === "user");
+    if (!last) return null;
+    const imageIds = (last.images ?? []).filter((image) =>
+      /^[a-f\d]{8}-[a-f\d-]{27}$/i.exec(image),
+    );
+    return last.content.trim() || imageIds.length
+      ? {
+          text: last.content,
+          screen: null,
+          images: imageIds.length ? [] : (last.images ?? []),
+          imageIds,
+          documentIds: [],
+          imageNames: last.displayNames,
+        }
+      : null;
+  }, []);
+
   const resumeChatFromRun = useCallback(
     async (assistantId: string, runId: string) => {
-      if (chatAbort.current) return;
+      if (chatAbort.current || resumedChatRunRef.current === runId) return;
+      resumedChatRunRef.current = runId;
       const abort = new AbortController();
       const identity = beginRequest("chat", abort);
       const isCurrent = () => isCurrentChatRequest(activeRequestRef.current, identity);
@@ -870,6 +959,7 @@ function useAiWorkspaceState() {
                 ...message,
                 content: "",
                 reasoning: "",
+                error: undefined,
                 runId,
                 stopped: undefined,
                 truncated: undefined,
@@ -884,6 +974,7 @@ function useAiWorkspaceState() {
         const outcome = await followChatRun(runId, assistantId, abort, isCurrent);
         if (!isCurrent()) return;
         if (outcome.cancelled || chatStopRequested.current) {
+          setChatAnnouncement("Stopped");
           applyMessages((current) =>
             current.map((message) =>
               message.id === assistantId
@@ -893,9 +984,35 @@ function useAiWorkspaceState() {
           );
           updateLocalRun(runId, { status: "cancelled" });
         } else if (outcome.failed) {
+          setChatAnnouncement("Response interrupted");
+          applyMessages((current) =>
+            current.map((message) =>
+              message.id === assistantId
+                ? {
+                    ...message,
+                    runId: undefined,
+                    error: "The answer was interrupted before it finished.",
+                  }
+                : message,
+            ),
+          );
           updateLocalRun(runId, { status: "failed" });
         } else if (outcome.completed) {
           updateLocalRun(runId, { status: "completed" });
+          setChatAnnouncement("Answer complete");
+        } else {
+          setChatAnnouncement("Response interrupted");
+          applyMessages((current) =>
+            current.map((message) =>
+              message.id === assistantId
+                ? {
+                    ...message,
+                    runId: undefined,
+                    error: "Recovered partial answer. The run was interrupted.",
+                  }
+                : message,
+            ),
+          );
         }
       } catch (e) {
         if (!isCurrent()) return;
@@ -903,6 +1020,18 @@ function useAiWorkspaceState() {
           code: "REQUEST_ERROR",
           message: e instanceof Error ? e.message : "The coach could not answer.",
         });
+        setChatAnnouncement("Response interrupted");
+        applyMessages((current) =>
+          current.map((message) =>
+            message.id === assistantId
+              ? {
+                  ...message,
+                  runId: undefined,
+                  error: "Recovered partial answer. The run was interrupted.",
+                }
+              : message,
+          ),
+        );
       } finally {
         if (isCurrent()) {
           setChatStreaming(false);
@@ -934,16 +1063,47 @@ function useAiWorkspaceState() {
   const editAndResend = useCallback(
     (messageId: string, text: string) => {
       if (chatAbort.current) return;
+      if (
+        messagesRef.current.length >
+          messagesRef.current.findIndex((message) => message.id === messageId) + 1 &&
+        !window.confirm(
+          "Later messages in this conversation will be removed. Resend this question?",
+        )
+      )
+        return;
+      const original =
+        replayAttachmentsRef.current.get(messageId) ??
+        replayFromMessages(messagesRef.current.filter((message) => message.id === messageId));
       const index = messagesRef.current.findIndex(
         (message) => message.id === messageId && message.role === "user",
       );
       if (index < 0) return;
       applyMessages((current) => current.slice(0, index));
       clearVersionIndexes();
-      void sendChat(text, null, false);
+      void sendChat(
+        text,
+        original?.screen,
+        false,
+        original?.images,
+        false,
+        original?.imageIds,
+        original?.displayImages,
+        original?.documentIds,
+        original?.imageNames,
+      );
     },
-    [applyMessages, clearVersionIndexes, sendChat],
+    [applyMessages, clearVersionIndexes, replayFromMessages, sendChat],
   );
+
+  /** The retained inputs for the latest turn, including owned cloud ids. */
+  const recoverLastSubmission = useCallback(() => {
+    const lastUser = messagesRef.current.findLast((message) => message.role === "user");
+    if (!lastUser) return null;
+    return (
+      replayAttachmentsRef.current.get(lastUser.id) ??
+      (chatFailure ? replayFromMessages([lastUser]) : null)
+    );
+  }, [chatFailure, replayFromMessages]);
 
   /** Retry replays the request kind that produced the last turn: a coach
    * insight re-runs the coach endpoint, a chat turn re-sends the question. */
@@ -955,9 +1115,25 @@ function useAiWorkspaceState() {
     }
     if (kind === "chat") {
       const lastUser = messagesRef.current.findLast((message) => message.role === "user");
-      if (lastUser) void sendChat(lastUser.content, null, true);
+      const submission =
+        (lastUser ? replayAttachmentsRef.current.get(lastUser.id) : undefined) ??
+        replayFromMessages(messagesRef.current);
+      if (submission) {
+        requestKindRef.current = "chat";
+        void sendChat(
+          submission.text,
+          submission.screen,
+          true,
+          submission.images,
+          false,
+          submission.imageIds,
+          submission.displayImages,
+          submission.documentIds,
+          submission.imageNames,
+        );
+      }
     }
-  }, [generateCoach, sendChat]);
+  }, [generateCoach, replayFromMessages, sendChat]);
 
   /** Regenerate the latest answer on demand. Its complete response is moved
    * into versions before the same user turn is replayed; selecting an older
@@ -972,6 +1148,9 @@ function useAiWorkspaceState() {
     const userIndex = messagesRef.current.findLastIndex((message) => message.role === "user");
     if (userIndex < 0) return;
     const lastUser = messagesRef.current[userIndex]!;
+    const original =
+      replayAttachmentsRef.current.get(lastUser.id) ?? replayFromMessages([lastUser]);
+    if (!original) return;
     requestKindRef.current = "chat";
     const targetIndex = messagesRef.current.findLastIndex(
       (message) => message.role === "assistant",
@@ -979,8 +1158,18 @@ function useAiWorkspaceState() {
     if (targetIndex < userIndex) return;
     const target = messagesRef.current[targetIndex]!;
     applyMessages((current) => preserveAnswerVersion(current, target.id));
-    void sendChat(lastUser.content, null, true, lastUser.images, true);
-  }, [applyMessages, generateCoach, sendChat]);
+    void sendChat(
+      original.text,
+      original.screen,
+      true,
+      original.images,
+      true,
+      original.imageIds,
+      original.displayImages,
+      original.documentIds,
+      original.imageNames,
+    );
+  }, [applyMessages, generateCoach, replayFromMessages, sendChat]);
 
   const history: ChatHistoryApi = {
     conversations,
@@ -1009,6 +1198,7 @@ function useAiWorkspaceState() {
       selectVersion,
       streaming: chatStreaming,
       phase: chatPhase,
+      announcement: chatAnnouncement,
       error: chatFailure?.message ?? "",
       errorCode: chatFailure?.code,
       errorRetryAt: chatFailure?.retryAt,
@@ -1016,6 +1206,7 @@ function useAiWorkspaceState() {
       stop: stopChat,
       clear: clearChat,
       retryLast,
+      recoverLastSubmission,
       regenerateLast,
       editResend: editAndResend,
       updateAnswer,

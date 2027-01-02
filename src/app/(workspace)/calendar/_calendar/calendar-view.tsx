@@ -32,7 +32,7 @@ import {
   sortLayers,
   type CalendarLayer,
 } from "@/features/study-plan/calendar-entries";
-import type { TaskDraft } from "@/features/tasks/client/types";
+import type { Task, TaskDraft } from "@/features/tasks/client/types";
 import { CalendarToolbar } from "./calendar/calendar-toolbar";
 import { CalendarMetrics } from "./calendar/calendar-metrics";
 import { CalendarLegend, MonthGrid } from "./calendar/month-grid";
@@ -99,7 +99,6 @@ export function CalendarView({
     updateTask,
     toggleDayRevision,
     personalTasks,
-    createPersonalTask,
     updatePersonalTask,
   } = planApi;
   const {
@@ -353,30 +352,31 @@ export function CalendarView({
   );
 
   const savePersonalTask = useCallback(
-    async (draft: TaskDraft) => {
-      const editing = taskDrawer?.mode === "edit" ? taskDrawer.id : null;
-      /* The editor always supplies title and date (it validates both), so the
-       * two writes share one payload; only the create path omits `status`,
-       * which the API defaults to "todo". */
+    async (draft: TaskDraft, todo: Task) => {
+      const editing = Boolean(todo.id);
+      const url = (draft.url ?? "").trim();
+      /* Same /api/todos contract My Tasks uses: subtasks, group and resource
+       * label are all persisted, and edits carry the row's optimistic version. */
       const payload = {
         title: draft.title ?? "",
         dueDate: draft.dueDate ?? "",
-        notes: draft.notes ?? "",
-        url: draft.url ?? "",
+        notes: draft.notes?.trim() ? draft.notes : null,
+        url: url || null,
+        resourceLabel: draft.resourceLabel?.trim() || null,
         priority: draft.priority ?? "normal",
-        category: "other",
+        groupId: draft.groupId || null,
+        subtasks: draft.subtasks ?? [],
+        status: draft.completed ? "completed" : (draft.status ?? "todo"),
       };
       try {
-        if (editing)
-          await updatePersonalTask(editing, {
+        if (editing) {
+          await mutateTodoRequest(`/api/todos/${todo.id}`, "PATCH", {
             ...payload,
-            status: draft.completed ? "completed" : (draft.status ?? "todo"),
+            version: Math.max(1, todo.version),
           });
-        else
-          await createPersonalTask({
-            ...payload,
-            status: draft.completed ? "completed" : "todo",
-          });
+        } else {
+          await mutateTodoRequest("/api/todos", "POST", payload);
+        }
         toast.success(editing ? "Task updated" : "Task added", {
           description: draft.title,
         });
@@ -389,7 +389,7 @@ export function CalendarView({
         return false;
       }
     },
-    [taskDrawer, updatePersonalTask, createPersonalTask, closeDrawers],
+    [mutateTodoRequest, closeDrawers],
   );
 
   const createGroup = useCallback(

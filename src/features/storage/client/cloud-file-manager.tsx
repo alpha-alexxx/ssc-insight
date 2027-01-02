@@ -97,7 +97,7 @@ import {
  * name open the file.
  * ───────────────────────────────────────────────────────── */
 
-const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
+const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 const SOURCE_FILTERS = [
   { id: "all", label: "All" },
@@ -209,6 +209,8 @@ export interface CloudFileManagerProps {
   uploadMaxFiles?: number;
   /** Delete menu and keyboard commands for the current selection. Omit for a read-only file surface. */
   onDelete?: (ids: string[]) => void;
+  /** Allow Delete/Backspace shortcuts to invoke onDelete (disabled in selection pickers). */
+  keyboardDelete?: boolean;
   onRename?: (id: string, name: string) => void;
   /** Opens the share dialog for one file. Omit to hide every share affordance. */
   onShare?: (file: CloudFileView) => void;
@@ -302,6 +304,7 @@ export function CloudFileManager({
   uploadAccept = "image/*",
   uploadMaxFiles,
   onDelete,
+  keyboardDelete = true,
   onRename,
   onShare,
   kind = "all",
@@ -523,7 +526,12 @@ export function CloudFileManager({
       selectAll();
       return;
     }
-    if (onDelete && (event.key === "Delete" || event.key === "Backspace") && selected.length) {
+    if (
+      keyboardDelete &&
+      onDelete &&
+      (event.key === "Delete" || event.key === "Backspace") &&
+      selected.length
+    ) {
       event.preventDefault();
       onDelete(selected);
     }
@@ -633,7 +641,10 @@ export function CloudFileManager({
                 type="button"
                 aria-label="Clear search"
                 onClick={() => onQueryChange("")}
-                className={cn("shrink-0 cursor-pointer rounded p-0.5 hover:text-foreground", FOCUS)}
+                className={cn(
+                  "grid size-7 shrink-0 cursor-pointer place-items-center rounded hover:text-foreground pointer-coarse:size-11",
+                  FOCUS,
+                )}
               >
                 <Icon name="close" size={12} />
               </button>
@@ -646,15 +657,37 @@ export function CloudFileManager({
               aria-label="Where the file came from"
               className="flex items-center gap-0.5 rounded-lg bg-muted/60 p-0.5"
             >
-              {SOURCE_FILTERS.map((option) => (
+              {SOURCE_FILTERS.map((option, index) => (
                 <button
                   key={option.id}
                   type="button"
                   role="radio"
                   aria-checked={source === option.id}
+                  tabIndex={source === option.id ? 0 : -1}
                   onClick={() => onSourceChange(option.id)}
+                  onKeyDown={(event) => {
+                    const last = SOURCE_FILTERS.length - 1;
+                    const nextIndex =
+                      event.key === "ArrowRight" || event.key === "ArrowDown"
+                        ? (index + 1) % SOURCE_FILTERS.length
+                        : event.key === "ArrowLeft" || event.key === "ArrowUp"
+                          ? (index + SOURCE_FILTERS.length - 1) % SOURCE_FILTERS.length
+                          : event.key === "Home"
+                            ? 0
+                            : event.key === "End"
+                              ? last
+                              : null;
+                    if (nextIndex === null) return;
+                    event.preventDefault();
+                    onSourceChange(SOURCE_FILTERS[nextIndex].id);
+                    const radios =
+                      event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>(
+                        '[role="radio"]',
+                      );
+                    radios?.[nextIndex]?.focus();
+                  }}
                   className={cn(
-                    "h-8 cursor-pointer rounded-md px-2.5 text-[12px] font-medium transition-colors",
+                    "h-8 cursor-pointer rounded-md px-2.5 text-[12px] font-medium transition-colors pointer-coarse:min-h-11",
                     source === option.id
                       ? "bg-primary text-primary-foreground shadow-sm"
                       : "text-muted-foreground hover:text-foreground",
@@ -721,16 +754,39 @@ export function CloudFileManager({
             aria-label="Layout"
             className="flex items-center gap-0.5 rounded-lg bg-muted/60 p-0.5"
           >
-            {(["grid", "list"] as const).map((option) => (
+            {(["grid", "list"] as const).map((option, index) => (
               <button
                 key={option}
                 type="button"
                 role="radio"
                 aria-checked={view === option}
+                tabIndex={view === option ? 0 : -1}
                 aria-label={option === "grid" ? "Grid view" : "List view"}
                 onClick={() => onViewChange(option)}
+                onKeyDown={(event) => {
+                  const options = ["grid", "list"] as const;
+                  const nextIndex =
+                    event.key === "ArrowRight" ||
+                    event.key === "ArrowDown" ||
+                    event.key === "ArrowLeft" ||
+                    event.key === "ArrowUp"
+                      ? (index + 1) % options.length
+                      : event.key === "Home"
+                        ? 0
+                        : event.key === "End"
+                          ? options.length - 1
+                          : null;
+                  if (nextIndex === null) return;
+                  event.preventDefault();
+                  onViewChange(options[nextIndex]);
+                  const radios =
+                    event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>(
+                      '[role="radio"]',
+                    );
+                  radios?.[nextIndex]?.focus();
+                }}
                 className={cn(
-                  "grid size-8 cursor-pointer place-items-center rounded-md transition-colors",
+                  "grid size-8 cursor-pointer place-items-center rounded-md transition-colors pointer-coarse:size-11",
                   view === option
                     ? "bg-primary text-primary-foreground shadow-sm"
                     : "text-muted-foreground hover:text-foreground",
@@ -899,7 +955,6 @@ export function CloudFileManager({
                 itemRole="listitem"
                 itemLabel={`${file.name}, ${CLOUD_KIND_LABELS[file.kind]}`}
                 items={menuItemsFor(file)}
-                selected={selectedSet.has(file.id)}
                 onBeforeOpen={() => onSelectedChange(applyContextSelection(selected, file.id))}
                 onKeyDown={(event) => itemKeys(event, file)}
                 className="min-w-0 rounded-xl"
@@ -915,7 +970,7 @@ export function CloudFileManager({
                           selectedSet.has(file.id) && "bg-primary/10 ring-1 ring-inset ring-ring",
                         )}
                       >
-                        <div aria-hidden="true" className="flex min-w-0 flex-1 items-center gap-3">
+                        <div className="flex min-w-0 flex-1 items-center gap-3">
                           <KindGlyph
                             file={file}
                             glyphSize={18}
@@ -1050,11 +1105,11 @@ export function CloudFileManager({
             ))}
           </div>
         ) : (
-          /* A role-based table rather than <table>: each row is the menu's own
-             hit area, which a <tr> cannot be without a second, parallel
-             selection model. The columns keep their ARIA association. */
+          /* A role-based grid rather than <table>: each row carries
+             aria-selected and the context menu, which is valid ARIA 1.2 on a
+             grid row while preserving column header associations. */
           <div
-            role="table"
+            role="grid"
             aria-label={filesLabel}
             className={
               storage
@@ -1110,7 +1165,12 @@ export function CloudFileManager({
                   </span>
                 )}
                 <span role="columnheader" className={storage ? "w-8 text-center" : "hidden"}>
-                  {storage && <Icon name="more" size={14} />}
+                  {storage && (
+                    <>
+                      <Icon name="more" size={14} aria-hidden="true" />
+                      <span className="sr-only">Actions</span>
+                    </>
+                  )}
                 </span>
               </div>
             </div>
@@ -1140,7 +1200,7 @@ export function CloudFileManager({
                       "border-b border-border/40 py-1.5 text-[13px] hover:bg-accent aria-selected:bg-primary/10 aria-selected:hover:bg-primary/15",
                     )}
                   >
-                    <span role="cell" className="px-1">
+                    <span role="gridcell" className="px-1">
                       {storage ? (
                         <Checkbox
                           checked={selectedSet.has(file.id)}
@@ -1148,17 +1208,19 @@ export function CloudFileManager({
                           aria-label={"Select " + file.name}
                         />
                       ) : (
-                        <input
-                          type="checkbox"
-                          checked={selectedSet.has(file.id)}
-                          onChange={() => toggle(file.id)}
-                          aria-label={`Select ${file.name}`}
-                          className="size-3.5 cursor-pointer accent-[var(--primary)]"
-                        />
+                        <label className="grid size-8 cursor-pointer place-items-center pointer-coarse:size-11">
+                          <input
+                            type="checkbox"
+                            checked={selectedSet.has(file.id)}
+                            onChange={() => toggle(file.id)}
+                            aria-label={`Select ${file.name}`}
+                            className={cn("size-4 cursor-pointer accent-[var(--primary)]", FOCUS)}
+                          />
+                        </label>
                       )}
                     </span>
                     <span
-                      role="cell"
+                      role="gridcell"
                       className="min-w-0 px-1"
                       {...fileDrag(file)}
                       data-file-id={file.id}
@@ -1226,7 +1288,8 @@ export function CloudFileManager({
                                 {sourceName} · {formatBytes(file.byteSize)} ·
                               </span>
                               <button
-                                className="truncate underline"
+                                type="button"
+                                className={cn("truncate rounded underline", FOCUS)}
                                 title={path}
                                 onClick={() => onOpenFolder?.(file.folderId)}
                               >
@@ -1249,7 +1312,7 @@ export function CloudFileManager({
                       </span>
                     </span>
                     <span
-                      role="cell"
+                      role="gridcell"
                       className={
                         storage
                           ? "hidden px-1 text-xs text-muted-foreground @min-[540px]:block"
@@ -1259,7 +1322,7 @@ export function CloudFileManager({
                       {storage ? sourceName : shortDay(file.createdAt)}
                     </span>
                     <span
-                      role="cell"
+                      role="gridcell"
                       className={
                         storage
                           ? "hidden px-1 text-xs text-muted-foreground tabular-nums @min-[540px]:block"
@@ -1270,18 +1333,21 @@ export function CloudFileManager({
                     </span>
                     {storage && (
                       <>
-                        <span role="cell" className="hidden min-w-0 px-1 @min-[540px]:block">
+                        <span role="gridcell" className="hidden min-w-0 px-1 @min-[540px]:block">
                           <button
                             type="button"
                             disabled={!!file.folderId && !path.slice(1)}
                             onClick={() => onOpenFolder?.(file.folderId)}
                             title={path}
-                            className="block max-w-full cursor-pointer truncate text-xs text-primary underline underline-offset-2"
+                            className={cn(
+                              "block max-w-full cursor-pointer truncate rounded text-xs text-primary underline underline-offset-2",
+                              FOCUS,
+                            )}
                           >
                             {file.folderId && !path.slice(1) ? "…" : path}
                           </button>
                         </span>
-                        <span role="cell">{actions(file)}</span>
+                        <span role="gridcell">{actions(file)}</span>
                       </>
                     )}
                   </ContextMenu>
@@ -1339,7 +1405,7 @@ export function CloudFileManager({
               type="button"
               onClick={() => onShare(shareTarget)}
               className={cn(
-                "cursor-pointer rounded-md px-2.5 py-1 text-[12.5px] font-medium hover:bg-accent",
+                "cursor-pointer rounded-md px-2.5 py-1 text-[12.5px] font-medium hover:bg-accent pointer-coarse:min-h-11",
                 FOCUS,
               )}
             >
@@ -1351,7 +1417,7 @@ export function CloudFileManager({
               href={shareTarget.downloadUrl}
               download={shareTarget.name}
               className={cn(
-                "cursor-pointer rounded-md px-2.5 py-1 text-[12.5px] font-medium hover:bg-accent",
+                "inline-flex cursor-pointer items-center rounded-md px-2.5 py-1 text-[12.5px] font-medium hover:bg-accent pointer-coarse:min-h-11",
                 FOCUS,
               )}
             >
@@ -1363,7 +1429,7 @@ export function CloudFileManager({
               type="button"
               onClick={() => setMovingFiles(true)}
               className={cn(
-                "cursor-pointer rounded-md px-2.5 py-1 text-[12.5px] font-medium hover:bg-accent",
+                "cursor-pointer rounded-md px-2.5 py-1 text-[12.5px] font-medium hover:bg-accent pointer-coarse:min-h-11",
                 FOCUS,
               )}
             >
@@ -1375,7 +1441,7 @@ export function CloudFileManager({
               type="button"
               onClick={() => onDelete(selected)}
               className={cn(
-                "cursor-pointer rounded-md px-2.5 py-1 text-[12.5px] font-medium text-destructive hover:bg-destructive/10",
+                "cursor-pointer rounded-md px-2.5 py-1 text-[12.5px] font-medium text-destructive hover:bg-destructive/10 pointer-coarse:min-h-11",
                 FOCUS,
               )}
             >

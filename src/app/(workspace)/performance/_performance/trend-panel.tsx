@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type KeyboardEvent } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { drawPath } from "@/platform/motion";
 import { shortDate, istDateKey } from "@/platform/format";
@@ -177,6 +177,7 @@ function SubjectLinesChart({ points }: { points: PerformancePoint[] }) {
   const reduced = useReducedMotion();
   const [ref, width] = useSize<HTMLDivElement>();
   const [hoverDate, setHoverDate] = useState<string | null>(null);
+  const [keyboard, setKeyboard] = useState(false);
   // Every point is keyed by its IST day, read from the full timestamp it
   // carries — never re-suffixed. A point with an unreadable date is dropped
   // rather than plotted at NaN, which used to collapse the whole line.
@@ -193,7 +194,8 @@ function SubjectLinesChart({ points }: { points: PerformancePoint[] }) {
   const svgWidth = Math.max(100, width); // viewBox baseline
   const innerW = Math.max(0, svgWidth - PAD.l - PAD.r);
   const innerH = HEIGHT - PAD.t - PAD.b;
-  const scale = width / svgWidth;
+  const toViewBox = width > 0 ? svgWidth / width : 1;
+  const toCssPx = svgWidth > 0 ? width / svgWidth : 1;
   // A day key ("2026-10-09") parses as UTC midnight, so the axis is a pure
   // day scale with no hour drift.
   const timeOf = (dayKey: string) => Date.parse(`${dayKey}T00:00:00Z`);
@@ -208,6 +210,31 @@ function SubjectLinesChart({ points }: { points: PerformancePoint[] }) {
   if (usable.length === 0) return null;
 
   const colorOf = (series: SubjectSeries) => subjectColor(series.id);
+
+  const onChartKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!dates.length) return;
+    if (event.key === "Escape") {
+      setHoverDate(null);
+      setKeyboard(false);
+      return;
+    }
+    const currentIdx = hoverDate ? dates.indexOf(hoverDate) : dates.length - 1;
+    const at = currentIdx >= 0 ? currentIdx : dates.length - 1;
+    const moves: Record<string, number> = {
+      ArrowLeft: at - 1,
+      ArrowRight: at + 1,
+      Home: 0,
+      End: dates.length - 1,
+    };
+    if (!(event.key in moves)) return;
+    event.preventDefault();
+    setKeyboard(true);
+    const nextIdx = Math.min(
+      dates.length - 1,
+      Math.max(0, hoverDate === null ? at : moves[event.key]!),
+    );
+    setHoverDate(dates[nextIdx]!);
+  };
 
   const hoverPoints = hoverDate
     ? series
@@ -238,19 +265,30 @@ function SubjectLinesChart({ points }: { points: PerformancePoint[] }) {
           </span>
         ))}
       </div>
-      <div ref={ref} className="relative min-w-0">
+      <div
+        ref={ref}
+        role="group"
+        tabIndex={0}
+        aria-label={`Score percentage per subject across ${dates.length} attempt dates. Use left and right arrow keys to inspect each date.`}
+        onKeyDown={onChartKeyDown}
+        onBlur={() => {
+          if (keyboard) {
+            setHoverDate(null);
+            setKeyboard(false);
+          }
+        }}
+        className="relative min-w-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
         {width >= 40 && (
           <svg
             viewBox={`0 0 ${svgWidth} ${HEIGHT}`}
             preserveAspectRatio="xMidYMid meet"
             className="w-full h-auto max-w-full"
-            role="img"
-            aria-label={`Score percentage per subject across ${dates.length} attempt dates`}
+            aria-hidden="true"
             onPointerMove={(event) => {
               const rect = event.currentTarget.getBoundingClientRect();
               const x = event.clientX - rect.left;
-              // Convert clientX to viewBox coordinates
-              const viewBoxX = x * scale;
+              const viewBoxX = x * toViewBox;
               const inner = Math.min(Math.max(viewBoxX - PAD.l, 0), innerW);
               const ratio = innerW ? inner / innerW : 0;
               const target = tMin + ratio * (tMax - tMin);
@@ -263,9 +301,32 @@ function SubjectLinesChart({ points }: { points: PerformancePoint[] }) {
                   nearest = date;
                 }
               }
+              setKeyboard(false);
               setHoverDate(nearest);
             }}
-            onPointerLeave={() => setHoverDate(null)}
+            onPointerDown={(event) => {
+              if (event.pointerType === "mouse") return;
+              const rect = event.currentTarget.getBoundingClientRect();
+              const x = event.clientX - rect.left;
+              const viewBoxX = x * toViewBox;
+              const inner = Math.min(Math.max(viewBoxX - PAD.l, 0), innerW);
+              const ratio = innerW ? inner / innerW : 0;
+              const target = tMin + ratio * (tMax - tMin);
+              let nearest = dates[0]!;
+              let bestGap = Infinity;
+              for (const date of dates) {
+                const gap = Math.abs(timeOf(date) - target);
+                if (gap < bestGap) {
+                  bestGap = gap;
+                  nearest = date;
+                }
+              }
+              setKeyboard(false);
+              setHoverDate(nearest);
+            }}
+            onPointerLeave={(e) => {
+              if (e.pointerType === "mouse") setHoverDate(null);
+            }}
           >
             {[0, 0.25, 0.5, 0.75, 1].map((t) => {
               const value = min + (max - min) * t;
@@ -371,10 +432,10 @@ function SubjectLinesChart({ points }: { points: PerformancePoint[] }) {
 
         {hoverDate && hoverPoints.length > 0 ? (
           <div
-            role="status"
-            className="pointer-events-none absolute top-2 z-10 min-w-44 rounded-xl bg-popover px-3 py-2 text-popover-foreground shadow-[0_0_0_1px_var(--border)]"
+            aria-hidden="true"
+            className="pointer-events-none absolute top-2 z-10 min-w-44 max-w-60 rounded-xl bg-popover px-3 py-2 text-popover-foreground shadow-[0_0_0_1px_var(--border)]"
             style={{
-              left: Math.min(Math.max(xAt(hoverDate) * scale - 88, 0), Math.max(0, width - 184)),
+              left: Math.min(Math.max(xAt(hoverDate) * toCssPx - 88, 4), Math.max(4, width - 192)),
             }}
           >
             <p className="tabular-nums text-xs text-muted-foreground">{shortDate(hoverDate)}</p>
@@ -396,6 +457,38 @@ function SubjectLinesChart({ points }: { points: PerformancePoint[] }) {
             </ul>
           </div>
         ) : null}
+      </div>
+
+      <p aria-live="polite" className="sr-only">
+        {keyboard && hoverDate && hoverPoints.length > 0
+          ? `${shortDate(hoverDate)}: ${hoverPoints.map(({ series: s, point }) => `${s.label} ${pct(point.percentage)}`).join(", ")}.`
+          : ""}
+      </p>
+      <div className="sr-only">
+        <table>
+          <caption>Score percentage per subject by attempt date</caption>
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              {series.map((s) => (
+                <th key={s.id} scope="col">
+                  {s.label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {dates.map((date) => (
+              <tr key={date}>
+                <th scope="row">{shortDate(date)}</th>
+                {series.map((s) => {
+                  const found = s.points.find((p) => istDateKey(p.date) === date);
+                  return <td key={s.id}>{found ? pct(found.percentage) : "—"}</td>;
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     </div>
   );

@@ -61,6 +61,26 @@
   inline-size: var(--button-icon-size);
 }
 
+/* Roomy density raises the wide-screen scale one step; phones stay compact. */
+@media (min-width: 40rem) {
+  :global([data-density="roomy"]) .geometry[data-size="xs"] {
+    --button-height: var(--space-7);
+  }
+
+  :global([data-density="roomy"]) .geometry[data-size="sm"] {
+    --button-height: var(--space-9);
+  }
+
+  :global([data-density="roomy"]) .geometry[data-size="md"],
+  :global([data-density="roomy"]) .geometry[data-size="icon"] {
+    --button-height: var(--space-10);
+  }
+
+  :global([data-density="roomy"]) .geometry[data-size="lg"] {
+    --button-height: var(--space-11);
+  }
+}
+
 /*
  * Phones keep a compact visual scale instead of inflating every button to
  * the touch floor. The coarse-pointer rule below supplies an invisible hit

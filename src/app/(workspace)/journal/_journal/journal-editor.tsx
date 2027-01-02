@@ -3,6 +3,15 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { OverType, Theme } from "overtype";
 import { PlainIcon } from "@/components/ui/icon";
 import { Button } from "@/components/ui/button";
+import type { JournalFont } from "./use-journal-workspace";
+
+function fontFamilyFor(font: JournalFont): string {
+  return font === "mono"
+    ? "var(--font-mono, monospace)"
+    : font === "reading"
+      ? "var(--font-heading)"
+      : "var(--font-body)";
+}
 const theme: Theme = {
   name: "journal",
   colors: {
@@ -37,11 +46,15 @@ export function JournalWriting({
   onChange,
   disabled = false,
   focusRequest,
+  font: controlledFont,
+  onFontChange,
 }: {
   value: string;
   onChange: (value: string) => void;
   disabled?: boolean;
   focusRequest?: { cursor: number; nonce: number };
+  font?: JournalFont;
+  onFontChange?: (font: JournalFont) => void;
 }) {
   const id = useId(),
     host = useRef<HTMLDivElement>(null),
@@ -53,7 +66,12 @@ export function JournalWriting({
   const [ready, setReady] = useState(false),
     [failed, setFailed] = useState(false),
     [source, setSource] = useState(false),
-    [font, setFont] = useState("sans");
+    [ownFont, setOwnFont] = useState<JournalFont>("sans");
+  const font = controlledFont ?? ownFont;
+  const setFont = (next: JournalFont) => {
+    if (onFontChange) onFontChange(next);
+    else setOwnFont(next);
+  };
   useEffect(() => {
     change.current = onChange;
   }, [onChange]);
@@ -160,12 +178,7 @@ export function JournalWriting({
   useEffect(() => {
     if (!instance.current) return;
     instance.current.textarea.disabled = disabled;
-    const family =
-      font === "mono"
-        ? "monospace"
-        : font === "reading"
-          ? "var(--font-heading)"
-          : "var(--font-body)";
+    const family = fontFamilyFor(font);
     instance.current.textarea.style.fontFamily = family;
     host.current
       ?.querySelectorAll<HTMLElement>(".overtype-preview, .overtype-placeholder")
@@ -236,7 +249,9 @@ export function JournalWriting({
         <Button
           size="icon"
           variant={source ? "secondary" : "ghost"}
+          className="size-9 pointer-coarse:size-11"
           aria-label="Markdown source"
+          title="Markdown source"
           aria-pressed={source}
           disabled={!ready}
           onClick={() => {
@@ -247,16 +262,18 @@ export function JournalWriting({
         >
           <PlainIcon name="code" size={15} />
         </Button>
-        <select
-          aria-label="Reading typeface"
-          className="ml-auto h-9 min-w-0 max-w-28 rounded-md bg-transparent px-1 text-xs focus-visible:outline-2 focus-visible:outline-ring"
-          value={font}
-          onChange={(e) => setFont(e.target.value)}
-        >
-          <option value="sans">Roboto</option>
-          <option value="reading">Poppins</option>
-          <option value="mono">Mono</option>
-        </select>
+        <div className="journal-font-picker ml-auto">
+          <select
+            aria-label="Reading typeface"
+            className="h-9 min-w-0 max-w-28 rounded-md bg-transparent px-1.5 text-xs focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:h-11"
+            value={font}
+            onChange={(e) => setFont(e.target.value as JournalFont)}
+          >
+            <option value="sans">Roboto</option>
+            <option value="reading">Poppins</option>
+            <option value="mono">Mono</option>
+          </select>
+        </div>
       </div>
       <div className="relative min-h-96 px-5 py-7 @min-[640px]/journal:px-10 [&_.overtype-container]:!min-w-0 [&_.overtype-wrapper]:!min-w-0 [&_textarea]:!caret-primary [&_textarea]:!selection:bg-accent [&_.overtype-preview]:!break-words">
         {!failed && <div ref={host} aria-busy={!ready} className="min-h-96 min-w-0" />}
@@ -265,6 +282,7 @@ export function JournalWriting({
             ref={fallback}
             aria-label="Journal entry"
             className="min-h-96 w-full resize-y bg-transparent text-base leading-[1.85] outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            style={{ fontFamily: fontFamilyFor(font) }}
             maxLength={20000}
             disabled={disabled}
             placeholder="What’s on your mind?"

@@ -16,6 +16,8 @@ import {
 import { meritSubjectIds, blankSubject } from "../form-helpers";
 import { MOCK_PLATFORMS } from "@/platform/mock-entry";
 
+export type MockDetailsErrorKey = "name" | "platform" | "otherPlatform" | "date";
+
 export function MockDetailsStep({
   values,
   setValues,
@@ -30,6 +32,8 @@ export function MockDetailsStep({
   date,
   setDate,
   onDuplicateReviewed,
+  errors,
+  onClearError,
 }: {
   values: AttemptInput;
   setValues: React.Dispatch<React.SetStateAction<AttemptInput>>;
@@ -44,6 +48,8 @@ export function MockDetailsStep({
   date: string;
   setDate: (value: string) => void;
   onDuplicateReviewed: () => void;
+  errors?: Partial<Record<MockDetailsErrorKey, string>>;
+  onClearError?: (key: MockDetailsErrorKey) => void;
 }) {
   const set = <K extends keyof AttemptInput>(key: K, value: AttemptInput[K]) => {
     setValues((v) => ({ ...v, [key]: value }));
@@ -74,43 +80,60 @@ export function MockDetailsStep({
     <section className="space-y-5" aria-label="Mock details">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Input
+          id="mock-name"
           label="Mock name"
           required
           maxLength={150}
           placeholder={`e.g. ${examName} — Mock 12`}
           value={values.name}
-          onValueChange={(value) => set("name", value)}
-        />
-
-        <Select
-          label="Platform"
-          placeholder="Select platform"
-          value={platformChoice || null}
-          options={[
-            ...MOCK_PLATFORMS.map<SelectOption>((p) => ({
-              value: p,
-              label: p,
-            })),
-            { value: "other", label: "Others" },
-          ]}
+          error={errors?.name}
           onValueChange={(value) => {
-            setPlatformChoice(value);
-            set("platform", value === "other" ? "" : value);
+            set("name", value);
+            if (errors?.name) onClearError?.("name");
           }}
         />
 
+        <div data-field-anchor="platform" className="min-w-0">
+          <Select
+            id="mock-platform"
+            label="Platform"
+            placeholder="Select platform"
+            value={platformChoice || null}
+            error={errors?.platform}
+            options={[
+              ...MOCK_PLATFORMS.map<SelectOption>((p) => ({
+                value: p,
+                label: p,
+              })),
+              { value: "other", label: "Others" },
+            ]}
+            onValueChange={(value) => {
+              setPlatformChoice(value);
+              set("platform", value === "other" ? "" : value);
+              if (errors?.platform) onClearError?.("platform");
+              if (errors?.otherPlatform) onClearError?.("otherPlatform");
+            }}
+          />
+        </div>
+
         {platformChoice === "other" && (
           <Input
+            id="mock-other-platform"
             label="Other platform"
             required
             maxLength={80}
             placeholder="Enter the platform name"
             value={values.platform}
-            onValueChange={(value) => set("platform", value)}
+            error={errors?.otherPlatform}
+            onValueChange={(value) => {
+              set("platform", value);
+              if (errors?.otherPlatform) onClearError?.("otherPlatform");
+            }}
           />
         )}
 
         <DatePicker
+          id="mock-date"
           label={
             <>
               Attempt date{" "}
@@ -123,7 +146,11 @@ export function MockDetailsStep({
             </>
           }
           value={date}
-          onValueChange={(value) => setDate(value ?? "")}
+          error={errors?.date}
+          onValueChange={(value) => {
+            setDate(value ?? "");
+            if (errors?.date) onClearError?.("date");
+          }}
         />
 
         {!attempt && tierOptions.length > 1 && (

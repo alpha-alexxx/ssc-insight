@@ -86,8 +86,10 @@ export function Showcase({
   }, []);
   useEffect(() => {
     const player = video.current!;
-    if (!automatic || player.getAttribute("src") === media[device].clip) return;
-    player.src = media[device].clip;
+    const clip = media[device].clip;
+    if (!automatic || player.dataset.clip === clip) return;
+    player.dataset.clip = clip;
+    player.src = clip;
     player.load();
   }, [automatic, device, media]);
   useEffect(() => {
@@ -153,7 +155,7 @@ export function Showcase({
                 muted
                 loop
                 preload="none"
-                poster={automatic ? media[device].poster : undefined}
+                poster={media[device].poster}
                 aria-label={details.title + " sample recording"}
                 aria-describedby="clip-description"
                 onPlaying={() => setPlaying(true)}
@@ -185,7 +187,7 @@ export function Showcase({
             >
               <PlainIcon name={failed ? "refresh" : playing ? "pause" : "play"} size={17} />
             </button>
-            <button aria-label="Replay recording" onClick={() => play(true)}>
+            <button type="button" aria-label="Replay recording" onClick={() => play(true)}>
               <PlainIcon name="rotateCcw" size={16} />
             </button>
             <small role="status">

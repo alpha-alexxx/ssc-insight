@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { PlainIcon as Icon } from "@/components/ui/icon";
 import { Sheet } from "@/components/ui/sheet";
@@ -35,6 +35,26 @@ export function TemplateControl({ onApplied }: { onApplied: (cursor: number) => 
   const mobile = useIsMobile();
   const [open, setOpen] = useState(false);
   const [selectedName, setSelectedName] = useState<string | null>(null);
+  const pendingCursor = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (open || pendingCursor.current === null) return;
+    let frame = 0;
+    const deadline = performance.now() + 600;
+    // Wait for the closing <dialog> to leave top-layer and finish its focus return
+    // rather than relying on a fixed timeout.
+    const waitForSheetClose = () => {
+      if (document.querySelector("dialog[open]") && performance.now() < deadline) {
+        frame = requestAnimationFrame(waitForSheetClose);
+        return;
+      }
+      const cursor = pendingCursor.current;
+      pendingCursor.current = null;
+      if (cursor !== null) onApplied(cursor);
+    };
+    frame = requestAnimationFrame(waitForSheetClose);
+    return () => cancelAnimationFrame(frame);
+  }, [open, onApplied]);
   const selected =
     JOURNAL_TEMPLATES.find((template) => template.name === selectedName) ??
     (mobile ? undefined : JOURNAL_TEMPLATES[0]);
@@ -52,10 +72,8 @@ export function TemplateControl({ onApplied }: { onApplied: (cursor: number) => 
   const apply = () => {
     if (!selected || !insertion || !fits || locked) return;
     writing.update({ thoughts: insertion.value });
+    pendingCursor.current = insertion.cursor;
     setOpen(false);
-    // The shared sheet restores focus when its close transition completes.
-    // Move to the first blank line after that restoration has occurred.
-    window.setTimeout(() => onApplied(insertion.cursor), 340);
   };
 
   const trigger = (

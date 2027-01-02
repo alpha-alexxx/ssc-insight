@@ -1,6 +1,7 @@
 "use client";
 
 import { Component, ErrorInfo, ReactNode } from "react";
+import { Button } from "@/components/ui/button";
 import { PlainIcon } from "@/components/ui/icon";
 import { captureClientError } from "@/platform/client-error-capture";
 
@@ -52,26 +53,47 @@ export class ErrorBoundary extends Component<Props, State> {
         return this.props.fallback;
       }
 
+      // The message can name internals, so only the digest, which matches a server log line, is shown.
+      const error: unknown = this.state.error;
+      const digest =
+        typeof error === "object" &&
+        error !== null &&
+        "digest" in error &&
+        typeof error.digest === "string"
+          ? error.digest
+          : null;
+
       return (
         <div
-          className="flex min-h-[300px] items-center justify-center gap-4 rounded-2xl border border-destructive/20 bg-destructive/5 p-6 text-center"
+          className="flex min-h-[300px] items-center justify-center rounded-2xl border border-destructive/20 bg-destructive/5 p-6 text-center"
           role="alert"
         >
-          <div className="grid max-w-md place-items-center gap-4 text-left">
+          <div className="grid max-w-md place-items-center gap-4">
             <div className="rounded-full bg-destructive/10 p-3 text-destructive">
               <PlainIcon name="alert" size={24} className="size-6" />
             </div>
             <div>
               <h2 className="text-lg font-semibold text-foreground">Something went wrong</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                We&apos;ve captured this error and it will appear in the error log.
+                This page stopped working. Reload it to try again. If it keeps happening, go back to
+                the home page.
               </p>
-              <details className="mt-4 text-xs text-muted-foreground">
-                <summary className="cursor-pointer select-none">Error details</summary>
-                <pre className="mt-2 overflow-x-auto rounded bg-background p-2 text-xs">
-                  {this.state.error?.message}
-                </pre>
-              </details>
+              {digest ? (
+                <p className="mt-2 text-xs text-muted-foreground">Reference: {digest}</p>
+              ) : null}
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <Button onClick={() => window.location.reload()}>Reload page</Button>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  // A full navigation on purpose: it leaves the React tree that failed behind.
+                  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+                  window.location.assign("/");
+                }}
+              >
+                Go to home page
+              </Button>
             </div>
           </div>
         </div>

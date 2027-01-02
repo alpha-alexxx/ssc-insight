@@ -432,7 +432,7 @@ function SelectionTray({
                 type="button"
                 aria-label={`Remove ${attempt.name} from the comparison`}
                 onClick={() => onRemove(attempt.id)}
-                className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring/50"
+                className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring [@media(pointer:coarse)]:size-11"
               >
                 <PlainIcon name="close" size={12} />
               </button>
@@ -849,7 +849,7 @@ function ComparisonResults({
       />
 
       {/* One card per mock — the shared metric card */}
-      <MetricGrid cols={attempts.length === 4 ? 4 : 3} role="list" aria-label="Compared mocks">
+      <MetricGrid cols={attempts.length === 4 ? 4 : 3} role="region" aria-label="Compared mocks">
         {attempts.map((attempt, i) => (
           <HeadCard
             key={attempt.id}
@@ -869,6 +869,10 @@ function ComparisonResults({
               title="Score percentage by subject"
               currentLabel={attempts[attempts.length - 1]!.name}
               previousLabel={attempts[0]!.name}
+              defaultCompared
+              summary="average"
+              suffix="%"
+              categoryLabel="Subject"
               format={{ maximumFractionDigits: 1 }}
             />
           )}
@@ -1108,7 +1112,7 @@ function MetricCompareCard({
                   {isLeader && (
                     <span
                       aria-hidden="true"
-                      className="shrink-0 text-[9.5px] font-semibold uppercase tracking-[0.08em] text-success"
+                      className="shrink-0 text-xs font-semibold uppercase tracking-[0.08em] text-success"
                     >
                       Best
                     </span>
@@ -1159,7 +1163,7 @@ function SubjectCompareCard({
           {SUBJECTS[row.id as keyof typeof SUBJECTS]?.name ?? row.label}
         </h4>
         {row.qualifying && (
-          <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[9.5px] font-medium uppercase tracking-wide text-muted-foreground">
+          <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
             Qualifying
           </span>
         )}
@@ -1293,7 +1297,7 @@ function LedgerTable({
             <tr className="border-b border-border bg-muted/40">
               <th
                 scope="col"
-                className="sticky left-0 z-1 bg-muted/40 px-5 py-2.5 text-left text-xs font-medium text-muted-foreground"
+                className="sticky left-0 z-1 border-r border-border/60 bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))] px-5 py-2.5 text-left text-xs font-medium text-muted-foreground"
               >
                 {firstHeader}
               </th>
@@ -1331,7 +1335,7 @@ function LedgerTable({
               <tr key={row.key} className="border-b border-border last:border-b-0">
                 <th
                   scope="row"
-                  className="sticky left-0 z-1 bg-card px-5 py-2.5 text-left text-xs font-medium text-foreground"
+                  className="sticky left-0 z-1 border-r border-border/60 bg-card px-5 py-2.5 text-left text-xs font-medium text-foreground"
                 >
                   {row.label}
                   {row.hint && (
@@ -1398,9 +1402,14 @@ function AverageThreshold({ attempts, average }: { attempts: Attempt[]; average:
       onValueChange={setLine}
       onValueCommit={setLine}
       direction="above"
-      title="Score percentage, against the line"
-      period={`of the ${attempts.length} selected mocks sit above it — drag to test any cut-off`}
-      label="score percentage threshold"
+      max={100}
+      tone="success"
+      suffix="%"
+      unitLabel={["mock", "mocks"]}
+      hitLabel="above the cut-off"
+      title="Score percentage, against the cut-off"
+      period={`of the ${attempts.length} selected sit above it — drag to test any cut-off`}
+      label="Score percentage cut-off"
       format={{ maximumFractionDigits: 1 }}
     />
   );

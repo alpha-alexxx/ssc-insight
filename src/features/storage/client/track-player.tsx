@@ -116,7 +116,9 @@ function Wave({
           className="block flex-1 rounded-full"
           style={{
             height: `${h * 100}%`,
-            background: played ? "#fff" : "rgb(255 255 255 / 0.28)",
+            background: played
+              ? "var(--tp-ink)"
+              : "color-mix(in oklab, var(--tp-ink) 28%, transparent)",
             animation: reduced
               ? undefined
               : `ui-track-pulse 900ms ease-in-out ${-(i * 55)}ms infinite alternate`,
@@ -249,16 +251,17 @@ export function TrackPlayer({
 
   const disc = track.art
     ? undefined
-    : `conic-gradient(from 40deg, ${mixTone(tone, 1, "#000000")}, ${mixTone(tone, 0.55, "#ffffff")}, ${mixTone(tone, 0.7, "#000000")}, ${mixTone(tone, 0.75, "#ffd36b")}, ${mixTone(tone, 0.6, "#6be4ff")}, ${mixTone(tone, 1, "#000000")})`;
+    : `conic-gradient(from 40deg, ${mixTone(tone, 1, "var(--tp-surface)")}, ${mixTone(tone, 0.55, "var(--tp-ink)")}, ${mixTone(tone, 0.7, "var(--tp-surface)")}, ${mixTone(tone, 0.75, "var(--warning)")}, ${mixTone(tone, 0.6, "var(--chart-2)")}, ${mixTone(tone, 1, "var(--tp-surface)")})`;
+  const multiTrack = tracks.length > 1;
 
   return (
     <LightSurface
       ref={surface}
       direction="diagonal"
-      veil="#05050a"
+      veil="var(--tp-surface)"
       role="group"
       aria-label={`${label}: ${track.title} by ${track.artist}`}
-      className={`w-full rounded-[var(--radius-2xl)] select-none ${className}`}
+      className={`w-full rounded-[var(--radius-2xl)] [--tp-surface:var(--foreground)] [--tp-ink:var(--background)] dark:[--tp-surface:var(--background)] dark:[--tp-ink:var(--foreground)] select-none ${className}`}
       style={{ ...lacquer(tone), ...style }}
       {...props}
     >
@@ -275,10 +278,12 @@ export function TrackPlayer({
         />
       )}
       <div className="@container flex flex-col gap-4 px-5 py-4">
-        <div className="flex items-center justify-between gap-2 text-xs font-medium text-white/75">
+        <div className="flex items-center justify-between gap-2 text-xs font-medium text-[color-mix(in_oklab,var(--tp-ink)_78%,transparent)]">
           <TextMorph>{isPlaying ? playingLabel : pausedLabel}</TextMorph>
           {track.output && (
-            <span className="truncate font-mono text-xs text-white/65">{track.output}</span>
+            <span className="truncate font-mono text-xs text-[color-mix(in_oklab,var(--tp-ink)_68%,transparent)]">
+              {track.output}
+            </span>
           )}
         </div>
 
@@ -286,10 +291,10 @@ export function TrackPlayer({
           <div className="flex min-w-0 items-center gap-3">
             <span
               aria-hidden
-              className="relative grid size-11 shrink-0 animate-spin place-items-center overflow-clip rounded-full"
+              className="relative grid size-11 shrink-0 animate-spin place-items-center overflow-clip rounded-full motion-reduce:animate-none"
               style={{
                 background: disc,
-                boxShadow: "inset 0 0 0 1px rgb(255 255 255 / 0.25)",
+                boxShadow: "inset 0 0 0 1px color-mix(in oklab, var(--tp-ink) 25%, transparent)",
                 animationDuration: "6s",
                 animationPlayState: isPlaying && !reduced ? "running" : "paused",
               }}
@@ -301,35 +306,41 @@ export function TrackPlayer({
                 className="absolute inset-0 rounded-full"
                 style={{
                   background:
-                    "linear-gradient(135deg, rgb(255 255 255 / 0.42) 0%, transparent 45%, rgb(0 0 0 / 0.24) 100%)",
+                    "linear-gradient(135deg, color-mix(in oklab, var(--tp-ink) 42%, transparent) 0%, transparent 45%, color-mix(in oklab, var(--tp-surface) 24%, transparent) 100%)",
                 }}
               />
               <span
-                className="relative size-3 rounded-full bg-[#0d0707]"
-                style={{ boxShadow: "inset 0 0 0 1px rgb(255 255 255 / 0.35)" }}
+                className="relative size-3 rounded-full bg-[var(--tp-surface)]"
+                style={{
+                  boxShadow: "inset 0 0 0 1px color-mix(in oklab, var(--tp-ink) 35%, transparent)",
+                }}
               />
             </span>
             <div className="min-w-0">
-              <div className="truncate text-[14.5px] font-semibold leading-snug tracking-[-0.015em] text-white">
+              <div className="truncate text-sm font-semibold leading-snug tracking-[-0.015em] text-[var(--tp-ink)]">
                 {track.title}
               </div>
-              <div className="truncate text-[12px] text-white/65">{track.artist}</div>
+              <div className="truncate text-xs text-[color-mix(in_oklab,var(--tp-ink)_68%,transparent)]">
+                {track.artist}
+              </div>
             </div>
           </div>
-          <div className="flex shrink-0 items-center justify-center gap-1.5 @[18rem]:justify-end">
-            <button
-              type="button"
-              onClick={() => go(-1)}
-              aria-label="Previous track"
-              className="grid size-7 cursor-pointer place-items-center rounded-full bg-white/12 text-white/90 outline-none transition-[background-color,scale] duration-150 hover:bg-white/22 focus-visible:ring-2 focus-visible:ring-white/70 active:scale-[0.92]"
-            >
-              <PlainIcon name="skipBack" className="size-3 fill-current" aria-hidden />
-            </button>
+          <div className="flex shrink-0 items-center justify-center gap-1.5 pointer-coarse:gap-2 @[18rem]:justify-end">
+            {multiTrack && (
+              <button
+                type="button"
+                onClick={() => go(-1)}
+                aria-label="Previous track"
+                className="grid size-7 cursor-pointer place-items-center rounded-full bg-[color-mix(in_oklab,var(--tp-ink)_14%,transparent)] text-[var(--tp-ink)] outline-none transition-[background-color,scale] duration-150 hover:bg-[color-mix(in_oklab,var(--tp-ink)_24%,transparent)] focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.92] pointer-coarse:size-11"
+              >
+                <PlainIcon name="skipBack" className="size-3 fill-current" aria-hidden />
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setPlaying(!isPlaying)}
               aria-label={isPlaying ? "Pause" : "Play"}
-              className="grid size-8 cursor-pointer place-items-center rounded-full bg-white text-[#12090a] outline-none transition-[scale] duration-150 focus-visible:ring-2 focus-visible:ring-white/85 active:scale-[0.93]"
+              className="grid size-8 cursor-pointer place-items-center rounded-full bg-[var(--tp-ink)] text-[var(--tp-surface)] outline-none transition-[scale] duration-150 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.93] pointer-coarse:size-11"
             >
               <span
                 className="grid place-items-center [grid-area:1/1]"
@@ -348,14 +359,16 @@ export function TrackPlayer({
                 />
               </span>
             </button>
-            <button
-              type="button"
-              onClick={() => go(1)}
-              aria-label="Next track"
-              className="grid size-7 cursor-pointer place-items-center rounded-full bg-white/12 text-white/90 outline-none transition-[background-color,scale] duration-150 hover:bg-white/22 focus-visible:ring-2 focus-visible:ring-white/70 active:scale-[0.92]"
-            >
-              <PlainIcon name="skipForward" className="size-3 fill-current" aria-hidden />
-            </button>
+            {multiTrack && (
+              <button
+                type="button"
+                onClick={() => go(1)}
+                aria-label="Next track"
+                className="grid size-7 cursor-pointer place-items-center rounded-full bg-[color-mix(in_oklab,var(--tp-ink)_14%,transparent)] text-[var(--tp-ink)] outline-none transition-[background-color,scale] duration-150 hover:bg-[color-mix(in_oklab,var(--tp-ink)_24%,transparent)] focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.92] pointer-coarse:size-11"
+              >
+                <PlainIcon name="skipForward" className="size-3 fill-current" aria-hidden />
+              </button>
+            )}
           </div>
         </div>
 
@@ -402,7 +415,7 @@ export function TrackPlayer({
               paint(Math.max(0, Math.min(duration, to)));
               commitSeek();
             }}
-            className="relative h-9 w-full cursor-pointer touch-none rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+            className="relative h-9 w-full cursor-pointer touch-none rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Wave
               heights={heights}
@@ -419,7 +432,7 @@ export function TrackPlayer({
               <Wave heights={heights} played rippling={isPlaying && !scrubbing} reduced={reduced} />
             </span>
           </div>
-          <div className="mt-1 flex items-center justify-between font-mono text-xs tabular-nums text-white/65">
+          <div className="mt-1 flex items-center justify-between font-mono text-xs tabular-nums text-[color-mix(in_oklab,var(--tp-ink)_68%,transparent)]">
             <span>{time(second)}</span>
             <span>-{time(Math.max(0, duration - second))}</span>
           </div>

@@ -74,7 +74,7 @@ export interface StatusBarsProps extends Omit<React.HTMLAttributes<HTMLDivElemen
 }
 
 const EASE = "cubic-bezier(0.16,1,0.3,1)";
-const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
+const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const BAR: Record<DayStatus, string> = {
   operational: "bg-success/80",
   degraded: "bg-warning",
@@ -267,7 +267,7 @@ function Service({ s, reduced }: { s: StatusService; reduced: boolean }) {
     <div className="py-4 first:pt-0 last:pb-0">
       <div className="flex items-baseline justify-between gap-3">
         <p className="flex min-w-0 items-baseline gap-2">
-          <span id={`${id}-name`} className="truncate text-[13.5px] font-medium tracking-[-0.01em]">
+          <span id={`${id}-name`} className="truncate text-body font-medium tracking-[-0.01em]">
             {s.name}
           </span>
           <span
@@ -305,7 +305,7 @@ function Service({ s, reduced }: { s: StatusService; reduced: boolean }) {
             <>
               <p className="text-xs text-muted-foreground">{dayLabel(day.date)}</p>
               <p
-                className={`mt-0.5 text-[12.5px] font-medium ${day.status === "major" ? "text-destructive" : day.status === "degraded" ? "text-warning" : ""}`}
+                className={`mt-0.5 text-dense font-medium ${day.status === "major" ? "text-destructive" : day.status === "degraded" ? "text-warning" : ""}`}
               >
                 {said(day)}
               </p>
@@ -419,7 +419,7 @@ function Incident({
         className={`absolute top-3 bottom-3 left-0 w-0.5 rounded-full transition-colors duration-500 ${tick}`}
       />
       <div className="flex items-start justify-between gap-3">
-        <h3 className="min-w-0 text-[13.5px] font-medium tracking-[-0.01em]">{inc.title}</h3>
+        <h3 className="min-w-0 text-body font-medium tracking-[-0.01em]">{inc.title}</h3>
         <span
           className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium shadow-[inset_0_0_0_1px_var(--border)] transition-colors duration-500 ${inc.stage === "resolved" ? "text-success" : "text-foreground"}`}
         >
@@ -434,7 +434,7 @@ function Incident({
           <li
             key={u.id}
             data-update={u.id}
-            className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3 text-[12.5px]"
+            className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3 text-dense"
           >
             <span className="text-xs text-muted-foreground">
               <span className="block font-medium text-foreground">{STAGES[u.stage]}</span>

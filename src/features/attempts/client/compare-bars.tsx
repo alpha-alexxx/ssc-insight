@@ -50,6 +50,12 @@ export interface CompareBarsProps extends React.HTMLAttributes<HTMLDivElement> {
   onComparedChange?: (compared: boolean) => void;
   format?: Intl.NumberFormatOptions;
   locales?: string | string[];
+  /** How the headline figure aggregates the bars: sum ("total"), mean ("average"), or hidden ("none"). */
+  summary?: "total" | "average" | "none";
+  /** Optional unit suffix appended to formatted values (e.g. "%"). */
+  suffix?: string;
+  /** Column header for the screen-reader data table's first column. */
+  categoryLabel?: string;
 }
 
 const EASE = "cubic-bezier(0.16,1,0.3,1)";
@@ -139,6 +145,9 @@ export function CompareBars({
   onComparedChange,
   format,
   locales,
+  summary = "total",
+  suffix = "",
+  categoryLabel = "Day",
   className = "",
   ...props
 }: CompareBarsProps) {
@@ -151,7 +160,14 @@ export function CompareBars({
   const max = niceMax(Math.max(0, ...data.map((d) => Math.max(d.current, d.previous))));
   const total = data.reduce((s, d) => s + d.current, 0);
   const before = data.reduce((s, d) => s + d.previous, 0);
-  const change = before ? (total - before) / before : 0;
+  const summaryCurrent = summary === "average" ? (n ? total / n : 0) : total;
+  const summaryPrevious = summary === "average" ? (n ? before / n : 0) : before;
+  const isPercentagePoints = summary === "average" && suffix === "%";
+  const change = isPercentagePoints
+    ? summaryCurrent - summaryPrevious
+    : before
+      ? (total - before) / before
+      : 0;
   const up = change >= 0;
 
   const [visible, setVisible] = React.useState(false);
@@ -289,16 +305,27 @@ export function CompareBars({
     setActive(Math.min(n - 1, Math.max(0, active === null ? from : moves[e.key])));
   };
 
-  const fmt = (v: number) => new Intl.NumberFormat(locale, format).format(v);
+  const fmt = (v: number) => `${new Intl.NumberFormat(locale, format).format(v)}${suffix}`;
   const pct = (v: number) =>
     new Intl.NumberFormat(locale, {
       style: "percent",
       maximumFractionDigits: 1,
       signDisplay: "exceptZero",
     }).format(v);
+  const formatDelta = (v: number) => {
+    if (!isPercentagePoints) return pct(v);
+    const rounded = Math.round(v * 10) / 10;
+    const sign = rounded > 0 ? "+" : rounded < 0 ? "−" : "";
+    return `${sign}${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(Math.abs(rounded))} pp`;
+  };
   const shown = active !== null ? data[active] : null;
-  const shownChange =
-    shown && shown.previous ? (shown.current - shown.previous) / shown.previous : 0;
+  const shownChange = shown
+    ? isPercentagePoints
+      ? shown.current - shown.previous
+      : shown.previous
+        ? (shown.current - shown.previous) / shown.previous
+        : 0
+    : 0;
   const slotPct = n ? 100 / n : 100;
   const single = Math.min(22, (box.width / Math.max(1, n)) * 0.6);
   const every = box.width && n ? Math.max(1, Math.ceil(34 / (box.width / n))) : 1;
@@ -318,13 +345,14 @@ export function CompareBars({
       />
       <div className="@container w-full">
         <div className="p-4 @md:p-5 [--plot:150px] @md:[--plot:180px]">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-[12px] text-muted-foreground @md:text-[13px]">{title}</p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="min-w-0 text-xs text-muted-foreground @md:text-sm">{title}</p>
             <button
               type="button"
               aria-pressed={on}
               onClick={toggle}
-              className={`-my-1 inline-flex h-7 shrink-0 cursor-pointer items-center gap-2 rounded-full pl-2.5 pr-3 text-[12px] font-medium transition-[background-color,color,box-shadow,scale] duration-200 active:scale-[0.97] @md:text-[12.5px] ${FOCUS} ${
+              title={`Compare against ${previousLabel}`}
+              className={`-my-1 inline-flex h-7 max-w-full shrink-0 cursor-pointer items-center gap-2 rounded-full pl-2.5 pr-3 text-xs font-medium transition-[background-color,color,box-shadow,scale] duration-200 active:scale-[0.97] [@media(pointer:coarse)]:min-h-11 ${FOCUS} ${
                 on
                   ? "bg-foreground/[0.06] text-foreground shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--foreground)_18%,var(--border))]"
                   : "text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)] hover:text-foreground"
@@ -332,7 +360,7 @@ export function CompareBars({
               style={{ transitionTimingFunction: EASE }}
             >
               {/* Two bars that split when it's on: the chip is a small picture of what it does. */}
-              <span aria-hidden="true" className="relative h-3 w-3">
+              <span aria-hidden="true" className="relative h-3 w-3 shrink-0">
                 <span
                   className="absolute bottom-0 left-1/2 h-2 w-[5px] rounded-t-[var(--radius-xs)] bg-foreground/30"
                   style={{
@@ -352,54 +380,68 @@ export function CompareBars({
                   }}
                 />
               </span>
-              vs {previousLabel.toLowerCase()}
+              <span className="max-w-44 truncate">vs {previousLabel}</span>
             </button>
           </div>
-          <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2">
-            <p className="text-[22px] font-medium leading-tight tracking-[-0.03em] text-foreground tabular-nums @md:text-[26px]">
-              <NumberRoll
-                value={visible ? total : 0}
-                format={format}
-                locales={locale}
-                duration={1000}
-              />
-            </p>
-            {/* The change folds open beside the total while comparing. */}
-            <span
-              className="grid self-center"
-              style={{
-                gridTemplateColumns: on ? "1fr" : "0fr",
-                opacity: on ? 1 : 0,
-                transition: reduced
-                  ? "none"
-                  : `grid-template-columns 460ms ${EASE} ${on ? 120 : 0}ms, opacity 260ms ${EASE} ${on ? 200 : 0}ms`,
-              }}
-            >
-              <span className="min-w-0 [clip-path:inset(-4px_-2px)]">
-                <span
-                  className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-1.5 py-px text-xs font-medium tabular-nums @md:text-[12.5px] ${
-                    up ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive"
-                  }`}
-                >
-                  <PlainIcon
-                    name={up ? "arrowUpRight" : "arrowDownRight"}
-                    size={12}
-                    className="size-3"
-                  />
-                  <NumberRoll
-                    value={on ? Math.abs(change) : 0}
-                    format={{ style: "percent", maximumFractionDigits: 1 }}
-                    locales={locale}
-                    duration={900}
-                  />
+          {summary !== "none" && (
+            <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2">
+              <p className="text-2xl font-medium leading-tight tracking-[-0.03em] text-foreground tabular-nums">
+                <NumberRoll
+                  value={visible ? summaryCurrent : 0}
+                  suffix={suffix}
+                  format={format}
+                  locales={locale}
+                  duration={1000}
+                />
+              </p>
+              {summary === "average" && (
+                <span className="text-xs text-muted-foreground">mean across {n}</span>
+              )}
+              {/* The change folds open beside the summary while comparing. */}
+              <span
+                className="grid self-center"
+                style={{
+                  gridTemplateColumns: on ? "1fr" : "0fr",
+                  opacity: on ? 1 : 0,
+                  transition: reduced
+                    ? "none"
+                    : `grid-template-columns 460ms ${EASE} ${on ? 120 : 0}ms, opacity 260ms ${EASE} ${on ? 200 : 0}ms`,
+                }}
+              >
+                <span className="min-w-0 [clip-path:inset(-4px_-2px)]">
+                  <span
+                    className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-1.5 py-px text-xs font-medium tabular-nums ${
+                      up ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive"
+                    }`}
+                  >
+                    <PlainIcon
+                      name={up ? "arrowUpRight" : "arrowDownRight"}
+                      size={12}
+                      className="size-3"
+                    />
+                    {isPercentagePoints ? (
+                      <NumberRoll
+                        value={on ? Math.abs(change) : 0}
+                        suffix=" pp"
+                        format={{ maximumFractionDigits: 1 }}
+                        locales={locale}
+                        duration={900}
+                      />
+                    ) : (
+                      <NumberRoll
+                        value={on ? Math.abs(change) : 0}
+                        format={{ style: "percent", maximumFractionDigits: 1 }}
+                        locales={locale}
+                        duration={900}
+                      />
+                    )}
+                  </span>
                 </span>
               </span>
-            </span>
-          </div>
-          <p className="mt-0.5 text-xs text-muted-foreground @md:text-[12.5px]">
-            <TextMorph>
-              {on ? `${currentLabel} against ${previousLabel.toLowerCase()}` : currentLabel}
-            </TextMorph>
+            </div>
+          )}
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            <TextMorph>{on ? `${currentLabel} against ${previousLabel}` : currentLabel}</TextMorph>
           </p>
 
           <div
@@ -575,7 +617,7 @@ export function CompareBars({
                   <span
                     className={`font-medium tabular-nums ${shownChange >= 0 ? "text-success" : "text-destructive"}`}
                   >
-                    {pct(shownChange)}
+                    {formatDelta(shownChange)}
                   </span>
                 </span>
               </span>
@@ -585,17 +627,18 @@ export function CompareBars({
 
           <p aria-live="polite" className="sr-only">
             {keyboard && shown
-              ? `${shown.title ?? shown.label}: ${fmt(shown.current)}${on ? `, ${previousLabel} ${fmt(shown.previous)}, ${pct(shownChange)}` : ""}`
+              ? `${shown.title ?? shown.label}: ${fmt(shown.current)}${on ? `, ${previousLabel} ${fmt(shown.previous)}, ${formatDelta(shownChange)}` : ""}`
               : ""}
           </p>
           <div className="sr-only">
             <table>
               <caption>
-                {title}: {currentLabel} {fmt(total)}, {previousLabel} {fmt(before)}, {pct(change)}
+                {title}: {currentLabel} {fmt(summaryCurrent)}, {previousLabel}{" "}
+                {fmt(summaryPrevious)}, {formatDelta(change)}
               </caption>
               <thead>
                 <tr>
-                  <th scope="col">Day</th>
+                  <th scope="col">{categoryLabel}</th>
                   <th scope="col">{currentLabel}</th>
                   <th scope="col">{previousLabel}</th>
                 </tr>

@@ -8,6 +8,7 @@ import {
   ProgressRule,
   STATUS_META,
   StatusDot,
+  nextStatus,
   statusOf,
   type PersonalTaskDisplayStatus,
 } from "@/features/study-plan/client/plan-shared";
@@ -61,6 +62,9 @@ export function TaskRow({
 }) {
   const display = statusOf(task, today) as PersonalTaskDisplayStatus;
   const meta = STATUS_META[display];
+  /* Overdue is an independent date indicator; the next state follows the
+     stored task status so an overdue in-progress task can be completed. */
+  const next = nextStatus(task.status) as "todo" | "in_progress" | "completed";
   const done = display === "completed";
   const deadline = done ? null : describeDeadline(task.dueDate, today);
   const host = task.url && safeHttpUrlCore(task.url) ? linkHost(task.url) : null;
@@ -93,22 +97,8 @@ export function TaskRow({
         <button
           type="button"
           disabled={pending}
-          onClick={() =>
-            onCycleStatus(
-              display === "overdue" || display === "todo"
-                ? "in_progress"
-                : display === "in_progress"
-                  ? "completed"
-                  : "todo",
-            )
-          }
-          aria-label={`Status: ${meta.label}. Activate to mark ${
-            display === "todo" || display === "overdue"
-              ? "in progress"
-              : display === "in_progress"
-                ? "done"
-                : "to do"
-          }.`}
+          onClick={() => onCycleStatus(next)}
+          aria-label={`${task.title} — status: ${meta.label}. Activate to mark ${STATUS_META[next].label.toLowerCase()}.`}
           title={`Status: ${meta.label} — click to advance`}
           className="relative mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full transition-transform after:absolute after:-inset-2 after:content-[''] hover:scale-110 motion-reduce:transition-none motion-reduce:hover:scale-100"
         >

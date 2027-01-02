@@ -21,10 +21,17 @@ export type WorkspacePresentation = {
 
 export type WorkspaceContextSidebarView = "ask" | "settings";
 
+export type WorkspaceContextSidebarHost = {
+  variant: "desktop" | "mobile";
+  /** Close the phone drawer. Does nothing in the docked panel. */
+  close: () => void;
+};
+
 /** A route-owned navigation panel registered into the shared sidebar body. */
 export type WorkspaceContextSidebarPanel = {
   view: WorkspaceContextSidebarView;
-  content: ReactNode;
+  /** A function receives the surface hosting it, so a choice can close the phone drawer. */
+  content: ReactNode | ((host: WorkspaceContextSidebarHost) => ReactNode);
 };
 
 export type WorkspaceAskSidebar = {

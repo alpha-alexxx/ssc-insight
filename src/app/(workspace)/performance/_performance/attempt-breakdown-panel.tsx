@@ -55,7 +55,7 @@ export function AttemptBreakdownPanel({ analytics }: { analytics: Analytics }) {
       id: "unattempted",
       label: "Unattempted",
       value: counts.unattempted,
-      color: "color-mix(in oklab, var(--muted-foreground) 32%, transparent)",
+      color: "color-mix(in oklab, var(--muted-foreground) 72%, var(--card))",
     },
   ];
 

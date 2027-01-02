@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type KeyboardEvent } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { EASE } from "@/platform/motion";
 import { formatNumber as n } from "@/features/attempts/domain";
@@ -33,11 +33,12 @@ import { useSize } from "./use-size";
  * the border and muted-foreground tokens.
  */
 const HEIGHT = 244;
-const PAD = { l: 28, r: 8, t: 22, b: 28 };
+const PAD = { l: 32, r: 18, t: 24, b: 30 };
 
 export function DistributionPanel({ analytics }: { analytics: Analytics }) {
   const reduced = useReducedMotion();
-  const [hover, setHover] = useState<number | null>(null);
+  const [active, setActive] = useState<number | null>(null);
+  const [keyboard, setKeyboard] = useState(false);
   const [ref, width] = useSize<HTMLDivElement>();
   const { buckets, total } = distributionBuckets(analytics.trend.points);
 
@@ -46,6 +47,27 @@ export function DistributionPanel({ analytics }: { analytics: Analytics }) {
     rawMax > 1
       ? buckets.reduce((best, bucket, i) => (bucket.count > buckets[best]!.count ? i : best), 0)
       : null;
+
+  const onChartKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const count = buckets.length;
+    if (!count) return;
+    if (event.key === "Escape") {
+      setActive(null);
+      setKeyboard(false);
+      return;
+    }
+    const from = active ?? modalIndex ?? 0;
+    const moves: Record<string, number> = {
+      ArrowLeft: from - 1,
+      ArrowRight: from + 1,
+      Home: 0,
+      End: count - 1,
+    };
+    if (!(event.key in moves)) return;
+    event.preventDefault();
+    setKeyboard(true);
+    setActive(Math.min(count - 1, Math.max(0, active === null ? from : moves[event.key]!)));
+  };
 
   // y-axis: raw counts, rounded up to an even ceiling, ticked 1/2/4 apart.
   const yMax = Math.max(4, Math.ceil(rawMax / 2) * 2);
@@ -99,19 +121,31 @@ export function DistributionPanel({ analytics }: { analytics: Analytics }) {
         <div className="@container">
           <div className="grid grid-cols-1 gap-5 @3xl:grid-cols-[minmax(0,1fr)_13.5rem] @3xl:items-stretch">
             <div className="min-w-0">
-              <div ref={ref} className="w-full min-w-0">
+              <div
+                ref={ref}
+                role="group"
+                tabIndex={0}
+                aria-label={
+                  modalIndex != null
+                    ? `Score distribution: most results sit in the ${buckets[modalIndex]!.label} band. Use left and right arrow keys to inspect each band.`
+                    : `Score distribution of ${total} results across ten bands. Use left and right arrow keys to inspect each band.`
+                }
+                onKeyDown={onChartKeyDown}
+                onBlur={() => {
+                  if (keyboard) {
+                    setActive(null);
+                    setKeyboard(false);
+                  }
+                }}
+                className="relative w-full min-w-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
                 {width >= 40 && (
                   <svg
                     width={width}
                     height={HEIGHT}
                     viewBox={`0 0 ${width} ${HEIGHT}`}
                     className="block max-w-full"
-                    role="img"
-                    aria-label={
-                      modalIndex != null
-                        ? `Most results sit in the ${buckets[modalIndex]!.label} band`
-                        : `Distribution of ${total} results across ten bands`
-                    }
+                    aria-hidden="true"
                   >
                     {/* y grid + ticks */}
                     {Array.from({ length: Math.floor(yMax / step) + 1 }, (_, i) => i * step).map(
@@ -131,10 +165,9 @@ export function DistributionPanel({ analytics }: { analytics: Analytics }) {
                             />
                             <text
                               x={PAD.l - 8}
-                              y={y + 3}
+                              y={y + 4}
                               textAnchor="end"
-                              className="tabular-nums fill-muted-foreground"
-                              style={{ fontSize: 10 }}
+                              className="tabular-nums fill-muted-foreground text-xs"
                             >
                               {tick}
                             </text>
@@ -144,9 +177,10 @@ export function DistributionPanel({ analytics }: { analytics: Analytics }) {
                     )}
 
                     {buckets.map((bucket, i) => {
-                      const isHover = hover === i;
+                      const isActive = active === i;
                       const isModal = modalIndex === i;
                       const barH = (bucket.count / yMax) * innerH;
+                      const tooltipText = `${bucket.label} — ${bucket.count} result${bucket.count === 1 ? "" : "s"} (${bucket.percentage.toFixed(0)}%)`;
                       return (
                         <g key={bucket.label}>
                           {/* full-height hit target so thin bars are easy to point at */}
@@ -156,9 +190,20 @@ export function DistributionPanel({ analytics }: { analytics: Analytics }) {
                             width={slot}
                             height={innerH}
                             fill="transparent"
-                            onPointerEnter={() => setHover(i)}
-                            onPointerLeave={() => setHover(null)}
-                          />
+                            onPointerEnter={() => {
+                              setKeyboard(false);
+                              setActive(i);
+                            }}
+                            onPointerDown={() => {
+                              setKeyboard(false);
+                              setActive(i);
+                            }}
+                            onPointerLeave={(e) => {
+                              if (e.pointerType === "mouse") setActive(null);
+                            }}
+                          >
+                            <title>{tooltipText}</title>
+                          </rect>
                           <motion.rect
                             x={PAD.l + i * slot + (slot - barW) / 2}
                             width={barW}
@@ -166,7 +211,7 @@ export function DistributionPanel({ analytics }: { analytics: Analytics }) {
                             height={barH}
                             rx={Math.min(4, barW / 4)}
                             fill="var(--chart-1)"
-                            fillOpacity={isHover ? 0.95 : isModal ? 0.85 : 0.42}
+                            fillOpacity={isActive ? 0.95 : isModal ? 0.85 : 0.42}
                             initial={reduced ? undefined : { scaleY: 0 }}
                             animate={{ scaleY: 1 }}
                             transition={{
@@ -179,20 +224,15 @@ export function DistributionPanel({ analytics }: { analytics: Analytics }) {
                               transformOrigin: "center bottom",
                               pointerEvents: "none",
                             }}
-                          >
-                            <title>
-                              {`${bucket.label} — ${bucket.count} result${bucket.count === 1 ? "" : "s"} (${bucket.percentage.toFixed(0)}%)`}
-                            </title>
-                          </motion.rect>
+                          />
                           {bucket.count > 0 && (
                             <motion.text
                               x={PAD.l + i * slot + slot / 2}
-                              y={PAD.t + innerH - barH - 5}
+                              y={PAD.t + innerH - barH - 6}
                               textAnchor="middle"
-                              className="tabular-nums fill-muted-foreground"
+                              className="tabular-nums fill-muted-foreground text-xs"
                               style={{
-                                fontSize: 11,
-                                fontWeight: isHover || isModal ? 600 : 400,
+                                fontWeight: isActive || isModal ? 600 : 400,
                               }}
                               initial={reduced ? undefined : { opacity: 0 }}
                               animate={{ opacity: 1 }}
@@ -216,16 +256,62 @@ export function DistributionPanel({ analytics }: { analytics: Analytics }) {
                         x={PAD.l + (bound / 100) * innerW}
                         y={HEIGHT - 8}
                         textAnchor="middle"
-                        className="tabular-nums fill-muted-foreground"
-                        style={{ fontSize: 10 }}
+                        className="tabular-nums fill-muted-foreground text-xs"
                       >
                         {bound}
                       </text>
                     ))}
                   </svg>
                 )}
+
+                {active != null && buckets[active] && width >= 40 ? (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-1 z-10 w-max max-w-48 rounded-xl bg-popover px-2.5 py-1.5 text-popover-foreground shadow-[0_0_0_1px_var(--border)]"
+                    style={{
+                      left: Math.min(
+                        Math.max(PAD.l + (active + 0.5) * slot - 76, 4),
+                        Math.max(4, width - 160),
+                      ),
+                    }}
+                  >
+                    <p className="text-xs font-medium text-foreground">{buckets[active]!.label}</p>
+                    <p className="text-xs tabular-nums text-muted-foreground">
+                      {buckets[active]!.count} result{buckets[active]!.count === 1 ? "" : "s"} ·{" "}
+                      {buckets[active]!.percentage.toFixed(0)}%
+                    </p>
+                  </div>
+                ) : null}
               </div>
-              <p className="mt-2 text-[12.5px] leading-relaxed text-muted-foreground">
+
+              <p aria-live="polite" className="sr-only">
+                {keyboard && active != null && buckets[active]
+                  ? `${buckets[active]!.label}: ${buckets[active]!.count} result${buckets[active]!.count === 1 ? "" : "s"}, ${buckets[active]!.percentage.toFixed(0)}% of results.`
+                  : ""}
+              </p>
+              <div className="sr-only">
+                <table>
+                  <caption>Score distribution across ten percentage bands</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Score band</th>
+                      <th scope="col">Results</th>
+                      <th scope="col">Share</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {buckets.map((bucket) => (
+                      <tr key={bucket.label}>
+                        <th scope="row">{bucket.label}</th>
+                        <td>{bucket.count}</td>
+                        <td>{bucket.percentage.toFixed(0)}%</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
                 Percentage of the paper, 0–100. The accent band is where most results land.
               </p>
             </div>

@@ -168,8 +168,14 @@ export function WorkTree({
   }
 
   function handleKey(event: React.KeyboardEvent<HTMLUListElement>) {
-    const holder = (event.target as HTMLElement).closest<HTMLElement>("[data-node]");
-    const id = holder?.dataset.node;
+    if (event.defaultPrevented) return;
+    const target = event.target as HTMLElement;
+    // Only act when the treeitem itself owns focus. Keys pressed on the
+    // checkbox, status button, link or row actions must keep their native
+    // activation and not also toggle or fold the row.
+    const holder = target.closest<HTMLElement>("[data-node]");
+    if (!holder || target !== holder) return;
+    const id = holder.dataset.node;
     if (!id) return;
     const trail = findTrail(nodes, id);
     const node = trail?.[trail.length - 1];

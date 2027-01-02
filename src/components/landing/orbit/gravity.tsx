@@ -12,6 +12,7 @@ function Moon({
   show,
   hide,
   pin,
+  unpin,
 }: {
   index: number;
   active: boolean;
@@ -19,10 +20,12 @@ function Moon({
   show: (keyboard?: boolean) => void;
   hide: () => void;
   pin: () => void;
+  unpin: () => void;
 }) {
   const moon = moons[index];
   const anchor = useRef<HTMLButtonElement>(null);
   const label = "purpose-" + moon.id;
+  const target = moon.device ? "#player" : "#features";
   return (
     <div
       className="moon-anchor"
@@ -39,7 +42,7 @@ function Moon({
         type="button"
         className="moon"
         aria-label={moon.title}
-        aria-describedby={label}
+        aria-describedby={active && !pinned ? label : undefined}
         aria-pressed={pinned}
         data-active={active}
         onFocus={(event) => {
@@ -52,9 +55,22 @@ function Moon({
           <PlainIcon name={moon.icon} size={20} />
         </span>
       </button>
-      <div id={label} role="tooltip" hidden={!active} className="moon-tip">
+      <div
+        id={label}
+        role={pinned ? "region" : "tooltip"}
+        aria-label={pinned ? moon.title : undefined}
+        hidden={!active}
+        data-pinned={pinned}
+        className="moon-tip"
+      >
         <strong>{moon.title}</strong>
-        {moon.description}
+        <span>{moon.description}</span>
+        {pinned && (
+          <a className="moon-tip-link" href={target} onClick={unpin}>
+            Explore {moon.title.toLowerCase()}
+            <PlainIcon name="arrowRight" size={14} />
+          </a>
+        )}
       </div>
     </div>
   );
@@ -176,7 +192,7 @@ export function Gravity({ maps }: { maps: Maps }) {
       const width = root.clientWidth,
         height = root.clientHeight;
       bounds = orbitBounds(width, innerHeight);
-      ratio = Math.min(devicePixelRatio || 1, 1.5, 1024 / width);
+      ratio = Math.min(devicePixelRatio || 1, 1.5, 1024 / width) * qualityScale;
       canvas.width = Math.round(width * ratio);
       canvas.height = Math.round(height * ratio);
       root.style.setProperty("--radius", bounds.radius + "px");
@@ -191,12 +207,17 @@ export function Gravity({ maps }: { maps: Maps }) {
       );
       schedule();
     }
+    const saveData = Boolean(
+      (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData,
+    );
+    const useWebgl = !quiet && !saveData;
     function lose(event: Event) {
       event.preventDefault();
       lifetime.abort();
       render = undefined;
     }
     function start() {
+      if (!useWebgl) return;
       lifetime = new AbortController();
       const { signal } = lifetime;
       createEarth(canvas, maps, signal)
@@ -223,8 +244,10 @@ export function Gravity({ maps }: { maps: Maps }) {
     size.observe(root);
     window.addEventListener("scroll", onScroll, { passive: true });
     document.addEventListener("visibilitychange", schedule);
-    canvas.addEventListener("webglcontextlost", lose);
-    canvas.addEventListener("webglcontextrestored", start);
+    if (useWebgl) {
+      canvas.addEventListener("webglcontextlost", lose);
+      canvas.addEventListener("webglcontextrestored", start);
+    }
     resize();
     start();
     return () => {
@@ -235,8 +258,10 @@ export function Gravity({ maps }: { maps: Maps }) {
       view.disconnect();
       window.removeEventListener("scroll", onScroll);
       document.removeEventListener("visibilitychange", schedule);
-      canvas.removeEventListener("webglcontextlost", lose);
-      canvas.removeEventListener("webglcontextrestored", start);
+      if (useWebgl) {
+        canvas.removeEventListener("webglcontextlost", lose);
+        canvas.removeEventListener("webglcontextrestored", start);
+      }
     };
   }, [maps, quiet]);
   return (
@@ -267,6 +292,10 @@ export function Gravity({ maps }: { maps: Maps }) {
             pin={() => {
               hover(null);
               pin(pinned === index ? null : index);
+            }}
+            unpin={() => {
+              hover(null);
+              pin(null);
             }}
           />
         ))}

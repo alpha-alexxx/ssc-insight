@@ -54,7 +54,8 @@ function pretty(value: unknown): string {
   }
 }
 
-function statusLabel(status: ChatToolCall["status"]) {
+function statusLabel(status: ChatToolCall["status"], interrupted: boolean) {
+  if (interrupted) return "Stopped";
   return status === "running" ? "Running" : status === "error" ? "Failed" : "Done";
 }
 
@@ -63,12 +64,16 @@ export function ToolInvocationCard({
   call,
   live,
   onReviewTodos,
+  summaryOnly = false,
 }: {
   call: ChatToolCall;
   live: boolean;
   onReviewTodos?: (suggestions: ReviewableTodoSuggestion[]) => void;
+  /** Settled two-pass summaries collapse the receipt; explicit review stays available. */
+  summaryOnly?: boolean;
 }) {
   const label = LABELS[call.name] ?? call.name;
+  const interrupted = !live && call.status === "running";
   const suggestions = call.status === "done" ? extractTodoReviewSuggestions(call.output) : [];
   const details = [
     call.input !== undefined ? `Input\n${pretty(call.input)}` : "",
@@ -82,24 +87,21 @@ export function ToolInvocationCard({
       data-tool-call={call.name}
       className="rounded-xl bg-muted/40 px-3 py-2.5 text-xs leading-relaxed text-foreground shadow-[inset_0_0_0_1px_var(--border)]"
     >
-      <div className="flex items-center gap-2">
+      <div className={summaryOnly ? "sr-only" : "flex items-center gap-2"}>
         <Icon name="listChecks" size={14} className="shrink-0 text-muted-foreground" />
         <span className="min-w-0 flex-1 font-medium">{label}</span>
         <span
-          className={
-            call.status === "error"
-              ? "text-warning"
-              : call.status === "running"
-                ? "text-muted-foreground"
-                : "text-success"
-          }
+          className={interrupted || call.status === "error" ? "text-warning" : "text-foreground"}
         >
-          {statusLabel(call.status)}
+          {statusLabel(call.status, interrupted)}
         </span>
       </div>
-      {call.status === "error" && call.message ? (
-        <p role="alert" className="mt-1.5 text-xs leading-relaxed text-warning">
-          {call.message}
+      {(call.status === "error" || interrupted) && (call.message || interrupted) ? (
+        <p
+          role={interrupted ? "status" : "alert"}
+          className="mt-1.5 text-xs leading-relaxed text-warning"
+        >
+          {call.message ?? "Stopped before this tool returned a result."}
         </p>
       ) : null}
       {suggestions.length && onReviewTodos ? (
@@ -122,9 +124,9 @@ export function ToolInvocationCard({
           </div>
         </div>
       ) : null}
-      {details ? (
+      {!summaryOnly && details ? (
         <details className="mt-1.5">
-          <summary className="cursor-pointer text-xs text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40">
+          <summary className="-m-1 inline-flex min-h-10 min-w-10 cursor-pointer items-center p-1 text-xs text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40">
             Details
           </summary>
           <pre className="mt-1.5 whitespace-pre-wrap break-words font-mono text-xs leading-relaxed text-muted-foreground">

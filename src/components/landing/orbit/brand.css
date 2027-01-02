@@ -4,6 +4,7 @@
   --wordmark: url("../../../../brand/02-logos/themed/blue-light/wordmark.svg");
 }
 
+.dark .orbit-zone .story,
 .orbit-zone.dark .story {
   --horizontal: url("../../../../brand/02-logos/themed/blue-dark/horizontal.svg");
   --symbol: url("../../../../brand/02-logos/themed/blue-dark/symbol.svg");

@@ -55,7 +55,9 @@ function sentence(finding: Finding): string {
 }
 
 type RowInsight =
-  { status: "loading" } | { status: "ready"; text: string } | { status: "error"; message: string };
+  | { status: "loading" }
+  | { status: "ready"; text: string; open: boolean }
+  | { status: "error"; message: string };
 
 export function FindingsPanel({
   findings,
@@ -82,7 +84,16 @@ export function FindingsPanel({
   }, [signature]);
 
   const expand = React.useCallback(
-    async (finding: Finding) => {
+    async (finding: Finding, forceRefresh = false) => {
+      const existing = rows[finding.id];
+      if (!forceRefresh && existing?.status === "loading") return;
+      if (!forceRefresh && existing?.status === "ready") {
+        setRows((prev) => ({
+          ...prev,
+          [finding.id]: { ...existing, open: !existing.open },
+        }));
+        return;
+      }
       setRows((prev) => ({ ...prev, [finding.id]: { status: "loading" } }));
       try {
         const data = await api<{ finding: { id: string; text: string } }>("/api/ai/coach", {
@@ -102,7 +113,7 @@ export function FindingsPanel({
         });
         setRows((prev) => ({
           ...prev,
-          [finding.id]: { status: "ready", text: data.finding.text },
+          [finding.id]: { status: "ready", text: data.finding.text, open: true },
         }));
       } catch (error) {
         setRows((prev) => ({
@@ -115,7 +126,7 @@ export function FindingsPanel({
         }));
       }
     },
-    [scope, filters],
+    [rows, scope, filters],
   );
 
   if (!findings.length) return null;
@@ -124,31 +135,38 @@ export function FindingsPanel({
       icon="activity"
       title="What the numbers say"
       description="Measured from the results in view — observations, not advice."
+      action={
+        <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs font-medium uppercase tracking-[0.08em] text-muted-foreground">
+          Observation
+        </span>
+      }
       className={className}
     >
       <ul className="-mx-4 divide-y divide-border border-t border-border sm:-mx-5">
         {findings.map((finding) => {
           const insight = rows[finding.id];
+          const isLoading = insight?.status === "loading";
+          const isExpanded = insight?.status === "ready" && insight.open;
           return (
             <li
               key={finding.id}
-              aria-busy={insight?.status === "loading"}
-              className="flex items-start gap-2.5 px-4 py-2.5 sm:px-5"
+              aria-busy={isLoading}
+              className="flex flex-wrap items-start gap-x-2.5 gap-y-2 px-4 py-2.5 sm:flex-nowrap sm:px-5"
             >
               <PlainIcon
                 name={TONE_ICON[finding.tone]}
                 size={13}
-                className={`mt-[3px] shrink-0 ${TONE_TEXT[finding.tone]}`}
+                className={`mt-1 shrink-0 ${TONE_TEXT[finding.tone]}`}
               />
               <div className="min-w-0 flex-1">
                 <p className="text-xs leading-relaxed text-foreground">{sentence(finding)}</p>
-                {insight?.status === "ready" ? (
+                {isExpanded ? (
                   <div className="mt-2 rounded-xl bg-accent/50 px-3 py-2.5 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary)_18%,transparent)]">
                     <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-primary">
                       <PlainIcon name="sparkles" size={11} />
                       AI insight
                     </div>
-                    <p className="text-[12.5px] leading-relaxed text-foreground">{insight.text}</p>
+                    <p className="text-xs leading-relaxed text-foreground">{insight.text}</p>
                   </div>
                 ) : null}
                 {insight?.status === "error" ? (
@@ -156,8 +174,8 @@ export function FindingsPanel({
                     {insight.message}{" "}
                     <button
                       type="button"
-                      onClick={() => void expand(finding)}
-                      className="cursor-pointer font-medium underline decoration-border underline-offset-2 hover:decoration-foreground"
+                      onClick={() => void expand(finding, true)}
+                      className="cursor-pointer font-medium underline decoration-border underline-offset-2 hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       Retry
                     </button>
@@ -167,25 +185,19 @@ export function FindingsPanel({
               {aiReady ? (
                 <button
                   type="button"
+                  disabled={isLoading}
                   onClick={() => void expand(finding)}
-                  aria-expanded={insight?.status === "ready"}
-                  className="inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 self-center rounded-full px-2 text-xs font-medium text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 motion-reduce:transition-none"
+                  aria-expanded={isExpanded}
+                  className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 self-center rounded-full px-2.5 text-xs font-medium text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-wait disabled:opacity-60 motion-reduce:transition-none [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:px-3"
                 >
                   <PlainIcon
                     name="sparkles"
                     size={11}
-                    className={
-                      insight?.status === "loading"
-                        ? "animate-pulse motion-reduce:animate-none"
-                        : ""
-                    }
+                    className={isLoading ? "animate-pulse motion-reduce:animate-none" : ""}
                   />
-                  Insight
+                  {isLoading ? "Loading…" : isExpanded ? "Hide insight" : "Insight"}
                 </button>
               ) : null}
-              <span className="shrink-0 text-xs uppercase tracking-[0.1em] text-muted-foreground">
-                Observation
-              </span>
             </li>
           );
         })}

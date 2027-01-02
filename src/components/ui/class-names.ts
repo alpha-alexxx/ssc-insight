@@ -29,7 +29,16 @@ const twMerge = extendTailwindMerge({
       // Ask's route-local @utility type scale is a font-size, not a colour.
       // Registering it keeps `cn("text-ask text-foreground")` from dropping
       // the size as if the two classes were competing text colours.
-      "font-size": ["text-ask", "text-ask-title-sm", "text-ask-title", "text-ask-display"],
+      // The named house sizes need the same treatment.
+      "font-size": [
+        "text-ask",
+        "text-ask-title-sm",
+        "text-ask-title",
+        "text-ask-display",
+        "text-caption",
+        "text-dense",
+        "text-body",
+      ],
       gap: spacingClasses("gap"),
       p: spacingClasses("p"),
       px: spacingClasses("px"),

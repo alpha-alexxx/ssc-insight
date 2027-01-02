@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { DUR_MS } from "@/components/ui/ui-interaction-motion";
 
 /* ─────────────────────────────────────────────────────────
  * TEXT MORPH: text that changes the way it should
@@ -92,10 +93,10 @@ function LeavingGlyph({
     if (!el) return;
     const animation = el.animate(
       [
-        { opacity: 1, filter: "blur(0px)", transform: "none" },
-        { opacity: 0, filter: "blur(4px)", transform: `translateY(${lift}em)` },
+        { opacity: 1, transform: "none" },
+        { opacity: 0, transform: `translateY(${lift}em)` },
       ],
-      { duration: duration * 0.6, easing: EASE, fill: "forwards" },
+      { duration: duration * 0.7, easing: EASE, fill: "forwards" },
     );
     animation.onfinish = () => onDone(glyph.key);
     return () => animation.cancel();
@@ -114,7 +115,7 @@ function LeavingGlyph({
 
 export function TextMorph({
   children: text,
-  duration = 460,
+  duration = DUR_MS.view,
   direction = "up",
   animateWidth = true,
   className = "",
@@ -186,10 +187,10 @@ export function TextMorph({
       } else {
         el.animate(
           [
-            { opacity: 0, filter: "blur(4px)", transform: `translateY(${rise}em)` },
-            { opacity: 1, filter: "blur(0px)", transform: "none" },
+            { opacity: 0, transform: `translateY(${rise}em)` },
+            { opacity: 1, transform: "none" },
           ],
-          { duration, easing: EASE, delay: Math.min(order++ * 16, 160), fill: "backwards" },
+          { duration, easing: EASE, delay: Math.min(order++ * 8, 80), fill: "backwards" },
         );
       }
     }

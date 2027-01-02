@@ -4,8 +4,8 @@ import * as React from "react";
 import { PlainIcon } from "@/components/ui/icon";
 import { NumberRoll } from "@/components/ui/number-roll";
 import {
+  DUR,
   EASE_OUT,
-  EASE_THROW,
   INTERACTION_FOCUS,
   INTERACTION_PRESS,
   useInteractionReducedMotion,
@@ -109,7 +109,7 @@ export function Pagination({
     return () => cancelAnimationFrame(frame);
   }, [mark, ready]);
 
-  const btn = `inline-flex size-8 shrink-0 items-center justify-center rounded-full text-[13px] tabular-nums cursor-pointer disabled:cursor-default disabled:opacity-35 ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`;
+  const btn = `hit-area-y relative inline-flex size-8 shrink-0 items-center justify-center rounded-full text-[13px] tabular-nums cursor-pointer disabled:cursor-default disabled:opacity-35 ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`;
   const linkProps = (p: number) =>
     hrefFor
       ? {
@@ -148,7 +148,7 @@ export function Pagination({
               transition:
                 reduced || !ready
                   ? "none"
-                  : `transform 420ms ${EASE_THROW}, width 300ms ${EASE_OUT}`,
+                  : `transform ${DUR.view} ${EASE_OUT}, width ${DUR.view} ${EASE_OUT}`,
             }}
           />
           {slots.map((slot) =>
@@ -158,7 +158,7 @@ export function Pagination({
                 {...linkProps(slot)}
                 aria-label={`Page ${slot}`}
                 aria-current={slot === page ? "page" : undefined}
-                className={`${btn} relative z-10 min-w-8 px-1 transition-colors duration-300 ${slot === page ? "text-background" : "text-muted-foreground hover:bg-accent hover:text-foreground"}`}
+                className={`${btn} z-10 min-w-8 px-1 transition-colors duration-[var(--dur-quick)] ${slot === page ? "text-background" : "text-muted-foreground hover:bg-accent hover:text-foreground"}`}
               >
                 {slot}
               </Tag>

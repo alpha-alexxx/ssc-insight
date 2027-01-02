@@ -5,18 +5,24 @@ import { createPortal } from "react-dom";
 import {
   enterStyle,
   themeVars,
-  useFloating,
-  usePresence,
   type Align,
   type Side,
+  useFloating,
+  useFloatingPortal,
+  usePresence,
 } from "@/components/ui/floating";
-import { EASE_OUT, useInteractionReducedMotion } from "@/components/ui/ui-interaction-motion";
+import {
+  DUR,
+  DUR_MS,
+  EASE_OUT,
+  useInteractionReducedMotion,
+} from "@/components/ui/ui-interaction-motion";
 
 /* ─────────────────────────────────────────────────────────
  * TOOLTIP: a name for an icon, and its shortcut
  *
  *   first    after a short rest (500ms) it rises off the trigger
- *            out of a blur, from the side it sits on
+ *            from the side it sits on
  *   warm     moving to the next trigger while one is showing:
  *            no wait, and the new tooltip glides over from where
  *            the last one was, so a toolbar reads as one label
@@ -61,7 +67,15 @@ export function Tooltip({
   const id = React.useId();
   const visibleOpen = open && !disabled;
   const { mounted, shown } = usePresence(visibleOpen, 140);
-  const place = useFloating({ open: mounted, anchor, floating: surface, side, align, offset: 8 });
+  const portal = useFloatingPortal(mounted, anchor);
+  const place = useFloating({
+    open: mounted && !!portal,
+    anchor,
+    floating: surface,
+    side,
+    align,
+    offset: 8,
+  });
   const [vars, setVars] = React.useState<React.CSSProperties>({});
 
   const show = (now: boolean) => {
@@ -94,7 +108,7 @@ export function Tooltip({
     if (mounted) setVars(themeVars(anchor.current));
   }, [mounted]);
 
-  // Warm: glide over from the previous tooltip instead of rising out of a blur.
+  // Warm: glide over from the previous tooltip instead of rising.
   const from = React.useRef<{ x: number; y: number } | null>(null);
   React.useLayoutEffect(() => {
     if (visibleOpen && warm) from.current = last ? { x: last.x, y: last.y } : null;
@@ -106,14 +120,14 @@ export function Tooltip({
     from.current = null;
     el.animate(
       [{ transform: `translate(${f.x - place.x}px, ${f.y - place.y}px)` }, { transform: "none" }],
-      { duration: 300, easing: EASE_OUT },
+      { duration: DUR_MS.view, easing: EASE_OUT },
     );
   }, [place.ready, place.x, place.y, reduced]);
 
   const pose = warm
     ? {
         opacity: shown ? 1 : 0,
-        transition: reduced ? "none" : `opacity ${shown ? 120 : 140}ms ${EASE_OUT}`,
+        transition: reduced ? "none" : `opacity ${DUR.quick} ${EASE_OUT}`,
       }
     : enterStyle(shown, place.side, reduced);
 
@@ -134,18 +148,19 @@ export function Tooltip({
         })}
       </span>
       {mounted &&
+        portal &&
         createPortal(
           <div
             ref={surface}
             id={id}
             role="tooltip"
-            className="pointer-events-none fixed left-0 top-0 z-[60] flex items-center gap-2 whitespace-nowrap rounded-full bg-foreground px-2.5 py-1 text-[12px] font-medium text-background"
+            className="pointer-events-none fixed left-0 top-0 z-[var(--z-tooltip)] flex items-center gap-2 max-w-[calc(100vw_-_1rem)] rounded-[var(--radius-control)] bg-foreground px-2.5 py-1 text-[12px] font-medium text-background"
             style={{ ...vars, left: place.x, top: place.y, transformOrigin: place.origin, ...pose }}
           >
             {content}
             {shortcut && <kbd className="font-mono text-xs text-background/60">{shortcut}</kbd>}
           </div>,
-          document.body,
+          portal,
         )}
     </>
   );

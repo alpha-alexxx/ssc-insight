@@ -2,6 +2,23 @@
 
 import * as React from "react";
 
+/**
+ * The house durations (`--dur-*` in globals.css), for inline transitions.
+ * High-frequency controls use these; longer motion is for rare moments.
+ */
+export const DUR = {
+  /** State changes under the finger: colour, opacity, a tick. */
+  quick: "var(--dur-quick)",
+  /** Something arriving: a menu, a message, a label. */
+  enter: "var(--dur-enter)",
+  /** Something leaving. */
+  exit: "var(--dur-exit)",
+  /** Something travelling: an indicator, a thumb, a fold. */
+  view: "var(--dur-view)",
+} as const;
+/** The same steps in ms, for timers and WAAPI, which cannot read custom properties. */
+export const DUR_MS = { quick: 140, enter: 180, exit: 160, view: 200 } as const;
+
 export const EASE_OUT = "cubic-bezier(0.16, 1, 0.3, 1)";
 export const EASE_SETTLE = "cubic-bezier(0.22, 1.18, 0.36, 1)";
 /** Thrown things (indicators, thumbs): a slight overshoot on transform only. */
@@ -12,9 +29,9 @@ export const EASE_THROW = "cubic-bezier(0.34, 1.36, 0.64, 1)";
  * or the press snaps.
  */
 export const INTERACTION_PRESS =
-  "transition-[background-color,color,box-shadow,opacity,scale] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100";
+  "transition-[background-color,color,box-shadow,opacity,scale] duration-[var(--dur-quick)] ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100";
 export const INTERACTION_FOCUS =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 const query = "(prefers-reduced-motion: reduce)";
 const subscribe = (notify: () => void) => {
@@ -53,10 +70,9 @@ export function interactionIcon(on: boolean, reduced: boolean): React.CSSPropert
   return {
     opacity: on ? 1 : 0,
     transform: on ? "none" : "scale(0.6)",
-    filter: on ? "blur(0px)" : "blur(3px)",
     transition: reduced
       ? "none"
-      : `opacity 220ms ${EASE_OUT}, transform 380ms ${EASE_OUT}, filter 220ms ${EASE_OUT}`,
+      : `opacity ${DUR.quick} ${EASE_OUT}, transform ${DUR.view} ${EASE_OUT}`,
   };
 }
 

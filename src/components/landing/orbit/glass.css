@@ -106,7 +106,6 @@
     inset 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent),
     inset 0 -6px 10px color-mix(in oklab, var(--foreground) 8%, transparent);
   transform-origin: center;
-  will-change: transform;
 }
 :where(.orbit-zone) .pour-face::after {
   content: "";
@@ -128,7 +127,6 @@
   border-radius: 2px;
   background: currentcolor;
   transform-origin: center;
-  will-change: transform, opacity;
 }
 :where(.orbit-zone) .pour-liquid {
   position: absolute;
@@ -155,12 +153,10 @@
       color-mix(in oklab, white 16%, transparent)
     );
   backdrop-filter: none;
-  backdrop-filter: none;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
   isolation: isolate;
-  will-change: clip-path, transform, opacity;
 }
 :where(.orbit-zone) .pour-liquid::before {
   content: "";
@@ -185,22 +181,13 @@
   visibility: hidden;
   filter: drop-shadow(0 5px 9px color-mix(in oklab, var(--primary) 44%, transparent))
     drop-shadow(0 1px 1px color-mix(in oklab, var(--foreground) 18%, transparent));
-  will-change: opacity;
 }
 :where(.orbit-zone) .pour-drop-rim {
   stroke-width: 1.35;
 }
-:where(.orbit-zone) .pour-drop-chroma {
-  stroke: color-mix(in oklab, var(--primary) 72%, cyan);
-  stroke-width: 2.6;
-  opacity: 0.42;
-  filter: blur(0.7px);
-}
+:where(.orbit-zone) .pour-drop-chroma,
 :where(.orbit-zone) .pour-drop-chroma-alt {
-  stroke: color-mix(in oklab, var(--primary) 48%, #ff7ad9);
-  stroke-width: 2.2;
-  opacity: 0.22;
-  filter: blur(0.8px);
+  display: none;
 }
 :where(.orbit-zone) .pour-drop-spot {
   filter: blur(0.15px);
@@ -231,9 +218,7 @@
       inset 0 1px 0 color-mix(in oklab, white 30%, transparent),
       0 20px 44px -18px color-mix(in oklab, var(--space) 70%, transparent);
     backdrop-filter: blur(28px) saturate(180%);
-    backdrop-filter: blur(28px) saturate(180%);
     opacity: 0;
-    will-change: clip-path, transform, opacity;
   }
   :where(.orbit-zone) .gravity .notch #menu::after {
     content: "";
@@ -268,7 +253,6 @@
     opacity: var(--v);
     transform: translateY(calc(10px * (1 - var(--v)))) scale(calc(0.92 + 0.08 * var(--v)));
     min-height: 48px;
-    will-change: transform, opacity;
   }
   :where(.orbit-zone) .gravity #menu a:focus-visible {
     --item: 1 !important;

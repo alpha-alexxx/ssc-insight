@@ -8,6 +8,8 @@ import { StudyContextControl } from "@/app/(workspace)/_shell/study-context-cont
 import { Spinner } from "@/components/ui/spinner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Alert } from "@/components/ui/alert";
+import { useSlowFlag } from "@/components/ui/hooks/use-slow-flag";
 import { ScoreMetrics } from "./score-metrics";
 import { FindingsPanel } from "./findings-panel";
 import { TrendPanel } from "./trend-panel";
@@ -64,6 +66,9 @@ function SectionDivider({
 export function PerformanceView({
   analytics,
   loading,
+  isFetching,
+  error,
+  onRetry,
   controls,
   scope,
   filters,
@@ -71,6 +76,11 @@ export function PerformanceView({
 }: {
   analytics: Analytics | null;
   loading: boolean;
+  /** True while refetching new scope/filter analytics (including under keepPreviousData). */
+  isFetching?: boolean;
+  /** Present when the analytics query failed. */
+  error?: string;
+  onRetry?: () => void;
   /** The scope + filter control row, owned by the shell's workspace state. */
   controls: ReactNode;
   /** The view the analytics were projected for — echoed to the focused AI
@@ -81,7 +91,7 @@ export function PerformanceView({
 }) {
   const empty = !!analytics && analytics.pointCount === 0;
   const singleResult = !!analytics && isSingleResult(analytics);
-  const isRefreshing = loading && !!analytics;
+  const isRefreshing = useSlowFlag(Boolean((isFetching ?? loading) && analytics));
 
   return (
     /* A plain, shrinkable column. The page used to be wrapped in a
@@ -94,19 +104,12 @@ export function PerformanceView({
         title="Performance"
         description="Track your mock results, spot score trends, and isolate weak subjects."
         meta={
-          <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
-            {analytics && analytics.pointCount > 0 && (
-              <>
-                <span className="font-medium tabular-nums text-foreground">
-                  {analytics.pointCount} mock
-                  {analytics.pointCount === 1 ? "" : "s"} analyzed
-                </span>
-                <span aria-hidden="true" className="text-muted-foreground/60">
-                  ·
-                </span>
-              </>
-            )}
-          </span>
+          analytics && analytics.pointCount > 0 ? (
+            <span className="font-medium tabular-nums text-foreground">
+              {analytics.pointCount} mock
+              {analytics.pointCount === 1 ? "" : "s"} analyzed
+            </span>
+          ) : undefined
         }
         actions={
           <>
@@ -142,14 +145,46 @@ export function PerformanceView({
       </section>
 
       {/* ── Main Analytical Workspace ── */}
+      {error && analytics ? (
+        <Alert
+          tone="warning"
+          title="Could not refresh performance results"
+          action={
+            onRetry ? (
+              <Button size="sm" variant="outline" onClick={onRetry}>
+                Try again
+              </Button>
+            ) : undefined
+          }
+        >
+          <p>{error}</p>
+        </Alert>
+      ) : null}
       <div
         className={cn(
           "transition-opacity duration-150 motion-reduce:transition-none",
           isRefreshing && "pointer-events-none opacity-60",
         )}
       >
-        <Swap swapKey={analytics?.scope ?? "none"}>
-          {empty ? (
+        <Swap swapKey={analytics?.scope ?? (error ? "error" : "none")}>
+          {error && !analytics ? (
+            <section className="min-w-0 rounded-2xl bg-card p-6 text-card-foreground shadow-[inset_0_0_0_1px_var(--border)] sm:p-10">
+              <EmptyState
+                scene="offline"
+                title="Performance analytics could not be loaded"
+                description={error || "Check your connection, then try again."}
+                action={
+                  onRetry
+                    ? {
+                        label: "Try again",
+                        icon: <PlainIcon name="refresh" size={14} />,
+                        onAction: onRetry,
+                      }
+                    : undefined
+                }
+              />
+            </section>
+          ) : empty ? (
             <section className="min-w-0 rounded-2xl bg-card p-6 text-card-foreground shadow-[inset_0_0_0_1px_var(--border)] sm:p-10">
               <EmptyState
                 scene="chart"
@@ -237,9 +272,9 @@ export function PerformanceView({
               className="min-w-0 space-y-5"
             >
               <span className="sr-only">Loading performance analytics…</span>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-grouped lg:grid-cols-4">
                 {Array.from({ length: 4 }, (_, index) => (
-                  <Skeleton key={index} className="h-24 rounded-2xl" />
+                  <Skeleton key={index} className="min-h-40 rounded-2xl" />
                 ))}
               </div>
               <div className="rounded-2xl border border-border bg-card p-4 sm:p-5">

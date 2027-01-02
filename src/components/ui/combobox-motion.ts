@@ -1,3 +1,5 @@
+import { DUR_MS } from "@/components/ui/ui-interaction-motion";
+
 export const EASE = "cubic-bezier(0.16,1,0.3,1)";
 
 type Seen = { x: number; y: number; w: number; el: HTMLElement };
@@ -27,7 +29,6 @@ export function play(
 ) {
   if (!root) return;
   const present = new Set<string>();
-  let order = 0;
   root.querySelectorAll<HTMLElement>(`[${attr}]`).forEach((el) => {
     const key = el.getAttribute(attr)!;
     present.add(key);
@@ -43,10 +44,10 @@ export function play(
     } else if (enter === "rise") {
       el.animate(
         [
-          { opacity: 0, transform: "translateY(4px)", filter: "blur(3px)" },
-          { opacity: 1, transform: "none", filter: "blur(0px)" },
+          { opacity: 0, transform: "translateY(4px)" },
+          { opacity: 1, transform: "none" },
         ],
-        { duration: 280, delay: Math.min(order++ * 14, 140), easing: EASE, fill: "backwards" },
+        { duration: DUR_MS.view, easing: EASE, fill: "backwards" },
       );
     } else if (enter === "pop") {
       el.animate(
@@ -54,7 +55,7 @@ export function play(
           { opacity: 0, transform: "scale(0.9)" },
           { opacity: 1, transform: "none" },
         ],
-        { duration: 260, easing: EASE, fill: "backwards" },
+        { duration: DUR_MS.view, easing: EASE, fill: "backwards" },
       );
     }
   });
@@ -74,8 +75,8 @@ export function play(
     ghosts.appendChild(el);
     el.animate(
       [
-        { opacity: 1, transform: "none", filter: "blur(0px)" },
-        { opacity: 0, transform: "scale(0.94)", filter: "blur(2px)" },
+        { opacity: 1, transform: "none" },
+        { opacity: 0, transform: "scale(0.94)" },
       ],
       { duration: 180, easing: EASE, fill: "forwards" },
     ).onfinish = () => el.remove();

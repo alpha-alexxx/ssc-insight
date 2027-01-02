@@ -85,7 +85,7 @@ export function PlanWeekView({
   return (
     <div>
       <PageHeader
-        title="This week"
+        title={`Week of ${shortDate(range.from)}`}
         description={
           sameMonth
             ? `${shortDate(range.from)} – ${shortDate(range.to)}`
@@ -102,8 +102,8 @@ export function PlanWeekView({
               <>
                 <span aria-hidden="true">·</span>
                 <span>
-                  {stats.completedAssignments} of {stats.totalAssignments} assignments done (
-                  {stats.completionPct}%)
+                  Whole plan: {stats.completedAssignments} of {stats.totalAssignments} assignments
+                  done ({stats.completionPct}%)
                 </span>
               </>
             )}

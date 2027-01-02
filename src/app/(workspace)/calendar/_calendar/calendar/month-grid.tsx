@@ -1,5 +1,5 @@
 "use client";
-import { memo, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useReducedMotion } from "motion/react";
 import { PlainIcon } from "@/components/ui/icon";
 import { ProgressRing } from "@/components/ui/progress-ring";
@@ -15,6 +15,7 @@ import {
   countEntries,
   dayUnits,
   entriesFor,
+  isEmptyCounts,
   type CalendarEntry,
   type CalendarIndex,
   type CalendarLayer,
@@ -33,6 +34,16 @@ import { categoryLabel } from "./entry-rows";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const MAX_ROWS = 3;
+
+/** Same day-of-month in an adjacent month, clamped to that month's length. */
+function shiftMonth(iso: string, delta: 1 | -1): string {
+  const year = Number(iso.slice(0, 4));
+  const month = Number(iso.slice(5, 7)) - 1 + delta;
+  const day = Number(iso.slice(8, 10));
+  const last = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const date = new Date(Date.UTC(year, month, Math.min(day, last)));
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`;
+}
 
 /**
  * The month surface — the app-calendar-month geometry (a continuous ruled
@@ -83,16 +94,33 @@ export const MonthGrid = memo(function MonthGrid({
 }) {
   const reduce = useReducedMotion();
   const cells = useMemo(() => monthGridDays(selected), [selected]);
-  const [focusIso, setFocusIso] = useState(selected);
+  /* The keyboard cursor for the shown month; a new selection from outside
+     (a metric cell, the date input, "Today", a heatmap cell) supersedes it
+     because the override is keyed to the selected day. */
+  const [focusOverride, setFocusOverride] = useState<{ base: string; iso: string }>({
+    base: selected,
+    iso: selected,
+  });
+  const focusIso = focusOverride.base === selected ? focusOverride.iso : selected;
   const refs = useRef(new Map<string, HTMLButtonElement>());
+  const pendingFocus = useRef<string | null>(null);
 
-  /* Keep the roving stop on the selected day when it changes from outside
-     (a metric cell, the date input, "Today", a heatmap cell). */
   const activeFocus = cells.includes(focusIso) ? focusIso : selected;
+
+  /* A month change remounts the grid. Restore DOM focus to the day the
+     keyboard cursor travelled to once the new cells exist. */
+  useEffect(() => {
+    const target = pendingFocus.current;
+    if (!target) return;
+    if (!cells.includes(target)) return;
+    pendingFocus.current = null;
+    setFocusOverride({ base: selected, iso: target });
+    refs.current.get(target)?.focus({ preventScroll: true });
+  }, [cells, selected]);
 
   const focusCell = (iso: string) => {
     if (!cells.includes(iso)) return;
-    setFocusIso(iso);
+    setFocusOverride({ base: selected, iso });
     refs.current.get(iso)?.focus();
   };
 
@@ -123,7 +151,9 @@ export const MonthGrid = memo(function MonthGrid({
     }
     if (event.key === "PageUp" || event.key === "PageDown") {
       event.preventDefault();
-      onMonthStep(event.key === "PageUp" ? -1 : 1);
+      const delta = event.key === "PageUp" ? -1 : 1;
+      pendingFocus.current = shiftMonth(activeFocus, delta);
+      onMonthStep(delta);
     }
   };
 
@@ -190,7 +220,7 @@ export const MonthGrid = memo(function MonthGrid({
                     if (node) refs.current.set(iso, node);
                     else refs.current.delete(iso);
                   }}
-                  onFocus={() => setFocusIso(iso)}
+                  onFocus={() => setFocusOverride({ base: selected, iso })}
                   onSelect={() => onSelect(iso)}
                 />
               ))}
@@ -233,14 +263,18 @@ function MonthCell({
   const units = dayUnits(entries);
   const ring = progressFraction(units);
 
+  const isEmpty = isEmptyCounts(counts);
   const label = [
     `${isoWeekdayName(iso)} ${longDate(iso)}`,
     units.total ? `${units.done} of ${units.total} done` : null,
-    counts.tasks.total && !units.total
-      ? `${counts.tasks.total} personal task${counts.tasks.total === 1 ? "" : "s"}`
+    counts.plans.total
+      ? `${counts.plans.done} of ${counts.plans.total} schedule row${counts.plans.total === 1 ? "" : "s"} done`
+      : null,
+    counts.rev.total
+      ? `${counts.rev.done} of ${counts.rev.total} revision${counts.rev.total === 1 ? "" : "s"} done`
       : null,
     counts.mocks ? `${counts.mocks} result${counts.mocks === 1 ? "" : "s"} logged` : null,
-    !counts.plan.total && !counts.tasks.total && !counts.mocks ? "nothing scheduled" : null,
+    isEmpty ? "nothing scheduled" : null,
     isToday ? "today" : null,
     !inMonth ? "outside the month" : null,
     !inPlan ? "outside the plan" : null,

@@ -5,11 +5,12 @@ import { createPortal } from "react-dom";
 import {
   enterStyle,
   themeVars,
-  useDismiss,
-  useFloating,
-  usePresence,
   type Align,
   type Side,
+  useDismiss,
+  useFloating,
+  useFloatingPortal,
+  usePresence,
 } from "@/components/ui/floating";
 import { useInteractionReducedMotion } from "@/components/ui/ui-interaction-motion";
 
@@ -61,7 +62,15 @@ export function Popover({
   const [own, setOwn] = React.useState(false);
   const open = controlled ?? own;
   const { mounted, shown } = usePresence(open, 180);
-  const place = useFloating({ open: mounted, anchor, floating: surface, side, align, offset: 8 });
+  const portal = useFloatingPortal(mounted, anchor);
+  const place = useFloating({
+    open: mounted && !!portal,
+    anchor,
+    floating: surface,
+    side,
+    align,
+    offset: 8,
+  });
   const [vars, setVars] = React.useState<React.CSSProperties>({});
   const id = React.useId();
   const triggerId = React.useId();
@@ -102,6 +111,7 @@ export function Popover({
         })}
       </span>
       {mounted &&
+        portal &&
         createPortal(
           <div
             ref={surface}
@@ -109,7 +119,7 @@ export function Popover({
             role="dialog"
             aria-label={label}
             tabIndex={-1}
-            className={`fixed left-0 top-0 z-[55] max-w-[calc(100vw_-_16px)] rounded-[var(--radius-floating)] bg-popover p-4 text-[13.5px] text-popover-foreground shadow-[0_0_0_1px_var(--border)] outline-none ${className}`}
+            className={`fixed left-0 top-0 z-[var(--z-popover)] max-w-[calc(100vw_-_16px)] rounded-[var(--radius-floating)] bg-popover p-4 text-body text-popover-foreground shadow-[0_0_0_1px_var(--border)] outline-none ${className}`}
             style={{
               ...vars,
               width,
@@ -121,7 +131,7 @@ export function Popover({
           >
             {typeof children === "function" ? children({ close }) : children}
           </div>,
-          document.body,
+          portal,
         )}
     </>
   );

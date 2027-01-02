@@ -199,20 +199,6 @@ export function MetricCard({
 
   const content = (
     <>
-      {/* Accent wash; the dotted grid stays on cards without a background line. */}
-      <span
-        aria-hidden="true"
-        className={cn(
-          "pointer-events-none absolute inset-0 overflow-hidden rounded-2xl",
-          palette.text,
-        )}
-      >
-        <span className="absolute inset-y-0 right-0 w-3/4 bg-[radial-gradient(120%_120%_at_100%_0%,currentColor,transparent_70%)] opacity-10" />
-        {!hasChartData && (
-          <span className="absolute inset-y-0 right-0 w-3/4 bg-[radial-gradient(var(--border)_1px,transparent_1px)] bg-[length:12px_12px] opacity-70 [mask-image:linear-gradient(90deg,transparent,#000)]" />
-        )}
-      </span>
-
       {/* The trend: one quiet line behind the text, never a pointer target. */}
       {hasChartData && (
         <MetricChart
@@ -317,7 +303,7 @@ export function MetricCard({
     compact ? "p-grouped" : "p-region",
     size === "lg" && "p-region",
     interactive &&
-      "cursor-pointer transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 motion-reduce:transition-none",
+      "cursor-pointer transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
     ariaPressed && "ring-2 ring-primary",
     className,
   );
@@ -340,10 +326,9 @@ export function MetricCard({
           aria-label={accessibleValue}
           aria-pressed={ariaPressed}
           {...triggers}
-          onClick={(event) => {
+          onClick={() => {
             triggers.onClick();
             onClick();
-            event.currentTarget.blur();
           }}
           className={shellClass}
         >

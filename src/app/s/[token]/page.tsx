@@ -6,6 +6,7 @@ import { isShareExpired, sharePreviewMode } from "@/features/storage/share-core"
 import { resolvePublicShare } from "@/features/storage/server";
 import { signedGetUrl } from "@/features/storage/server";
 import { storageConfig } from "@/features/storage/server";
+import { longDate } from "@/platform/format";
 import { ShareFilePreview } from "./_share/share-file-preview";
 
 export const dynamic = "force-dynamic";
@@ -45,10 +46,10 @@ const CARD =
   "overflow-hidden rounded-[var(--radius-2xl)] border border-border bg-card text-card-foreground shadow-[var(--elev-pop)]";
 
 const BTN_PRIMARY =
-  "inline-flex h-9 items-center justify-center gap-1.5 rounded-[var(--radius-control)] bg-primary px-3.5 text-[13px] font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+  "inline-flex min-h-11 sm:min-h-9 sm:h-9 items-center justify-center gap-1.5 rounded-[var(--radius-control)] bg-primary px-3.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 const BTN_GHOST_ICON =
-  "inline-flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-control)] text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+  "inline-flex size-11 sm:size-9 shrink-0 items-center justify-center rounded-[var(--radius-control)] text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 const Dot = () => (
   <span aria-hidden="true" className="text-muted-foreground/40">
@@ -56,18 +57,11 @@ const Dot = () => (
   </span>
 );
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ token: string }>;
-}): Promise<Metadata> {
-  const { token } = await params;
-
+export async function generateMetadata(): Promise<Metadata> {
   return {
     title: "Shared file",
     description: "A file shared from SSC Insight cloud storage.",
     robots: { index: false, follow: false },
-    alternates: { canonical: `/s/${token}` },
   };
 }
 
@@ -154,7 +148,7 @@ export default async function SharedFilePage({ params }: { params: Promise<{ tok
                     <span>
                       Expires{" "}
                       <time dateTime={share.expiresAt.toISOString()}>
-                        {shortDate(share.expiresAt)}
+                        {longDate(share.expiresAt.toISOString())}
                       </time>
                     </span>
                   ) : (
@@ -177,7 +171,7 @@ export default async function SharedFilePage({ params }: { params: Promise<{ tok
               ) : (
                 <span
                   role="status"
-                  className="inline-flex h-9 items-center justify-center rounded-[var(--radius-control)] bg-muted px-3.5 text-[13px] font-medium text-muted-foreground max-sm:flex-1"
+                  className="inline-flex min-h-11 sm:min-h-9 sm:h-9 items-center justify-center rounded-[var(--radius-control)] bg-muted px-3.5 text-sm font-medium text-muted-foreground max-sm:flex-1"
                 >
                   Download unavailable
                 </span>
@@ -216,7 +210,7 @@ export default async function SharedFilePage({ params }: { params: Promise<{ tok
             </div>
             <Link
               href="/"
-              className="text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+              className="inline-flex min-h-11 sm:min-h-0 items-center rounded-[var(--radius-control)] px-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             >
               Shared via SSC Insight
             </Link>
@@ -258,7 +252,7 @@ function StatusCard({ title, body }: { title: string; body: string }) {
             {title}
           </h1>
 
-          <p className="mt-1.5 max-w-[36ch] text-[13px] leading-5 text-muted-foreground">{body}</p>
+          <p className="mt-1.5 max-w-[36ch] text-sm leading-5 text-muted-foreground">{body}</p>
 
           <Link href="/" className={`${BTN_PRIMARY} mt-5 w-full`}>
             Go to SSC Insight
@@ -267,12 +261,4 @@ function StatusCard({ title, body }: { title: string; body: string }) {
       </div>
     </section>
   );
-}
-
-function shortDate(date: Date): string {
-  return date.toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
 }

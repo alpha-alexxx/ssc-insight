@@ -109,7 +109,7 @@ type Cursor = { id: string; col: number };
 
 const EASE = "cubic-bezier(0.16,1,0.3,1)";
 const THROW = "cubic-bezier(0.34,1.36,0.64,1)";
-const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
+const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const CELL_FOCUS = "outline-none focus-visible:shadow-[inset_0_0_0_1.5px_var(--ring)]";
 const NO_IDS: string[] = [];
 
@@ -281,6 +281,31 @@ function TableRowView<T>(p: RowProps<T>) {
     );
   };
 
+  const summary = (
+    <>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-body font-medium">{cellText(title, row)}</span>
+        {subtitles.length > 0 && (
+          <span className="mt-0.5 flex min-w-0 items-center gap-1.5 truncate text-[12px] text-muted-foreground">
+            {subtitles.map((c, i) => (
+              <React.Fragment key={c.key}>
+                {i > 0 && <span aria-hidden="true">·</span>}
+                <span className="truncate">{cellText(c, row)}</span>
+              </React.Fragment>
+            ))}
+          </span>
+        )}
+      </span>
+      {trailing.length > 0 && (
+        <span className="flex shrink-0 flex-col items-end gap-1 text-[13px] tabular-nums">
+          {trailing.map((c) => (
+            <span key={c.key}>{cellText(c, row)}</span>
+          ))}
+        </span>
+      )}
+    </>
+  );
+
   return (
     <div
       data-row-id={id}
@@ -372,34 +397,19 @@ function TableRowView<T>(p: RowProps<T>) {
             <Box state={p.isSelected ? "on" : "off"} reduced={reduced} delay={p.delay} />
           </button>
         )}
-        <button
-          type="button"
-          tabIndex={-1}
-          disabled={!p.hasDetail}
-          onClick={() => p.hasDetail && a.current.toggleOpen(id, row)}
-          className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left disabled:cursor-default"
-        >
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-[13.5px] font-medium">{cellText(title, row)}</span>
-            {subtitles.length > 0 && (
-              <span className="mt-0.5 flex min-w-0 items-center gap-1.5 truncate text-[12px] text-muted-foreground">
-                {subtitles.map((c, i) => (
-                  <React.Fragment key={c.key}>
-                    {i > 0 && <span aria-hidden="true">·</span>}
-                    <span className="truncate">{cellText(c, row)}</span>
-                  </React.Fragment>
-                ))}
-              </span>
-            )}
-          </span>
-          {trailing.length > 0 && (
-            <span className="flex shrink-0 flex-col items-end gap-1 text-[13px] tabular-nums">
-              {trailing.map((c) => (
-                <span key={c.key}>{cellText(c, row)}</span>
-              ))}
-            </span>
-          )}
-        </button>
+        {p.hasDetail ? (
+          <button
+            type="button"
+            tabIndex={-1}
+            onClick={() => a.current.toggleOpen(id, row)}
+            className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left"
+          >
+            {summary}
+          </button>
+        ) : (
+          // Nothing to open, so nothing to press: a disabled button would swallow the row's own controls.
+          <div className="flex min-w-0 flex-1 items-center gap-3 text-left">{summary}</div>
+        )}
       </div>
 
       {/* Detail: the row opens by its own measured height. */}
@@ -832,213 +842,220 @@ export function DataTable<T>({
     };
   });
 
+  // With nothing to search, select or undo the bar would be an empty box. Narrow tables have no
+  // header row to sort from, so there it stays for the sort and view menus.
+  const bareToolbar = !searchable && !selectable && !undo;
+  const narrowTools = sortable.length > 0 || isViewControlled;
+
   return (
     <div className={`@container w-full text-foreground ${className}`} {...props}>
       {/* Toolbar: one surface that is the search, the selection or the undo. */}
-      <div
-        onPointerEnter={() => setHoldUndo(true)}
-        onPointerLeave={() => setHoldUndo(false)}
-        onFocus={() => setHoldUndo(true)}
-        onBlur={(e) =>
-          !e.currentTarget.contains(e.relatedTarget as Node | null) && setHoldUndo(false)
-        }
-        className="relative h-11 overflow-hidden rounded-[var(--radius-panel)] border border-border transition-colors duration-300"
-        style={{
-          background:
-            mode === "search"
-              ? "var(--background)"
-              : "color-mix(in oklab, var(--primary) 6%, var(--background))",
-        }}
-      >
+      {(!bareToolbar || narrowTools) && (
         <div
-          className="absolute inset-0 flex items-center gap-2 pl-3 pr-2"
-          style={swap(mode === "search", reduced, mode === "search" ? 0 : -8)}
-          inert={mode !== "search"}
+          onPointerEnter={() => setHoldUndo(true)}
+          onPointerLeave={() => setHoldUndo(false)}
+          onFocus={() => setHoldUndo(true)}
+          onBlur={(e) =>
+            !e.currentTarget.contains(e.relatedTarget as Node | null) && setHoldUndo(false)
+          }
+          className={`relative h-11 overflow-hidden rounded-[var(--radius-panel)] border border-border transition-colors duration-[var(--dur-view)] ${bareToolbar ? "hidden @max-[34rem]:block" : ""}`}
+          style={{
+            background:
+              mode === "search"
+                ? "var(--background)"
+                : "color-mix(in oklab, var(--primary) 6%, var(--background))",
+          }}
         >
-          {searchable ? (
-            <label className="flex min-w-0 flex-1 items-center gap-2">
-              <Icon
-                name="search"
-                size={16}
-                className="size-4 shrink-0 text-muted-foreground"
-                strokeWidth={1.75}
-              />
-              <input
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setPage(0);
-                }}
-                placeholder={searchPlaceholder}
-                aria-label={searchPlaceholder}
-                aria-describedby={`${uid}-count`}
-                className="h-9 min-w-0 flex-1 bg-transparent text-[13.5px] outline-none placeholder:text-muted-foreground [@media(pointer:coarse)]:text-[16px]"
-              />
-              <button
-                type="button"
-                aria-label="Clear search"
-                onClick={() => setQuery("")}
-                className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
-                style={swap(!!query, reduced, 0)}
-                tabIndex={query ? 0 : -1}
-              >
-                <Icon name="close" size={14} className="size-3.5" strokeWidth={1.75} />
-              </button>
-            </label>
-          ) : (
-            <span className="flex-1" />
-          )}
-          {sortable.length > 0 && (
-            <span className="hidden shrink-0 @max-[34rem]:flex">
-              <PillSelect
-                label="Sort by"
-                align="end"
-                width={220}
-                options={sortOptions}
-                value={sort ? `${sort.key}:${sort.dir}` : ""}
-                onValueChange={(v) => {
-                  const [key, dir] = v.split(":");
-                  const next = key ? { key, dir: dir as "asc" | "desc" } : null;
-                  motion.stagger();
-                  if (sortProp === undefined) setSortOwn(next);
-                  onSortChange?.(next);
-                }}
-                // Plain text: this pill is hidden on wide tables, and a morph there would still measure every letter.
-                renderValue={() => (
-                  <span className="inline-flex items-center text-muted-foreground">
-                    {sortCol ? sortCol.header : "Sort"}
-                    <Icon
-                      name="arrowUp"
-                      size={12}
-                      className="ml-1 size-3"
-                      strokeWidth={2}
-                      style={{
-                        transform: sort?.dir === "desc" ? "rotate(180deg)" : "none",
-                        transition: reduced ? "none" : `transform 420ms ${THROW}`,
-                      }}
-                    />
-                  </span>
-                )}
-              />
-            </span>
-          )}
-          {/* View mode toggle: only shown when viewMode is controlled (not "auto") */}
-          {isViewControlled && (
-            <span className="hidden shrink-0 @max-[34rem]:flex ml-2">
-              <PillSelect
-                label="View"
-                align="end"
-                width={140}
-                options={[
-                  { value: "table", label: "Table" },
-                  { value: "cards", label: "Cards" },
-                ]}
-                value={effectiveViewMode}
-                onValueChange={(v) => {
-                  const next = v as "table" | "cards";
-                  setViewMode(next);
-                  onViewModeChange?.(next);
-                }}
-                renderValue={() => (
-                  <span className="inline-flex items-center text-muted-foreground">
-                    {effectiveViewMode === "table" ? (
-                      <>
-                        <Icon name="table" size={14} className="mr-1 size-3.5" />
-                        Table
-                      </>
-                    ) : (
-                      <>
-                        <Icon name="layoutGrid" size={14} className="mr-1 size-3.5" />
-                        Cards
-                      </>
-                    )}
-                  </span>
-                )}
-              />
-            </span>
-          )}
-          <span
-            id={`${uid}-count`}
-            className="shrink-0 whitespace-nowrap pr-1 text-[12px] tabular-nums text-muted-foreground @max-[34rem]:hidden"
+          <div
+            className="absolute inset-0 flex items-center gap-2 pl-3 pr-2"
+            style={swap(mode === "search", reduced, mode === "search" ? 0 : -8)}
+            inert={mode !== "search"}
           >
-            <NumberRoll value={sorted.length} /> <TextMorph>{count(sorted.length)}</TextMorph>
-          </span>
-        </div>
-
-        <div
-          className="absolute inset-0 flex items-center gap-1 pl-1.5 pr-1.5"
-          style={swap(mode === "selection", reduced, mode === "search" ? 8 : -8)}
-          inert={mode !== "selection"}
-        >
-          <button
-            type="button"
-            aria-label="Clear selection"
-            onClick={() => setSelected([])}
-            className={`flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground ${FOCUS}`}
-          >
-            <Icon name="close" size={16} className="size-4" strokeWidth={1.75} />
-          </button>
-          <span className="mr-auto whitespace-nowrap text-[13px] font-medium tabular-nums">
-            <NumberRoll value={Math.max(1, selected.size)} /> selected
-          </span>
-          {actions.map((a) => (
-            <StatusButton
-              key={a.id}
-              variant="ghost"
-              size="sm"
-              status={actionStatus[a.id] ?? "idle"}
-              labels={{
-                idle: a.label,
-                pending: a.progress?.[0] ?? a.label,
-                success: a.progress?.[1] ?? "Done",
-                error: "Try again",
-              }}
-              onClick={() => run(a)}
-              onReset={() => setActionStatus((s) => ({ ...s, [a.id]: "idle" }))}
-              className={
-                a.tone === "destructive" && (actionStatus[a.id] ?? "idle") === "idle"
-                  ? "!text-destructive hover:!bg-destructive/10"
-                  : ""
-              }
-            />
-          ))}
-        </div>
-
-        <div
-          className="absolute inset-0 flex items-center gap-2 pl-3 pr-1.5"
-          style={swap(mode === "undo", reduced, 8)}
-          inert={mode !== "undo"}
-        >
-          <span className="mr-auto whitespace-nowrap text-[13px] tabular-nums">
-            {undo && (
-              <>
-                <NumberRoll value={undo.ids.length} /> {count(undo.ids.length)}{" "}
-                {undo.action.progress?.[1]?.toLowerCase() ?? "removed"}
-              </>
+            {searchable ? (
+              <label className="flex min-w-0 flex-1 items-center gap-2">
+                <Icon
+                  name="search"
+                  size={16}
+                  className="size-4 shrink-0 text-muted-foreground"
+                  strokeWidth={1.75}
+                />
+                <input
+                  value={query}
+                  onChange={(e) => {
+                    setQuery(e.target.value);
+                    setPage(0);
+                  }}
+                  placeholder={searchPlaceholder}
+                  aria-label={searchPlaceholder}
+                  aria-describedby={`${uid}-count`}
+                  className="h-9 min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-muted-foreground [@media(pointer:coarse)]:text-[16px]"
+                />
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => setQuery("")}
+                  className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
+                  style={swap(!!query, reduced, 0)}
+                  tabIndex={query ? 0 : -1}
+                >
+                  <Icon name="close" size={14} className="size-3.5" strokeWidth={1.75} />
+                </button>
+              </label>
+            ) : (
+              <span className="flex-1" />
             )}
-          </span>
-          <button
-            type="button"
-            onClick={takeBack}
-            className={`inline-flex h-7 cursor-pointer items-center rounded-full px-3 text-[12px] font-medium hover:bg-accent ${FOCUS}`}
-          >
-            Undo
-          </button>
-          {undo && (
-            // The chance to undo, as a hairline that drains; hovering holds it.
+            {sortable.length > 0 && (
+              <span className="hidden shrink-0 @max-[34rem]:flex">
+                <PillSelect
+                  label="Sort by"
+                  align="end"
+                  width={220}
+                  options={sortOptions}
+                  value={sort ? `${sort.key}:${sort.dir}` : ""}
+                  onValueChange={(v) => {
+                    const [key, dir] = v.split(":");
+                    const next = key ? { key, dir: dir as "asc" | "desc" } : null;
+                    motion.stagger();
+                    if (sortProp === undefined) setSortOwn(next);
+                    onSortChange?.(next);
+                  }}
+                  // Plain text: this pill is hidden on wide tables, and a morph there would still measure every letter.
+                  renderValue={() => (
+                    <span className="inline-flex items-center text-muted-foreground">
+                      {sortCol ? sortCol.header : "Sort"}
+                      <Icon
+                        name="arrowUp"
+                        size={12}
+                        className="ml-1 size-3"
+                        strokeWidth={2}
+                        style={{
+                          transform: sort?.dir === "desc" ? "rotate(180deg)" : "none",
+                          transition: reduced ? "none" : `transform 420ms ${THROW}`,
+                        }}
+                      />
+                    </span>
+                  )}
+                />
+              </span>
+            )}
+            {/* View mode toggle: only shown when viewMode is controlled (not "auto") */}
+            {isViewControlled && (
+              <span className="hidden shrink-0 @max-[34rem]:flex ml-2">
+                <PillSelect
+                  label="View"
+                  align="end"
+                  width={140}
+                  options={[
+                    { value: "table", label: "Table" },
+                    { value: "cards", label: "Cards" },
+                  ]}
+                  value={effectiveViewMode}
+                  onValueChange={(v) => {
+                    const next = v as "table" | "cards";
+                    setViewMode(next);
+                    onViewModeChange?.(next);
+                  }}
+                  renderValue={() => (
+                    <span className="inline-flex items-center text-muted-foreground">
+                      {effectiveViewMode === "table" ? (
+                        <>
+                          <Icon name="table" size={14} className="mr-1 size-3.5" />
+                          Table
+                        </>
+                      ) : (
+                        <>
+                          <Icon name="layoutGrid" size={14} className="mr-1 size-3.5" />
+                          Cards
+                        </>
+                      )}
+                    </span>
+                  )}
+                />
+              </span>
+            )}
             <span
-              key={undo.key}
-              aria-hidden="true"
-              className="absolute inset-x-0 bottom-0 h-px origin-left bg-foreground/40"
-              style={{
-                animation: `ui-progress ${undoFor}ms linear reverse forwards`,
-                animationPlayState: holdUndo ? "paused" : "running",
-              }}
-              onAnimationEnd={() => commitUndo(undo)}
-            />
-          )}
+              id={`${uid}-count`}
+              className="shrink-0 whitespace-nowrap pr-1 text-[12px] tabular-nums text-muted-foreground @max-[34rem]:hidden"
+            >
+              <NumberRoll value={sorted.length} /> <TextMorph>{count(sorted.length)}</TextMorph>
+            </span>
+          </div>
+
+          <div
+            className="absolute inset-0 flex items-center gap-1 pl-1.5 pr-1.5"
+            style={swap(mode === "selection", reduced, mode === "search" ? 8 : -8)}
+            inert={mode !== "selection"}
+          >
+            <button
+              type="button"
+              aria-label="Clear selection"
+              onClick={() => setSelected([])}
+              className={`flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground ${FOCUS}`}
+            >
+              <Icon name="close" size={16} className="size-4" strokeWidth={1.75} />
+            </button>
+            <span className="mr-auto whitespace-nowrap text-[13px] font-medium tabular-nums">
+              <NumberRoll value={Math.max(1, selected.size)} /> selected
+            </span>
+            {actions.map((a) => (
+              <StatusButton
+                key={a.id}
+                variant="ghost"
+                size="sm"
+                status={actionStatus[a.id] ?? "idle"}
+                labels={{
+                  idle: a.label,
+                  pending: a.progress?.[0] ?? a.label,
+                  success: a.progress?.[1] ?? "Done",
+                  error: "Try again",
+                }}
+                onClick={() => run(a)}
+                onReset={() => setActionStatus((s) => ({ ...s, [a.id]: "idle" }))}
+                className={
+                  a.tone === "destructive" && (actionStatus[a.id] ?? "idle") === "idle"
+                    ? "!text-destructive hover:!bg-destructive/10"
+                    : ""
+                }
+              />
+            ))}
+          </div>
+
+          <div
+            className="absolute inset-0 flex items-center gap-2 pl-3 pr-1.5"
+            style={swap(mode === "undo", reduced, 8)}
+            inert={mode !== "undo"}
+          >
+            <span className="mr-auto whitespace-nowrap text-[13px] tabular-nums">
+              {undo && (
+                <>
+                  <NumberRoll value={undo.ids.length} /> {count(undo.ids.length)}{" "}
+                  {undo.action.progress?.[1]?.toLowerCase() ?? "removed"}
+                </>
+              )}
+            </span>
+            <button
+              type="button"
+              onClick={takeBack}
+              className={`inline-flex h-7 cursor-pointer items-center rounded-[var(--radius-control)] px-3 text-[12px] font-medium hover:bg-accent ${FOCUS}`}
+            >
+              Undo
+            </button>
+            {undo && (
+              // The chance to undo, as a hairline that drains; hovering holds it.
+              <span
+                key={undo.key}
+                aria-hidden="true"
+                className="absolute inset-x-0 bottom-0 h-px origin-left bg-foreground/40"
+                style={{
+                  animation: `ui-progress ${undoFor}ms linear reverse forwards`,
+                  animationPlayState: holdUndo ? "paused" : "running",
+                }}
+                onAnimationEnd={() => commitUndo(undo)}
+              />
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Notice: one line that folds in when something went wrong. */}
       <div
@@ -1046,7 +1063,7 @@ export function DataTable<T>({
         style={{ gridTemplateRows: notice ? "1fr" : "0fr", transitionTimingFunction: EASE }}
       >
         <div className="min-w-0 overflow-hidden">
-          <p className="truncate pl-1 pt-2 text-[12.5px] text-destructive">{notice?.text ?? " "}</p>
+          <p className="truncate pl-1 pt-2 text-dense text-destructive">{notice?.text ?? " "}</p>
         </div>
       </div>
 
@@ -1201,7 +1218,7 @@ export function DataTable<T>({
               aria-label="Previous page"
               disabled={current === 0}
               onClick={() => goPage(-1)}
-              className={`flex size-7 cursor-pointer items-center justify-center rounded-full hover:bg-accent hover:text-foreground disabled:cursor-default disabled:opacity-40 ${FOCUS}`}
+              className={`hit-area-y relative flex size-7 cursor-pointer items-center justify-center rounded-full hover:bg-accent hover:text-foreground disabled:cursor-default disabled:opacity-40 ${FOCUS}`}
             >
               <Icon name="chevronLeft" size={16} className="size-4" strokeWidth={1.75} />
             </button>
@@ -1210,7 +1227,7 @@ export function DataTable<T>({
               aria-label="Next page"
               disabled={current >= pages - 1}
               onClick={() => goPage(1)}
-              className={`flex size-7 cursor-pointer items-center justify-center rounded-full hover:bg-accent hover:text-foreground disabled:cursor-default disabled:opacity-40 ${FOCUS}`}
+              className={`hit-area-y relative flex size-7 cursor-pointer items-center justify-center rounded-full hover:bg-accent hover:text-foreground disabled:cursor-default disabled:opacity-40 ${FOCUS}`}
             >
               <Icon name="chevronRight" size={16} className="size-4" strokeWidth={1.75} />
             </button>

@@ -136,9 +136,15 @@ test("LogMockFlow reports its unapplied draft until clean handoff or discard", (
   for (const field of ["Draft", "EditorOpen", "DetailView"]) {
     assert.match(reset, new RegExp(`set${field}\\(`));
   }
-  assert.match(mock, /onDiscard=\{reset\}/);
+  // Discard is now confirmed before resetting an unapplied draft; the hand-off
+  // after an explicit Apply still resets cleanly without a prompt.
+  assert.match(mock, /onDiscard=\{\(\) => \{\s*if \(confirmDiscard\(\)\) reset\(\);\s*\}\}/);
   assert.match(mock, /onLogMock\(reviewed\);\s*reset\(\);/, "a hand-off cleans the flow");
-  assert.match(mock, /onBack=\{reset\}/, "the roster's Discard is the same reset");
+  assert.match(
+    mock,
+    /onBack=\{\(\) => \{\s*if \(confirmDiscard\(\)\) reset\(\);\s*\}\}/,
+    "the roster's Discard confirms before resetting",
+  );
 });
 
 test("the transcript is the only scroller; the tools own none", () => {

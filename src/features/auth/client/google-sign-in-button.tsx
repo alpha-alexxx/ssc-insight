@@ -3,37 +3,22 @@
 import { useState } from "react";
 import { startGoogleSignIn } from "@/features/auth/sign-in";
 import { Button, type ButtonSize, type ButtonVariant } from "@/components/ui/button";
-import { toast } from "@/components/ui/toast-stack";
 import { GoogleGlyph } from "@/features/auth/client/google-glyph";
+import type { AuthAttemptController } from "@/features/auth/client/auth-attempt";
 
-/** Props for {@link GoogleSignInButton}. */
 export interface GoogleSignInButtonProps {
-  /** Full label. `compactLabel` replaces it below `sm`. */
   label: string;
   compactLabel?: string;
   ariaLabel?: string;
-  /** Visual weight: `default` reads as the Hairline secondary button (the
-   *  brand mark next to neutral surface), `outline` as the outline one. */
   variant?: "default" | "outline";
   size?: "sm" | "default";
   className?: string;
+  disabled?: boolean;
+  attempt?: AuthAttemptController;
+  onError?: (message: string) => void;
 }
 
-/**
- * Google sign-in affordance for the auth pages.
- *
- * The brand mark is the inline `GoogleGlyph` (a brand drawing, not an icon
- * from the house vocabulary), carried in the Hairline Button's leading slot
- * so the pill, focus ring and busy spinner all come from the shared control.
- *
- * The pages are server-gated to anonymous visitors, so this deliberately
- * does not call `useSession()` — that would only add a pending flash.
- * The button is always rendered: whether Google sign-in actually works is a
- * property of the server's OAuth configuration, never a build flag, and an
- * unconfigured provider surfaces as the failed OAuth round trip the pages
- * announce. Failures surface as a toast, because a failed round trip returns
- * with `?error=oauth` and the button may be off-screen.
- */
+/** Google is attempted against the live provider; no build flag pretends it is configured. */
 export function GoogleSignInButton({
   label,
   compactLabel,
@@ -41,22 +26,31 @@ export function GoogleSignInButton({
   variant = "default",
   size = "default",
   className,
+  disabled = false,
+  attempt,
+  onError,
 }: GoogleSignInButtonProps) {
   const [busy, setBusy] = useState(false);
-
   const hairlineVariant: ButtonVariant = variant === "outline" ? "outline" : "secondary";
   const hairlineSize: ButtonSize = size === "sm" ? "sm" : "lg";
 
   async function signIn() {
+    const token = attempt?.begin("google") ?? null;
+    if (attempt && !token) return;
     setBusy(true);
+    onError?.("");
+    const message =
+      "Google did not start sign-in. It might be unavailable on this deployment. Please retry, or try another method.";
     try {
       await startGoogleSignIn();
+      if (token && attempt && !attempt.isCurrent(token)) return;
     } catch {
-      toast.error("Sign-in didn't complete", {
-        description: "Google sign-in is unavailable. Please retry shortly.",
-      });
+      if (!token || attempt?.isCurrent(token)) {
+        onError?.(message);
+      }
     } finally {
       setBusy(false);
+      if (token && attempt) attempt.finish(token);
     }
   }
 
@@ -65,11 +59,11 @@ export function GoogleSignInButton({
       variant={hairlineVariant}
       size={hairlineSize}
       type="button"
-      disabled={busy}
+      disabled={disabled || busy}
       loading={busy}
       aria-busy={busy || undefined}
       aria-label={ariaLabel ?? label}
-      onClick={signIn}
+      onClick={() => void signIn()}
       icon={<GoogleGlyph />}
       statusLabels={{ pending: "Connecting…" }}
       className={className}

@@ -29,9 +29,12 @@ html:has(.orbit-zone) {
   outline: 2px solid var(--primary);
   outline-offset: 3px;
 }
-:where(.orbit-zone) .story section:focus,
-:where(.orbit-zone) .viewer:focus {
+:where(.orbit-zone) .story :is(main, section, .viewer):focus:not(:focus-visible) {
   outline: none;
+}
+:where(.orbit-zone) .story :is(main, section, .viewer):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -0.125rem;
 }
 :where(.orbit-zone) .skip {
   position: fixed;
@@ -169,16 +172,10 @@ html:has(.orbit-zone) {
 :where(.orbit-zone) .notch .join {
   padding: 0 19px;
   min-height: 39px;
-  background: var(--foreground);
-  color: var(--background);
 }
 :where(.orbit-zone) .join:hover {
   box-shadow: 0 0 0 5px var(--aura);
   background: color-mix(in oklab, var(--primary) 55%, blue);
-}
-:where(.orbit-zone) .notch .join:hover {
-  background: var(--primary);
-  color: var(--primary-foreground);
 }
 :where(.orbit-zone) .actions {
   justify-content: flex-start;

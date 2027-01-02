@@ -16,6 +16,7 @@ import { IconDriveButton } from "@/components/ui/icon-drive";
 import { NumberRoll } from "@/components/ui/number-roll";
 import { StatusButton } from "@/components/ui/status-button";
 import { TextMorph } from "@/components/ui/text-morph";
+import { DUR, DUR_MS } from "@/components/ui/ui-interaction-motion";
 
 /* ─────────────────────────────────────────────────────────
  * COMBOBOX: pick from a list too long to scroll, or one your
@@ -81,7 +82,7 @@ interface ComboboxBase {
   emptyMessage?: (query: string) => string;
   /** Rows to show at once; the rest wait for a narrower search. */
   limit?: number;
-  /** "field" is a 38px form field; "pill" a 28px pill for sidebars and toolbars. */
+  /** "field" has the height of every form field; "pill" is the 28px one for sidebars and toolbars. */
   variant?: "field" | "pill";
   /** The panel's least width; it's never narrower than the field. */
   width?: number;
@@ -123,7 +124,7 @@ const SEARCH_H = 41;
 const FOOTER_H = 37;
 const CREATE_KEY = "+create";
 const NONE: ComboboxOption[] = [];
-const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
+const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 // The theme travels with the panel, so it matches the field wherever the field's colours were set.
 const TOKENS = [
   "--background",
@@ -131,6 +132,7 @@ const TOKENS = [
   "--popover",
   "--popover-foreground",
   "--border",
+  "--input",
   "--accent",
   "--accent-foreground",
   "--primary",
@@ -301,7 +303,7 @@ function LeadSlot({
         width: on ? size : 0,
         height: size,
         marginRight: on ? 8 : 0,
-        transition: reduced ? "none" : `width 380ms ${EASE}, margin 380ms ${EASE}`,
+        transition: reduced ? "none" : `width ${DUR.view} ${EASE}, margin ${DUR.view} ${EASE}`,
       }}
     >
       {out && (
@@ -313,10 +315,10 @@ function LeadSlot({
             el.dataset.out = "1";
             el.animate(
               [
-                { opacity: 1, transform: "none", filter: "blur(0px)" },
-                { opacity: 0, transform: "scale(0.6)", filter: "blur(3px)" },
+                { opacity: 1, transform: "none" },
+                { opacity: 0, transform: "scale(0.6)" },
               ],
-              { duration: 220, easing: EASE, fill: "forwards" },
+              { duration: DUR_MS.exit, easing: EASE, fill: "forwards" },
             );
           }}
         >
@@ -332,10 +334,10 @@ function LeadSlot({
             el.dataset.in = "1";
             el.animate(
               [
-                { opacity: 0, transform: "scale(0.6)", filter: "blur(3px)" },
-                { opacity: 1, transform: "none", filter: "blur(0px)" },
+                { opacity: 0, transform: "scale(0.6)" },
+                { opacity: 1, transform: "none" },
               ],
-              { duration: 380, delay: 60, easing: EASE, fill: "backwards" },
+              { duration: DUR_MS.view, easing: EASE, fill: "backwards" },
             );
           }}
         >
@@ -364,7 +366,7 @@ function Chevron({
       className={`shrink-0 text-muted-foreground ${className}`}
       style={{
         transform: up ? "rotate(180deg)" : "none",
-        transition: reduced ? "none" : `transform 320ms ${EASE}`,
+        transition: reduced ? "none" : `transform ${DUR.view} ${EASE}`,
       }}
     />
   );
@@ -425,7 +427,7 @@ const shake = (el: Element | null | undefined, reduced: boolean) => {
       { transform: "none" },
     ],
     {
-      duration: 380,
+      duration: DUR_MS.view,
       easing: "ease-out",
       composite: "add",
     },
@@ -821,7 +823,7 @@ export function Combobox(props: ComboboxProps) {
     if (snap)
       play(chipsRef.current, "data-chip", snap, chipGhosts.current, {
         enter: "pop",
-        duration: 340,
+        duration: DUR_MS.view,
       });
   }, [selectedKey]);
 
@@ -964,8 +966,7 @@ export function Combobox(props: ComboboxProps) {
         : `${selected[0].label} +${selected.length - 1}`
       : single!.label;
   const triggerName = `${label}: ${selected.length ? selected.map((o) => o.label).join(", ") : "none"}`;
-  const ringStyle =
-    mounted || ring ? "color-mix(in oklab, var(--ring) 55%, var(--border))" : "var(--border)";
+  const ringStyle = mounted || ring ? "var(--ring)" : "var(--input)";
   const triggerProps = {
     ref: triggerRef,
     type: "button" as const,
@@ -998,7 +999,7 @@ export function Combobox(props: ComboboxProps) {
           className="overflow-clip"
           style={{
             height: fieldH || undefined,
-            transition: reduced || !fieldH ? "none" : `height 320ms ${EASE}`,
+            transition: reduced || !fieldH ? "none" : `height ${DUR.view} ${EASE}`,
           }}
         >
           <div
@@ -1074,8 +1075,8 @@ export function Combobox(props: ComboboxProps) {
         onClick={toggle}
         className={`relative flex w-full min-w-0 cursor-pointer items-center whitespace-nowrap text-left transition-[background-color,border-color] duration-200 disabled:cursor-default disabled:opacity-60 ${
           pill
-            ? `h-7 rounded-full px-2.5 text-[12px] font-medium shadow-[inset_0_0_0_1px_var(--border)] hover:bg-accent ${FOCUS} ${expanded ? "bg-accent" : ""}`
-            : "h-[38px] rounded-full border bg-background pl-3 pr-2.5 text-[14px] outline-none"
+            ? `hit-area h-[var(--field-height-sm)] rounded-[var(--radius-control)] px-2.5 text-[12px] font-medium shadow-[inset_0_0_0_1px_var(--input)] hover:bg-accent ${FOCUS} ${expanded ? "bg-accent" : ""}`
+            : "h-[var(--field-height)] rounded-[var(--radius-control)] border bg-background pl-3 pr-2.5 text-body outline-none"
         }`}
         style={pill ? undefined : { borderColor: ringStyle }}
       >
@@ -1090,7 +1091,10 @@ export function Combobox(props: ComboboxProps) {
           <span
             aria-hidden="true"
             className="shrink-0"
-            style={{ width: single ? 22 : 0, transition: reduced ? "none" : `width 320ms ${EASE}` }}
+            style={{
+              width: single ? 22 : 0,
+              transition: reduced ? "none" : `width ${DUR.view} ${EASE}`,
+            }}
           />
         )}
         <Chevron
@@ -1183,7 +1187,7 @@ export function Combobox(props: ComboboxProps) {
         aria-selected={false}
         onPointerMove={() => activeKey !== CREATE_KEY && setActiveKey(CREATE_KEY)}
         onClick={() => void create()}
-        className={`relative flex min-h-9 cursor-pointer items-center gap-2.5 rounded-[var(--radius-control)] px-2 py-1.5 text-[13px] ${creating === "error" ? "text-destructive" : ""}`}
+        className={`relative flex min-h-9 pointer-coarse:min-h-11 cursor-pointer items-center gap-2.5 rounded-[var(--radius-control)] px-2 py-1.5 text-[13px] ${creating === "error" ? "text-destructive" : ""}`}
       >
         <span className="relative flex size-[22px] shrink-0 items-center justify-center rounded-full text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)]">
           <span
@@ -1276,7 +1280,7 @@ export function Combobox(props: ComboboxProps) {
             // (The scroller itself is only the target when its scrollbar is pressed.)
             if (!(e.target as HTMLElement).matches("input, [data-scroll-bar]")) e.preventDefault();
           }}
-          className={`fixed z-[60] flex overflow-hidden rounded-[var(--radius-floating)] border border-border bg-popover text-popover-foreground ${fit.up ? "flex-col-reverse" : "flex-col"}`}
+          className={`fixed z-[var(--z-popover)] flex overflow-hidden rounded-[var(--radius-floating)] border border-border bg-popover text-popover-foreground ${fit.up ? "flex-col-reverse" : "flex-col"}`}
           style={{
             ...fit.theme,
             left: fit.x,
@@ -1291,8 +1295,8 @@ export function Combobox(props: ComboboxProps) {
             transition: reduced
               ? "none"
               : phase === "closing"
-                ? `clip-path 220ms ${EASE}, opacity 180ms ${EASE} 40ms`
-                : `clip-path 360ms ${EASE}, opacity 200ms ${EASE}`,
+                ? `clip-path ${DUR.exit} ${EASE}, opacity ${DUR.exit} ${EASE}`
+                : `clip-path ${DUR.view} ${EASE}, opacity ${DUR.quick} ${EASE}`,
           }}
         >
           <div
@@ -1320,7 +1324,7 @@ export function Combobox(props: ComboboxProps) {
                 setNotice(null);
               }}
               onKeyDown={onInputKey}
-              className="h-full min-w-0 flex-1 bg-transparent text-[13.5px] text-foreground outline-none placeholder:text-muted-foreground [@media(pointer:coarse)]:text-[16px]"
+              className="h-full min-w-0 flex-1 bg-transparent text-body text-foreground outline-none placeholder:text-muted-foreground [@media(pointer:coarse)]:text-[16px]"
             />
             {/* A hairline that runs along the edge while the server is asked. */}
             <span
@@ -1342,7 +1346,7 @@ export function Combobox(props: ComboboxProps) {
             className="overflow-y-auto overscroll-contain p-1"
             style={{
               height: listH ? Math.min(listH + 8, maxList) : undefined,
-              transition: sized && !reduced ? `height 280ms ${EASE}` : "none",
+              transition: sized && !reduced ? `height ${DUR.view} ${EASE}` : "none",
             }}
           >
             <div
@@ -1366,7 +1370,7 @@ export function Combobox(props: ComboboxProps) {
                   opacity: mark.on ? 1 : 0,
                   transition: reduced
                     ? "none"
-                    : `${mark.slide ? `transform 220ms ${EASE}, height 220ms ${EASE}, ` : ""}opacity 160ms ${EASE}`,
+                    : `${mark.slide ? `transform ${DUR.quick} ${EASE}, height ${DUR.quick} ${EASE}, ` : ""}opacity ${DUR.quick} ${EASE}`,
                 }}
               />
               {rows}
@@ -1407,7 +1411,7 @@ export function Combobox(props: ComboboxProps) {
                     opacity: selected.length ? 1 : 0,
                     transition: reduced
                       ? "none"
-                      : `grid-template-columns 320ms ${EASE}, opacity 200ms ${EASE}`,
+                      : `grid-template-columns ${DUR.view} ${EASE}, opacity ${DUR.quick} ${EASE}`,
                   }}
                 >
                   <span className="min-w-0 overflow-hidden">
@@ -1415,7 +1419,7 @@ export function Combobox(props: ComboboxProps) {
                       type="button"
                       tabIndex={selected.length ? 0 : -1}
                       onClick={clear}
-                      className={`inline-flex h-6 cursor-pointer items-center rounded-full px-2 font-medium transition-colors hover:bg-accent hover:text-foreground ${FOCUS}`}
+                      className={`hit-area-y relative inline-flex h-6 cursor-pointer items-center rounded-[var(--radius-md)] px-2 font-medium transition-colors hover:bg-accent hover:text-foreground ${FOCUS}`}
                     >
                       Clear
                     </button>
@@ -1424,7 +1428,7 @@ export function Combobox(props: ComboboxProps) {
                 <button
                   type="button"
                   onClick={() => close()}
-                  className={`inline-flex h-6 cursor-pointer items-center rounded-full px-2 font-medium text-foreground transition-colors hover:bg-accent ${FOCUS}`}
+                  className={`hit-area-y relative inline-flex h-6 cursor-pointer items-center rounded-[var(--radius-md)] px-2 font-medium text-foreground transition-colors hover:bg-accent ${FOCUS}`}
                 >
                   Done
                 </button>
@@ -1452,12 +1456,11 @@ export function Combobox(props: ComboboxProps) {
             setAnnounce("Cleared");
             triggerRef.current?.focus({ preventScroll: true });
           }}
-          className={`absolute top-1/2 flex size-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground ${FOCUS} ${pill ? "right-6" : "right-8"}`}
+          className={`hit-area absolute top-1/2 flex size-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground ${FOCUS} ${pill ? "right-6" : "right-8"}`}
           style={{
             opacity: single ? 1 : 0,
-            filter: single ? "none" : "blur(3px)",
             pointerEvents: single ? undefined : "none",
-            transition: reduced ? "none" : `opacity 240ms ${EASE}, filter 240ms ${EASE}`,
+            transition: reduced ? "none" : `opacity ${DUR.quick} ${EASE}`,
           }}
         >
           <Cross />

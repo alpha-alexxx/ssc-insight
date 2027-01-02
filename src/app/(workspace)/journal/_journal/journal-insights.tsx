@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { MOODS, emptyJournalFilters } from "@/features/journal/core";
 import { shiftDay } from "@/features/journal/dates";
 import { shortDate } from "@/platform/format";
@@ -21,10 +21,22 @@ export function Insights() {
   } = trends!;
   const dates = activity.length;
   const [hover, report] = useState("");
+  const [activeIndex, setActiveIndex] = useState(() => Math.max(0, range - 1));
+  const barRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const points = Array.from({ length: range }, (_, index) => {
     const date = shiftDay(today, index - range + 1);
     return { date, rating: days.find((item) => item.date === date)?.rating };
   });
+  const clampedActive = Math.min(activeIndex, Math.max(0, points.length - 1));
+
+  const moveTrendFocus = (next: number) => {
+    const bounded = Math.max(0, Math.min(points.length - 1, next));
+    setActiveIndex(bounded);
+    const bar = barRefs.current[bounded];
+    bar?.focus();
+    bar?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  };
+
   return (
     <div className="insights">
       <div className="page-title">
@@ -33,9 +45,11 @@ export function Insights() {
           {[30, 90].map((span) => (
             <button
               key={span}
+              type="button"
               aria-pressed={range === span}
               onClick={() => {
                 choose(span);
+                setActiveIndex(span - 1);
                 report("");
               }}
             >
@@ -62,18 +76,46 @@ export function Insights() {
           <Heading icon="chartLine" action={<small role="status">{hover || "0–10 scale"}</small>}>
             Daily ratings
           </Heading>
-          <div className="trend" onMouseLeave={() => report("")}>
-            {points.map(({ date, rating }) => {
+          <div
+            className="trend"
+            role="group"
+            aria-label={`Daily ratings over ${range} days. Use Left and Right arrow keys to move between days.`}
+            onMouseLeave={() => report("")}
+          >
+            {points.map(({ date, rating }, index) => {
               const label = `${shortDate(date)} · ${rating == null ? "Unrated" : `${rating}/10`}`;
               return (
                 <button
                   key={date}
+                  ref={(el) => {
+                    barRefs.current[index] = el;
+                  }}
+                  type="button"
+                  tabIndex={index === clampedActive ? 0 : -1}
                   title={label}
                   aria-label={label}
                   onClick={() => select(date)}
-                  onFocus={() => report(label)}
+                  onFocus={() => {
+                    setActiveIndex(index);
+                    report(label);
+                  }}
                   onBlur={() => report("")}
                   onMouseEnter={() => report(label)}
+                  onKeyDown={(event) => {
+                    if (event.key === "ArrowRight") {
+                      event.preventDefault();
+                      moveTrendFocus(index + 1);
+                    } else if (event.key === "ArrowLeft") {
+                      event.preventDefault();
+                      moveTrendFocus(index - 1);
+                    } else if (event.key === "Home") {
+                      event.preventDefault();
+                      moveTrendFocus(0);
+                    } else if (event.key === "End") {
+                      event.preventDefault();
+                      moveTrendFocus(points.length - 1);
+                    }
+                  }}
                 >
                   {rating == null ? <span>·</span> : <i style={{ height: `${rating * 10}%` }} />}
                 </button>
@@ -94,6 +136,7 @@ export function Insights() {
                 {MOODS.map((item) => (
                   <button
                     key={item.id}
+                    type="button"
                     title="See all entries with this mood"
                     onClick={() => {
                       setFilters({ ...emptyJournalFilters, mood: item.id });

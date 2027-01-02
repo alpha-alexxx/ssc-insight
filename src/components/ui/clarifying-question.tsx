@@ -63,7 +63,7 @@ export interface ClarifyingQuestionProps extends Omit<
 const OTHER = "__other__";
 const EASE = "cubic-bezier(0.23,1,0.32,1)";
 const MORPH = "cubic-bezier(0.16,1,0.3,1)";
-const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
+const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 const reducedQuery = "(prefers-reduced-motion: reduce)";
 const subscribeReduced = (onChange: () => void) => {
@@ -349,9 +349,7 @@ export function ClarifyingQuestion({
                 {question}
               </p>
               {detail && (
-                <p className="mt-0.5 text-[12.5px] leading-relaxed text-muted-foreground">
-                  {detail}
-                </p>
+                <p className="mt-0.5 text-dense leading-relaxed text-muted-foreground">{detail}</p>
               )}
             </div>
 
@@ -431,7 +429,7 @@ export function ClarifyingQuestion({
                         }}
                         placeholder="Type your answer"
                         aria-label={otherLabel}
-                        className="h-8 min-w-0 flex-1 bg-transparent text-[13.5px] text-foreground outline-none placeholder:text-muted-foreground animate-[ui-fade-in_200ms_ease-out_both] motion-reduce:animate-none"
+                        className="h-8 min-w-0 flex-1 bg-transparent text-body text-foreground outline-none placeholder:text-muted-foreground animate-[ui-fade-in_200ms_ease-out_both] motion-reduce:animate-none"
                       />
                       {!multiple && (
                         <IconDriveButton
@@ -461,12 +459,12 @@ export function ClarifyingQuestion({
                     onClick={() => choose(i)}
                     onPointerMove={() => i !== active && setActive(i)}
                     onFocus={() => setActive(i)}
-                    className="cursor-pointer relative flex min-h-11 w-full items-center gap-3 rounded-[var(--radius-card)] px-2.5 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/30"
+                    className="cursor-pointer relative flex min-h-11 w-full items-center gap-3 rounded-[var(--radius-card)] px-2.5 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                   >
                     {marker}
                     <span className="min-w-0 flex-1">
                       <span
-                        className={`block text-[13.5px] ${isOther ? "text-muted-foreground" : "text-foreground"}`}
+                        className={`block text-body ${isOther ? "text-muted-foreground" : "text-foreground"}`}
                       >
                         {isOther ? `${row.label}…` : row.label}
                       </span>
@@ -487,7 +485,7 @@ export function ClarifyingQuestion({
                   <button
                     type="button"
                     onClick={skip}
-                    className={`cursor-pointer h-8 rounded-full px-2.5 text-[12.5px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground ${FOCUS}`}
+                    className={`cursor-pointer hit-area-y relative h-8 rounded-[var(--radius-control)] px-2.5 text-dense text-muted-foreground transition-colors hover:bg-accent hover:text-foreground ${FOCUS}`}
                   >
                     Skip
                   </button>
@@ -501,7 +499,7 @@ export function ClarifyingQuestion({
                     onClick={() =>
                       submit(picked, otherOpen && otherText.trim() ? otherText.trim() : undefined)
                     }
-                    className={`cursor-pointer disabled:cursor-default inline-flex h-8 items-center rounded-full bg-primary px-3.5 text-[12.5px] font-medium text-primary-foreground transition-[opacity,transform] duration-300 active:scale-[0.96] disabled:opacity-35 ${FOCUS}`}
+                    className={`cursor-pointer disabled:cursor-default hit-area-y relative inline-flex h-8 items-center rounded-[var(--radius-control)] bg-primary px-3.5 text-dense font-medium text-primary-foreground transition-[opacity,transform] duration-300 active:scale-[0.96] disabled:opacity-35 ${FOCUS}`}
                   >
                     Continue
                     {/* " · 3" opens beside it with the first pick and rolls as you pick more. */}

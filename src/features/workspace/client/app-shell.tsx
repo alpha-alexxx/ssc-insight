@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { guardedPush } from "@/platform/navigation-guard";
+import { pushWithIntent } from "@/features/workspace/client/navigation-intent";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
@@ -106,6 +106,12 @@ export function AppFrame({
   const [links, setLinks] = useState<HTMLDivElement | null>(null);
   const [expanded, setExpanded] = useState(defaultSidebarOpen);
   const [mobileOpen, setMobileOpen] = useState(false);
+  // However the page changed, the phone drawer does not follow it there.
+  const [drawerView, setDrawerView] = useState(view);
+  if (drawerView !== view) {
+    setDrawerView(view);
+    setMobileOpen(false);
+  }
   const [journal, setJournal] = useState<JournalNavigation | null>(null);
   const [focusOwner, setFocusOwner] = useState<AppView | null>(null);
   const [askSidebarPanel, setAskSidebarPanel] = useState<WorkspaceContextSidebarPanel | null>(null);
@@ -175,7 +181,7 @@ export function AppFrame({
     [view],
   );
   const go = (next: "settings") => {
-    guardedPush(router, VIEW_HREF[next]);
+    pushWithIntent(router, VIEW_HREF[next]);
     setMobileOpen(false);
   };
 
@@ -194,6 +200,17 @@ export function AppFrame({
             view === "ask" && "h-svh overflow-hidden",
           )}
         >
+          {/*
+            Skip-to-content: the first focusable element of the workspace, ahead
+            of the docked sidebar. The link is visually hidden until focused
+            (`.workspace-skip` in globals.css) and jumps keyboard users past the
+            sidebar and header to the scrolling main landmark, which is focusable
+            (tabIndex -1) so the skip target receives focus.
+          */}
+          <a className="workspace-skip" href="#main-content">
+            Skip to content
+          </a>
+
           {/* Desktop sidebar */}
           <aside
             className={cn(
@@ -278,16 +295,6 @@ export function AppFrame({
                   : "contents",
               )}
             >
-              {/*
-              Skip-to-content: first focusable element of the workspace. The
-              link is visually hidden until focused (`.workspace-skip` in
-              globals.css) and jumps keyboard users past the sidebar and
-              header to the scrolling main landmark, which is focusable
-              (tabIndex -1) so the skip target receives focus.
-            */}
-              <a className="workspace-skip" href="#main-content">
-                Skip to content
-              </a>
               <AppHeader
                 className={focused ? "hidden" : undefined}
                 framed={frameVisible}
@@ -297,12 +304,16 @@ export function AppFrame({
                 searchSlot={searchSlot}
                 notificationItems={inboxItems}
                 attentionItems={notifications.data?.attention ?? []}
+                notificationsLoading={notifications.isPending}
+                notificationsFailed={notifications.isError}
+                onRetryNotifications={() => void notifications.refetch()}
                 notificationsOpen={notificationsOpen}
                 onNotificationsOpenChange={setNotificationsOpen}
                 onReadNotifications={async (ids, read) => {
                   if (!read) return;
                   for (const id of ids) await updateNotification({ action: "mark-read", id });
                 }}
+                onReadAllNotifications={() => updateNotification({ action: "mark-all-read" })}
                 onArchiveNotifications={async (ids) => {
                   for (const id of ids) await updateNotification({ action: "dismiss", id });
                 }}
@@ -359,9 +370,13 @@ export function AppHeader({
   searchSlot,
   notificationItems,
   attentionItems,
+  notificationsLoading = false,
+  notificationsFailed = false,
+  onRetryNotifications,
   notificationsOpen,
   onNotificationsOpenChange,
   onReadNotifications,
+  onReadAllNotifications,
   onArchiveNotifications,
 }: {
   className?: string;
@@ -373,9 +388,14 @@ export function AppHeader({
   searchSlot?: ReactNode;
   notificationItems: InboxItem[];
   attentionItems: NotificationAttentionItem[];
+  notificationsLoading?: boolean;
+  /** The last read failed: the inbox says so instead of looking empty. */
+  notificationsFailed?: boolean;
+  onRetryNotifications?: () => void;
   notificationsOpen: boolean;
   onNotificationsOpenChange: (open: boolean) => void;
   onReadNotifications: (ids: string[], read: boolean) => Promise<void>;
+  onReadAllNotifications?: () => Promise<void>;
   onArchiveNotifications: (ids: string[]) => Promise<void>;
 }) {
   return (
@@ -433,6 +453,11 @@ export function AppHeader({
           open={notificationsOpen}
           onOpenChange={onNotificationsOpenChange}
           onRead={onReadNotifications}
+          onReadAll={onReadAllNotifications}
+          pending={notificationsLoading}
+          failed={notificationsFailed}
+          onRetry={onRetryNotifications}
+          hasAttention={attentionItems.length > 0}
           onArchive={onArchiveNotifications}
           allowMarkUnread={false}
           label="Workspace notifications"

@@ -5,6 +5,7 @@ import { PlainIcon } from "@/components/ui/icon";
 import { NumberRoll } from "@/components/ui/number-roll";
 import { TextMorph } from "@/components/ui/text-morph";
 import {
+  DUR,
   createSpring,
   projectInertia,
   releaseVelocity,
@@ -65,15 +66,27 @@ export interface ThresholdLineProps extends Omit<
   title?: string;
   /** Under the count, e.g. "would have fired in the last 30 days". */
   period?: string;
+  /** What is counted, singular and plural. */
+  unitLabel?: [string, string];
+  /** The colour of days past the line: a problem, a success, or neither. */
+  tone?: "destructive" | "success" | "primary";
+  /** Follows every value on the scale, the tag and the hidden table, e.g. "%". */
+  suffix?: string;
+  /** Said of a day past the line in the hidden table, e.g. "below the cut-off". */
+  hitLabel?: string;
   /** Names the slider, e.g. "p95 latency threshold". */
   label?: string;
   format?: Intl.NumberFormatOptions;
   locales?: string | string[];
 }
 
+const TONE = {
+  destructive: { fill: "bg-destructive", ghost: "bg-destructive/40" },
+  success: { fill: "bg-success", ghost: "bg-success/40" },
+  primary: { fill: "bg-primary", ghost: "bg-primary/40" },
+} as const;
 const EASE = "cubic-bezier(0.16,1,0.3,1)";
-const THROW = "cubic-bezier(0.34,1.36,0.64,1)";
-const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
+const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const HIT = 28; // the grab band around the line, in px
 /** The mark: 2px hairlines every 4px, counted up from the baseline. */
 const RULE = "repeating-linear-gradient(to top, #000 0 2px, transparent 2px 4px)";
@@ -129,6 +142,10 @@ export function ThresholdLine({
   step,
   title = "Alert when above the line",
   period = "would have fired in this period",
+  unitLabel = ["alert", "alerts"],
+  tone = "destructive",
+  suffix = "",
+  hitLabel = "would fire",
   label = "Threshold",
   format,
   locales,
@@ -152,6 +169,8 @@ export function ThresholdLine({
   const [plotH, setPlotH] = React.useState(160);
   const [dragging, setDragging] = React.useState(false);
   const count = firing.filter(Boolean).length;
+  const counted = count === 1 ? unitLabel[0] : unitLabel[1];
+  const colors = TONE[tone];
 
   const rootRef = React.useRef<HTMLDivElement>(null);
   const plotRef = React.useRef<HTMLDivElement>(null);
@@ -171,6 +190,7 @@ export function ThresholdLine({
     firingKey: "",
     format,
     locales: locale,
+    suffix,
   });
   const callbacks = React.useRef({
     onValueChange,
@@ -180,7 +200,18 @@ export function ThresholdLine({
   });
   // Layout effect, declared first: the paints below must see this render's sizes.
   React.useLayoutEffect(() => {
-    live.current = { ...live.current, data, top, min, unit, plotH, above, format, locales: locale };
+    live.current = {
+      ...live.current,
+      data,
+      top,
+      min,
+      unit,
+      plotH,
+      above,
+      format,
+      locales: locale,
+      suffix,
+    };
     callbacks.current = {
       onValueChange,
       onValueCommit,
@@ -190,8 +221,8 @@ export function ThresholdLine({
   });
 
   const fmt = React.useCallback(
-    (v: number) => new Intl.NumberFormat(locale, format).format(v),
-    [format, locale],
+    (v: number) => `${new Intl.NumberFormat(locale, format).format(v)}${suffix}`,
+    [format, locale, suffix],
   );
 
   // One frame: the line, every bar's red part, and the count when the set of firing days changes.
@@ -220,7 +251,7 @@ export function ThresholdLine({
     if (shown !== L.shown) {
       L.shown = shown;
       if (tagTextRef.current)
-        tagTextRef.current.textContent = new Intl.NumberFormat(L.locales, L.format).format(shown);
+        tagTextRef.current.textContent = `${new Intl.NumberFormat(L.locales, L.format).format(shown)}${L.suffix}`;
     }
   }, []);
 
@@ -399,10 +430,10 @@ export function ThresholdLine({
               <NumberRoll value={count} duration={700} />
             </span>
             <span className="text-[13px] text-muted-foreground @md:text-[14px]">
-              <TextMorph>{count === 1 ? "alert" : "alerts"}</TextMorph>
+              <TextMorph>{counted}</TextMorph>
             </span>
           </p>
-          <p className="mt-0.5 text-xs text-muted-foreground @md:text-[12.5px]">{period}</p>
+          <p className="mt-0.5 text-xs text-muted-foreground @md:text-dense">{period}</p>
 
           <div
             className="relative mt-4 select-none @md:mt-5"
@@ -423,6 +454,7 @@ export function ThresholdLine({
                   <NumberRoll
                     value={min + (top - min) * f}
                     format={compact}
+                    suffix={suffix}
                     locales={locale}
                     duration={700}
                   />
@@ -466,7 +498,7 @@ export function ThresholdLine({
                             ref={(el) => {
                               ghostRefs.current[i] = el;
                             }}
-                            className="absolute inset-x-0 top-0 bg-destructive/40"
+                            className={`absolute inset-x-0 top-0 ${colors.ghost}`}
                             style={{ height: plotH, willChange: "transform" }}
                           />
                         </div>
@@ -484,7 +516,7 @@ export function ThresholdLine({
                           ref={(el) => {
                             fillRefs.current[i] = el;
                           }}
-                          className="absolute inset-x-0 bottom-0 bg-destructive"
+                          className={`absolute inset-x-0 bottom-0 ${colors.fill}`}
                           style={{
                             height: above ? plotH : "100%",
                             opacity: above || fires ? 1 : 0,
@@ -517,7 +549,7 @@ export function ThresholdLine({
                   style={{ top: -HIT / 2, height: HIT }}
                 >
                   <div
-                    className={`h-px flex-1 transition-colors duration-300 ${count ? "bg-destructive" : "bg-foreground/55"}`}
+                    className={`h-px flex-1 transition-colors duration-300 ${count ? colors.fill : "bg-foreground/55"}`}
                     style={{ marginLeft: "var(--gutter)" }}
                   />
                   <div
@@ -527,7 +559,7 @@ export function ThresholdLine({
                     aria-valuemin={min}
                     aria-valuemax={top}
                     aria-valuenow={current}
-                    aria-valuetext={`${fmt(current)}, ${count} ${count === 1 ? "alert" : "alerts"} ${period}`}
+                    aria-valuetext={`${fmt(current)}, ${count} ${counted} ${period}`}
                     aria-orientation="vertical"
                     onKeyDown={onKeyDown}
                     className={`flex h-[24px] shrink-0 cursor-ns-resize items-center gap-1.5 rounded-full bg-background pl-2 pr-2.5 text-xs font-medium tabular-nums text-foreground shadow-[0_0_0_1px_var(--border)] transition-[scale,box-shadow] duration-200 ${FOCUS} ${
@@ -554,14 +586,14 @@ export function ThresholdLine({
               {data.map((d, i) => (
                 <span
                   key={d.key}
-                  className="absolute top-[5px] size-[5px] -translate-x-1/2 rounded-full bg-destructive"
+                  className={`absolute top-[5px] size-[5px] -translate-x-1/2 rounded-full ${colors.fill}`}
                   style={{
                     left: `${(i + 0.5) * slot}%`,
                     scale: firing[i] ? "1" : "0",
                     opacity: firing[i] ? 1 : 0,
                     transition: reduced
                       ? "none"
-                      : `scale 320ms ${firing[i] ? THROW : EASE}, opacity 200ms ${EASE}`,
+                      : `scale ${DUR.view} ${EASE}, opacity ${DUR.quick} ${EASE}`,
                   }}
                 />
               ))}
@@ -584,7 +616,7 @@ export function ThresholdLine({
           <div className="sr-only">
             <table>
               <caption>
-                {label} at {fmt(current)}: {count} {count === 1 ? "alert" : "alerts"} {period}
+                {label} at {fmt(current)}: {count} {counted} {period}
               </caption>
               <tbody>
                 {data.map((d, i) => (
@@ -592,7 +624,7 @@ export function ThresholdLine({
                     <th scope="row">{d.label}</th>
                     <td>
                       {fmt(d.value)}
-                      {firing[i] ? ", would fire" : ""}
+                      {firing[i] ? `, ${hitLabel}` : ""}
                     </td>
                   </tr>
                 ))}

@@ -46,15 +46,33 @@ function Navigation() {
     </a>
   ));
 }
-function Accounts({ inGlassMenu = false }: { inGlassMenu?: boolean }) {
-  return (
+function Accounts({
+  inGlassMenu = false,
+  closing = false,
+}: {
+  inGlassMenu?: boolean;
+  closing?: boolean;
+}) {
+  const signIn = (
+    <Link href="/sign-in" className={inGlassMenu ? LINK_BUTTON.ghost : undefined}>
+      Sign in
+    </Link>
+  );
+  const signUp = (
+    <Link href="/sign-up" className="join">
+      {inGlassMenu || closing ? "Get started free" : "Get started"}
+      {closing && <PlainIcon name="arrowRight" size={19} />}
+    </Link>
+  );
+  return closing ? (
     <>
-      <Link href="/sign-in" className={inGlassMenu ? LINK_BUTTON.ghost : undefined}>
-        Sign in
-      </Link>
-      <Link href="/sign-up" className="join">
-        {inGlassMenu ? "Get started free" : "Get started"}
-      </Link>
+      {signUp}
+      {signIn}
+    </>
+  ) : (
+    <>
+      {signIn}
+      {signUp}
     </>
   );
 }
@@ -106,6 +124,7 @@ function Header({ theme, glass }: { theme: ReactNode; glass: boolean }) {
         </div>
         <button
           ref={trigger}
+          type="button"
           aria-label={menu ? "Close menu" : "Open menu"}
           aria-expanded={menu}
           aria-controls="menu"
@@ -179,62 +198,66 @@ function Opening({ variant, maps, planet }: { variant: Variant; maps: Maps; plan
 }
 function Closing({ variant, planet }: { variant: Variant; planet?: ReactNode }) {
   return (
-    <>
-      <section className="closing" data-scene="0">
-        <Sky />
-        {planet}
-        <div className="closing-copy">
-          <div
-            className="symbol"
-            data-scene={variant === "gravity" ? ".12" : undefined}
-            aria-hidden="true"
-          >
-            {variant === "gravity" &&
-              moons.map((moon, index) => (
-                <i
-                  key={moon.id}
-                  data-tool={moon.id}
-                  style={{ "--angle": index * 72 + 18 + "deg" } as React.CSSProperties}
-                />
-              ))}
-          </div>
-          <h2 className="display">
-            {ending[variant][0]}
-            <br />
-            {ending[variant][1]}
-          </h2>
-          <Actions />
+    <section className="closing" data-scene="0">
+      <Sky />
+      {planet}
+      <div className="closing-copy">
+        <div
+          className="symbol"
+          data-scene={variant === "gravity" ? ".12" : undefined}
+          aria-hidden="true"
+        >
+          {variant === "gravity" &&
+            moons.map((moon, index) => (
+              <i
+                key={moon.id}
+                data-tool={moon.id}
+                style={{ "--angle": index * 72 + 18 + "deg" } as React.CSSProperties}
+              />
+            ))}
         </div>
-      </section>
-      <footer className="wrap">
-        <div className="wordmark" data-scene="0" role="img" aria-label="Orbit Zone" />
-        <div className="foot-links">
-          <small>© 2026 Orbit Zone</small>
-          <nav aria-label="Footer">
-            <Navigation />
-          </nav>
-          <div>
-            <Link href="/sign-in">Sign in</Link>
-            <Link href="/sign-up">Get started free</Link>
-          </div>
-          <a href="#top" className="round" aria-label="Back to top">
-            <PlainIcon name="arrowUp" size={19} />
+        <h2 className="display">
+          {ending[variant][0]}
+          <br />
+          {ending[variant][1]}
+        </h2>
+        <div className="actions">
+          <Accounts closing />
+        </div>
+      </div>
+    </section>
+  );
+}
+function Footer({ variant }: { variant: Variant }) {
+  return (
+    <footer className="wrap">
+      <div className="wordmark" data-scene="0" role="img" aria-label="Orbit Zone" />
+      <div className="foot-links">
+        <small>© 2026 Orbit Zone</small>
+        <nav aria-label="Footer">
+          <Navigation />
+        </nav>
+        <div>
+          <Link href="/sign-in">Sign in</Link>
+          <Link href="/sign-up">Get started free</Link>
+        </div>
+        <a href="#top" className="round" aria-label="Back to top">
+          <PlainIcon name="arrowUp" size={19} />
+        </a>
+      </div>
+      {variant === "gravity" && (
+        <small className="credits">
+          Earth and Moon maps adapted from{" "}
+          <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noreferrer">
+            Solar System Scope
+          </a>{" "}
+          ·{" "}
+          <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
+            CC BY 4.0
           </a>
-        </div>
-        {variant === "gravity" && (
-          <small className="credits">
-            Earth and Moon maps adapted from{" "}
-            <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noreferrer">
-              Solar System Scope
-            </a>{" "}
-            ·{" "}
-            <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
-              CC BY 4.0
-            </a>
-          </small>
-        )}
-      </footer>
-    </>
+        </small>
+      )}
+    </footer>
   );
 }
 
@@ -275,7 +298,11 @@ export function OrbitLanding({
     const section = document.getElementById(href.slice(1));
     if (!section) return;
     event.preventDefault();
-    section.tabIndex = -1;
+    const hadTabIndex = section.hasAttribute("tabindex");
+    if (!hadTabIndex) {
+      section.tabIndex = -1;
+      section.addEventListener("blur", () => section.removeAttribute("tabindex"), { once: true });
+    }
     section.focus({ preventScroll: true });
     requestAnimationFrame(() =>
       section.scrollIntoView({
@@ -292,20 +319,21 @@ export function OrbitLanding({
       data-appearance="subtle"
       onClick={activate}
     >
-      <a className="skip" href="#workspace">
-        Skip to interactive demo
+      <a className="skip" href="#main-content">
+        Skip to main content
       </a>
       <Header theme={theme} glass={variant === "gravity"} />
       <PageTransition>
-        <main>
+        <main id="main-content" tabIndex={-1}>
           <Opening variant={variant} maps={maps} planet={alternative?.hero} />
           <Showcase media={media} quiet={quiet} selection={selection} choose={select} />
           {alternative ? alternative.features(select) : <Bento select={select} />}
           <Workspace>{children}</Workspace>
           {alternative?.tools}
           <Questions />
+          <Closing variant={variant} planet={alternative?.closing} />
         </main>
-        <Closing variant={variant} planet={alternative?.closing} />
+        <Footer variant={variant} />
       </PageTransition>
     </div>
   );

@@ -5,6 +5,8 @@ import { Icon } from "@/components/ui/icon";
 import { IconDriveButton } from "@/components/ui/icon-drive";
 import { MODAL_ROOT, SCRIM, useModal } from "@/components/ui/modal";
 import {
+  DUR,
+  DUR_MS,
   EASE_OUT,
   INTERACTION_FOCUS,
   INTERACTION_PRESS,
@@ -149,7 +151,7 @@ export function DialogContent({
 }: DialogContentProps) {
   const { open, close, titleId, descriptionId } = useDialogRoot("DialogContent");
   const reduced = useInteractionReducedMotion();
-  const { dialog, mounted, shown } = useModal(open, close, 220);
+  const { dialog, mounted, shown } = useModal(open, close, reduced ? DUR_MS.exit : 220);
   const [edges, setEdges] = React.useState<Edges>({ top: false, bottom: false });
   const ease = EASE_OUT;
 
@@ -167,7 +169,6 @@ export function DialogContent({
         "data-[shown=false]:[translate:0_100%]",
         "sm:data-[shown=false]:[translate:0_8px]",
         "sm:data-[shown=false]:[scale:0.96]",
-        "sm:data-[shown=false]:[filter:blur(4px)]",
       ].join(" ");
 
   return (
@@ -182,7 +183,7 @@ export function DialogContent({
         onClick={() => dismissible && close()}
         style={{
           opacity: shown ? 1 : 0,
-          transition: `opacity ${shown ? 260 : 200}ms ${ease}`,
+          transition: `opacity ${DUR.view} ${ease}`,
         }}
       />
 
@@ -210,8 +211,8 @@ export function DialogContent({
             transition: reduced
               ? "opacity 160ms ease-out"
               : shown
-                ? `opacity 240ms ${ease}, translate 420ms ${ease}, scale 420ms ${ease}, filter 240ms ${ease}`
-                : `opacity 180ms ${ease}, translate 220ms ${ease}, scale 220ms ${ease}, filter 180ms ${ease}`,
+                ? `opacity ${DUR.enter} ${ease}, translate 280ms ${ease}, scale ${DUR.view} ${ease}`
+                : `opacity ${DUR.exit} ${ease}, translate ${DUR.view} ${ease}, scale ${DUR.exit} ${ease}`,
             ...style,
           }}
           {...props}
@@ -299,10 +300,9 @@ export function DialogDescription({
     <p
       id={descriptionId}
       data-slot="dialog-description"
-      className={[
-        "text-pretty text-[13.5px] leading-relaxed text-muted-foreground",
-        className,
-      ].join(" ")}
+      className={["text-pretty text-body leading-relaxed text-muted-foreground", className].join(
+        " ",
+      )}
       {...props}
     >
       {children}
@@ -356,7 +356,7 @@ export function DialogBody({
       onScroll={measure}
       data-slot="dialog-body"
       className={[
-        "min-h-0 px-6 py-region text-[13.5px] leading-relaxed text-foreground",
+        "min-h-0 px-6 py-region text-body leading-relaxed text-foreground",
         scrollable ? "overflow-y-auto overscroll-contain" : "overflow-hidden",
         className,
       ].join(" ")}

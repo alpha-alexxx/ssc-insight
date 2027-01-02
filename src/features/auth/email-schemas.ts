@@ -62,6 +62,21 @@ export const otpResetSchema = z
     path: ["confirmPassword"],
   });
 
+/** The visible reset form uses the same password and confirmation contract. */
+export const resetPasswordSchema = z
+  .object({
+    newPassword: authPasswordSchema,
+    confirmPassword: z.string(),
+  })
+  .refine((values) => values.newPassword === values.confirmPassword, {
+    message: "The two passwords don't match.",
+    path: ["confirmPassword"],
+  });
+
+export const backupCodeSchema = z.object({
+  code: z.string().trim().min(1, "Enter one of your saved backup codes."),
+});
+
 export const changePasswordSchema = z
   .object({
     /** Absent when the account has no password yet (Google-only accounts). */
@@ -78,6 +93,8 @@ export const changePasswordSchema = z
     path: ["newPassword"],
   });
 
+export type BackupCodeValues = z.infer<typeof backupCodeSchema>;
+export type ResetPasswordValues = z.infer<typeof resetPasswordSchema>;
 export type OtpRequestValues = z.infer<typeof otpRequestSchema>;
 export type OtpResetValues = z.infer<typeof otpResetSchema>;
 export type SignInEmailValues = z.infer<typeof signInEmailSchema>;

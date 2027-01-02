@@ -39,12 +39,10 @@ export function AboutPanel({ userName, userEmail }: { userName: string; userEmai
   return (
     <div className="flex flex-col gap-4">
       <PanelCard icon="user" title="Account" description="Your private workspace.">
-        <div className="flex items-center gap-3 rounded-[var(--radius-panel)] border border-border bg-muted p-3">
+        <div className="flex items-center gap-3">
           <Avatar aria-hidden="true" name={userName || "SSC"} size="lg" />
           <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground">
-              Signed in as
-            </p>
+            <p className="text-xs text-muted-foreground">Signed in as</p>
             <p className="truncate text-sm font-medium text-foreground">
               {userName || "Private workspace"}
             </p>
@@ -54,9 +52,8 @@ export function AboutPanel({ userName, userEmail }: { userName: string; userEmai
           </div>
         </div>
         <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-          Mocks, comparisons, targets and planner work are private to your Google account. A
-          different Google account is a separate workspace — to move data, export a JSON backup here
-          and import it there.
+          Mocks, comparisons, targets and planner work are private to your account. Another account
+          is a separate workspace. To move data, export a JSON backup here and import it there.
         </p>
       </PanelCard>
 
@@ -75,15 +72,15 @@ export function AboutPanel({ userName, userEmail }: { userName: string; userEmai
           {tier ? (
             <dl className="grid gap-2 sm:grid-cols-2">
               <div>
-                <dt className="text-xs uppercase tracking-[0.1em]">Paper</dt>
+                <dt className="text-xs">Paper</dt>
                 <dd className="text-foreground">{tier.label}</dd>
               </div>
               <div>
-                <dt className="text-xs uppercase tracking-[0.1em]">Maximum</dt>
+                <dt className="text-xs">Maximum</dt>
                 <dd className="text-foreground tabular-nums">{maxScore} marks</dd>
               </div>
               <div>
-                <dt className="text-xs uppercase tracking-[0.1em]">Marking</dt>
+                <dt className="text-xs">Marking</dt>
                 <dd className="text-foreground tabular-nums">
                   +{tier.marking.correct} correct
                   {tier.marking.incorrect
@@ -92,13 +89,13 @@ export function AboutPanel({ userName, userEmail }: { userName: string; userEmai
                 </dd>
               </div>
               <div>
-                <dt className="text-xs uppercase tracking-[0.1em]">Duration</dt>
+                <dt className="text-xs">Duration</dt>
                 <dd className="text-foreground tabular-nums">
                   {duration ? `${duration} minutes` : "—"}
                 </dd>
               </div>
               <div className="sm:col-span-2">
-                <dt className="text-xs uppercase tracking-[0.1em]">Merit subjects</dt>
+                <dt className="text-xs">Merit subjects</dt>
                 <dd className="text-foreground">
                   {merit
                     .map(
@@ -110,9 +107,7 @@ export function AboutPanel({ userName, userEmail }: { userName: string; userEmai
               </div>
               {qualifying.length > 0 && (
                 <div className="sm:col-span-2">
-                  <dt className="text-xs uppercase tracking-[0.1em]">
-                    Qualifying (excluded from the merit total)
-                  </dt>
+                  <dt className="text-xs">Qualifying (excluded from the merit total)</dt>
                   <dd className="text-foreground">
                     {qualifying.map((s) => `${subjectLabel(s)} ${s.questions}Q`).join(" · ")}
                   </dd>

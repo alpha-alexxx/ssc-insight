@@ -103,41 +103,43 @@ export function TrashDetailSheet({
               <p className="mb-2 text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
                 Subjects
               </p>
-              <table className="w-full text-xs tabular-nums">
-                <caption className="sr-only">Subject-level results for this deleted mock</caption>
-                <thead>
-                  <tr className="text-left text-xs text-muted-foreground">
-                    <th scope="col" className="py-1 font-medium">
-                      Subject
-                    </th>
-                    <th scope="col" className="py-1 text-right font-medium">
-                      Questions
-                    </th>
-                    <th scope="col" className="py-1 text-right font-medium">
-                      Correct
-                    </th>
-                    <th scope="col" className="py-1 text-right font-medium">
-                      Wrong
-                    </th>
-                    <th scope="col" className="py-1 text-right font-medium">
-                      Score
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {detail.subjects.map((subject) => (
-                    <tr key={subject.subject}>
-                      <th scope="row" className="py-1.5 text-left font-normal">
-                        {subject.subject}
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[20rem] text-xs tabular-nums">
+                  <caption className="sr-only">Subject-level results for this deleted mock</caption>
+                  <thead>
+                    <tr className="text-left text-xs text-muted-foreground">
+                      <th scope="col" className="py-1 pr-2 font-medium">
+                        Subject
                       </th>
-                      <td className="py-1.5 text-right">{subject.questions}</td>
-                      <td className="py-1.5 text-right">{subject.correct}</td>
-                      <td className="py-1.5 text-right">{subject.incorrect}</td>
-                      <td className="py-1.5 text-right">{subject.score}</td>
+                      <th scope="col" className="py-1 px-1.5 text-right font-medium">
+                        Questions
+                      </th>
+                      <th scope="col" className="py-1 px-1.5 text-right font-medium">
+                        Correct
+                      </th>
+                      <th scope="col" className="py-1 px-1.5 text-right font-medium">
+                        Wrong
+                      </th>
+                      <th scope="col" className="py-1 pl-1.5 text-right font-medium">
+                        Score
+                      </th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {detail.subjects.map((subject) => (
+                      <tr key={subject.subject}>
+                        <th scope="row" className="py-1.5 pr-2 text-left font-normal">
+                          {subject.subject}
+                        </th>
+                        <td className="py-1.5 px-1.5 text-right">{subject.questions}</td>
+                        <td className="py-1.5 px-1.5 text-right">{subject.correct}</td>
+                        <td className="py-1.5 px-1.5 text-right">{subject.incorrect}</td>
+                        <td className="py-1.5 pl-1.5 text-right">{subject.score}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           ) : null}
         </>

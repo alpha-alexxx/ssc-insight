@@ -227,6 +227,10 @@ Use the existing mobile detection so hidden desktop controls do not add phone ta
 - The account menu passes identity and study metrics to the shared dropdown as structured data. The dropdown owns the read-only overview layout and aligns it with its command rows. Keyboard navigation moves only through Notifications, Shortcuts, Settings and Log out. Storage does not portal a second meter into the footer.
 - The header has navigation, the breadcrumb, search, exam scope, and theme controls, not duplicate identity or Ask buttons.
 - Do not add edge resize, hover peek, swipe activation, or a new sidebar shortcut without a product request.
+- Collapsed rail links and the primary Add mock action keep an accessible name (`aria-label`/sr-only text); icons alone are never the only label.
+- `SCOPE_FREE_VIEWS` (Journal, Storage, Settings, Trash, Error log, Status) open without an exam tier; every other view goes through the scope gate. Add new views deliberately rather than defaulting them open.
+- The command palette builds its pages from `VIEW_META` plus the Settings sections (`settingsHref(section)` deep links, including Dashboard and Settings themselves) and counts only ranked matches in its no-match copy.
+- Single-key workspace shortcuts (`n`, `/`, `?`, `g` sequences) are suppressed while typing, inside dialogs/menus, or when `defaultPrevented`; the Shortcuts dialog has a switch that turns them off. Shortcuts help stays in sync with that preference.
 
 The header has one breadcrumb landmark: Workspace, then the current page with `aria-current`.
 Its root link and separator hide together on phones.
@@ -239,6 +243,8 @@ Settings sections are defined in `_settings/sections.ts`, including Connections.
 Render only the active selection and mirror it through `?section=`.
 Draft panels register `{ isDirty, reset, save }` in state through the shared settings guard.
 The root save bar and discard dialog drive the active panel; register unload protection while dirty.
+While dirty, in-app navigation (sidebar links, palette, shortcuts, browser Back) is also intercepted by the leave guard and continues only after the discard dialog confirms. No editor (including targets) may reset unsaved edits in sibling rows on a row save (`resetOptions.keepDirtyValues`).
+Quiet hours remain stored but hidden (`QUIET_HOURS_AVAILABLE = false`) until the toast stack honours them; do not present a control that has no effect.
 Use react-hook-form and the shared Zod schemas rather than independent validation.
 
 - Exam enablement is a staged scope write; disabling an active tier must select a valid remaining scope.

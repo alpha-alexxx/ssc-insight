@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { useExamScope } from "@/features/exams/client/use-exam-scope";
+import { viewForPathname, viewNeedsExamScope } from "@/features/workspace-shell/navigation";
+import { settingsHref } from "@/features/workspace-shell/settings-sections";
 
 /**
  * First-run prompt for an account with no exam tier enabled.
@@ -33,7 +35,7 @@ export function EmptyScopeNotice() {
       </p>
       <div className="mt-5 flex justify-center">
         <Button
-          onClick={() => router.push("/settings")}
+          onClick={() => router.push(settingsHref("exams"))}
           icon={<Icon name="settings" size={15} tone="current" />}
         >
           Choose exams
@@ -44,20 +46,13 @@ export function EmptyScopeNotice() {
 }
 
 /**
- * Renders its children only when the account has at least one enabled tier.
- * Settings, Trash and the error log stay reachable without a scope: one is how
- * you fix it, one is account-level recovery, and the log is diagnostics that
- * has nothing to do with which paper you are preparing for.
+ * Renders its children only when the account has at least one enabled tier, or
+ * when the view does not depend on one (see `viewNeedsExamScope`).
  */
 export function ScopeGate({ pathname, children }: { pathname: string; children: ReactNode }) {
   const scope = useExamScope();
   const noScope = scope.exams != null && scope.exams.enabledTiers.length === 0;
-  const unscoped =
-    pathname === "/journal" ||
-    pathname === "/settings" ||
-    pathname === "/trash" ||
-    pathname === "/error-log";
-  if (noScope && !unscoped) {
+  if (noScope && viewNeedsExamScope(viewForPathname(pathname))) {
     return <EmptyScopeNotice />;
   }
   return <>{children}</>;

@@ -266,6 +266,7 @@ export function VideoPlayer({
   const scrubbingRef = React.useRef(false);
   const railHoverRef = React.useRef(false);
   const controlsHoverRef = React.useRef(false);
+  const controlsFocusRef = React.useRef(false);
   const hudTimerRef = React.useRef(0);
   const cueTimerRef = React.useRef(0);
   const tapHistoryRef = React.useRef<{ time: number; side: "left" | "right" } | null>(null);
@@ -718,14 +719,22 @@ export function VideoPlayer({
     return () => cancelAnimationFrame(raf);
   }, [playing, onScreen, syncProgressDom]);
 
-  // HUD auto-hide timer while playing (derived: always visible when paused, fades after 2.4s idle during playback)
+  // HUD auto-hide timer while playing (derived: always visible when paused or focused, fades after 2.4s idle during playback)
   const bumpHud = React.useCallback(
     (keepOpen = false) => {
       setHudHidden(false);
       window.clearTimeout(hudTimerRef.current);
-      if (keepOpen || !playing || controlsHoverRef.current || scrubbingRef.current) return;
+      if (
+        keepOpen ||
+        !playing ||
+        controlsHoverRef.current ||
+        controlsFocusRef.current ||
+        scrubbingRef.current
+      )
+        return;
       hudTimerRef.current = window.setTimeout(() => {
-        if (!controlsHoverRef.current && !scrubbingRef.current) setHudHidden(true);
+        if (!controlsHoverRef.current && !controlsFocusRef.current && !scrubbingRef.current)
+          setHudHidden(true);
       }, 2400);
     },
     [playing],
@@ -735,7 +744,8 @@ export function VideoPlayer({
     window.clearTimeout(hudTimerRef.current);
     if (!playing) return;
     hudTimerRef.current = window.setTimeout(() => {
-      if (!controlsHoverRef.current && !scrubbingRef.current) setHudHidden(true);
+      if (!controlsHoverRef.current && !controlsFocusRef.current && !scrubbingRef.current)
+        setHudHidden(true);
     }, 2400);
     return () => window.clearTimeout(hudTimerRef.current);
   }, [playing]);
@@ -931,9 +941,12 @@ export function VideoPlayer({
 
   // Full keyboard navigation (J/K/L, Space, arrows, M, C, F, B, 0-9)
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    const tag = (e.target as HTMLElement).tagName;
-    if (tag === "INPUT" || tag === "TEXTAREA") return;
+    const target = e.target as HTMLElement;
+    const tag = target.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
     const key = e.key.toLowerCase();
+    // Never hijack Space on child buttons/links so native button activation works.
+    if (key === " " && target.closest("button, a, [role='button']")) return;
 
     if (key === " " || key === "k") {
       e.preventDefault();
@@ -1021,12 +1034,13 @@ export function VideoPlayer({
       aria-label={label}
       tabIndex={0}
       onKeyDown={handleKeyDown}
+      onFocusCapture={() => bumpHud(controlsFocusRef.current)}
       onPointerMove={() => bumpHud()}
       onPointerLeave={() => {
-        if (playing && !scrubbingRef.current) setHudHidden(true);
+        if (playing && !scrubbingRef.current && !controlsFocusRef.current) setHudHidden(true);
       }}
       onClick={handleStageClick}
-      className={`group relative w-full overflow-hidden rounded-[var(--radius-2xl)] border border-border bg-zinc-950 text-white shadow-[inset_0_0.5px_0_rgb(255_255_255/0.12)] select-none ${INTERACTION_FOCUS} ${className}`}
+      className={`group relative w-full overflow-hidden rounded-[var(--radius-2xl)] border border-border [--vp-bg:var(--foreground)] [--vp-fg:var(--background)] dark:[--vp-bg:var(--background)] dark:[--vp-fg:var(--foreground)] bg-[var(--vp-bg)] text-[var(--vp-fg)] shadow-[inset_0_0.5px_0_color-mix(in_oklab,var(--vp-fg)_12%,transparent)] select-none ${INTERACTION_FOCUS} ${className}`}
       style={{ aspectRatio }}
       {...props}
     >
@@ -1103,13 +1117,13 @@ export function VideoPlayer({
       {/* Initial resting Play pill (only when paused at 0:00 before playback or ended; yields cleanly when scrub loupe opens) */}
       {!playing && (currentTime < 0.05 || ended) && (
         <div
-          className={`pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-black/15 transition-opacity duration-200 ${
+          className={`pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-[color-mix(in_oklab,var(--vp-bg)_18%,transparent)] transition-opacity duration-200 ${
             railActive ? "opacity-0" : "opacity-100"
           }`}
         >
           <span
             aria-hidden="true"
-            className="flex size-13 items-center justify-center rounded-full border border-white/20 bg-zinc-950/75 text-white shadow-[0_8px_28px_rgb(0_0_0/0.45),inset_0_0.5px_0_rgb(255_255_255/0.25)] backdrop-blur-md transition-transform duration-200 group-hover:scale-105"
+            className="flex size-13 items-center justify-center rounded-full border border-[color-mix(in_oklab,var(--vp-fg)_22%,transparent)] bg-[color-mix(in_oklab,var(--vp-bg)_85%,transparent)] text-[var(--vp-fg)] shadow-lg transition-transform duration-200 group-hover:scale-105 motion-reduce:transition-none"
           >
             {ended ? (
               <PlainIcon name="rotateCcw" className="size-5" strokeWidth={2} />
@@ -1127,7 +1141,7 @@ export function VideoPlayer({
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center"
         >
-          <span className="flex h-11 min-w-11 items-center justify-center rounded-full border border-white/15 bg-zinc-950/70 px-3 text-[12px] font-medium tracking-tight text-white/95 backdrop-blur-md">
+          <span className="flex h-11 min-w-11 items-center justify-center rounded-full border border-[color-mix(in_oklab,var(--vp-fg)_18%,transparent)] bg-[color-mix(in_oklab,var(--vp-bg)_82%,transparent)] px-3 text-xs font-medium tracking-tight text-[var(--vp-fg)]">
             {centerCue.kind === "play" ? (
               <PlainIcon name="play" className="ml-0.5 size-4 fill-current" />
             ) : centerCue.kind === "pause" ? (
@@ -1146,12 +1160,12 @@ export function VideoPlayer({
         <div
           className="pointer-events-none absolute inset-x-4 z-20 flex justify-center"
           style={{
-            bottom: hudVisible ? "68px" : "24px",
+            bottom: hudVisible ? "4.25rem" : "1.5rem",
             opacity: railActive ? 0 : 1,
             transition: reduced ? "none" : `bottom 220ms ${EASE_OUT}, opacity 180ms ${EASE_OUT}`,
           }}
         >
-          <p className="max-w-[82%] rounded-[var(--radius-card)] border border-white/12 bg-zinc-950/82 px-3 py-1.5 text-center text-[13px] leading-snug text-white/95 backdrop-blur-md">
+          <p className="max-w-[82%] rounded-[var(--radius-card)] border border-[color-mix(in_oklab,var(--vp-fg)_15%,transparent)] bg-[color-mix(in_oklab,var(--vp-bg)_88%,transparent)] px-3 py-1.5 text-center text-[13px] leading-snug text-[var(--vp-fg)]">
             {activeCaption}
           </p>
         </div>
@@ -1160,16 +1174,30 @@ export function VideoPlayer({
       {/* Ultra-minimal 2px bottom progress whisper when HUD hides during playback */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[2px] bg-white/12 transition-opacity duration-300 ${
+        className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 h-0.5 bg-[color-mix(in_oklab,var(--vp-fg)_15%,transparent)] transition-opacity duration-300 ${
           hudVisible ? "opacity-0" : "opacity-100"
         }`}
       >
-        <div ref={bottomLineRef} className="h-full bg-white/85" style={{ width: "0%" }} />
+        <div
+          ref={bottomLineRef}
+          className="h-full bg-[color-mix(in_oklab,var(--vp-fg)_85%,transparent)]"
+          style={{ width: "0%" }}
+        />
       </div>
 
       {/* Hairline optical HUD */}
       <div
         data-vp-controls="true"
+        onFocusCapture={() => {
+          controlsFocusRef.current = true;
+          bumpHud(true);
+        }}
+        onBlurCapture={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+            controlsFocusRef.current = false;
+            bumpHud();
+          }
+        }}
         onPointerEnter={() => {
           controlsHoverRef.current = true;
           bumpHud(true);
@@ -1178,7 +1206,7 @@ export function VideoPlayer({
           controlsHoverRef.current = false;
           bumpHud();
         }}
-        className={`absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/82 via-black/48 to-transparent px-3.5 pb-3 pt-10 ${
+        className={`absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[color-mix(in_oklab,var(--vp-bg)_90%,transparent)] via-[color-mix(in_oklab,var(--vp-bg)_56%,transparent)] to-transparent px-3.5 pb-3 pt-10 ${
           hudVisible ? "opacity-100 translate-y-0" : "pointer-events-none opacity-0 translate-y-1.5"
         }`}
         style={{
@@ -1201,21 +1229,54 @@ export function VideoPlayer({
           onPointerUp={handleRailPointerUp}
           onPointerCancel={handleRailPointerUp}
           onPointerLeave={handleRailPointerLeave}
-          className="relative mb-2.5 flex cursor-pointer items-end pt-4 pb-1 touch-none"
+          onKeyDown={(e) => {
+            const delta =
+              e.key === "ArrowRight" || e.key === "ArrowUp"
+                ? 5
+                : e.key === "ArrowLeft" || e.key === "ArrowDown"
+                  ? -5
+                  : e.key === "PageUp"
+                    ? 15
+                    : e.key === "PageDown"
+                      ? -15
+                      : null;
+            if (delta !== null) {
+              e.preventDefault();
+              e.stopPropagation();
+              seekTo(currentTimeRef.current + delta, true);
+              bumpHud(true);
+              return;
+            }
+            if (e.key === "Home") {
+              e.preventDefault();
+              e.stopPropagation();
+              seekTo(0, true);
+              bumpHud(true);
+            } else if (e.key === "End" && durationRef.current > 0) {
+              e.preventDefault();
+              e.stopPropagation();
+              seekTo(durationRef.current, true);
+              bumpHud(true);
+            }
+          }}
+          className={`relative mb-2.5 flex cursor-pointer items-end rounded pt-4 pb-1 touch-none ${INTERACTION_FOCUS}`}
         >
           {/* Floating Magnified Scrub Loupe (real frame + chapter title + timestamp) */}
           <div
             ref={loupeWrapRef}
             aria-hidden="true"
-            className="pointer-events-none absolute bottom-[48px] z-30 overflow-hidden rounded-[var(--radius-card)] border border-white/18 bg-zinc-950 shadow-[0_10px_28px_rgb(0_0_0/0.6)]"
+            className="pointer-events-none absolute bottom-12 z-30 overflow-hidden rounded-[var(--radius-card)] border border-[color-mix(in_oklab,var(--vp-fg)_18%,transparent)] bg-[var(--vp-bg)] shadow-xl"
             style={{ width: `${THUMB_W}px`, left: `${THUMB_W * 0.5 + 4}px`, opacity: 0 }}
           >
-            <canvas ref={loupeCanvasRef} className="block h-[94px] w-full bg-zinc-900" />
-            <div className="flex items-center justify-between gap-2 border-t border-white/10 bg-zinc-950/95 px-2.5 py-1.5">
-              <span className="min-w-0 truncate text-xs font-medium text-white/85">
+            <canvas
+              ref={loupeCanvasRef}
+              className="block h-24 w-full bg-[color-mix(in_oklab,var(--vp-bg)_85%,var(--vp-fg))]"
+            />
+            <div className="flex items-center justify-between gap-2 border-t border-[color-mix(in_oklab,var(--vp-fg)_12%,transparent)] bg-[var(--vp-bg)] px-2.5 py-1.5">
+              <span className="min-w-0 truncate text-xs font-medium text-[color-mix(in_oklab,var(--vp-fg)_88%,transparent)]">
                 {loupeChapter?.title ?? "Preview"}
               </span>
-              <span className="shrink-0 font-mono text-xs tabular-nums text-white/65">
+              <span className="shrink-0 font-mono text-xs tabular-nums text-[color-mix(in_oklab,var(--vp-fg)_68%,transparent)]">
                 {formatClock(scrubTime ?? currentTime)}
               </span>
             </div>
@@ -1224,21 +1285,21 @@ export function VideoPlayer({
           {/* Hairline rail -> springs vertically into 38px optical filmstrip */}
           <div
             ref={railBoxRef}
-            className="relative w-full overflow-hidden border border-transparent bg-white/22"
+            className="relative w-full overflow-hidden border border-transparent bg-[color-mix(in_oklab,var(--vp-fg)_24%,transparent)]"
             style={{ height: "3px", borderRadius: "999px" }}
           >
             {/* Extracted frames horizontal strip (fades in as rail springs open) */}
             <canvas
               ref={filmstripCanvasRef}
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 h-[38px] w-full"
+              className="pointer-events-none absolute inset-0 h-10 w-full"
               style={{ opacity: 0 }}
             />
 
             {/* Hairline played progress bar (visible at rest; fades cleanly into filmstrip playhead) */}
             <div
               ref={playedBarRef}
-              className="pointer-events-none absolute inset-y-0 left-0 bg-white"
+              className="pointer-events-none absolute inset-y-0 left-0 bg-[var(--vp-fg)]"
               style={{ width: "0%" }}
             />
 
@@ -1250,7 +1311,7 @@ export function VideoPlayer({
                   <span
                     key={ch.time}
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-y-0 w-[2px] -translate-x-1/2 bg-zinc-950"
+                    className="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-[var(--vp-bg)]"
                     style={{ left: `${clamp01(ch.time / duration) * 100}%` }}
                   />
                 ))}
@@ -1259,7 +1320,7 @@ export function VideoPlayer({
             {bookmarkPct !== null && (
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 z-10 w-[2px] -translate-x-1/2 bg-amber-300 shadow-[0_0_6px_rgb(252_211_77/0.7)]"
+                className="pointer-events-none absolute inset-y-0 z-10 w-0.5 -translate-x-1/2 bg-[var(--warning)]"
                 style={{ left: `${bookmarkPct}%` }}
               />
             )}
@@ -1268,21 +1329,21 @@ export function VideoPlayer({
             <div
               ref={needleRef}
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 z-20 w-[2px] -translate-x-1/2 bg-white shadow-[0_0_8px_rgb(255_255_255/0.8)]"
+              className="pointer-events-none absolute inset-y-0 z-20 w-0.5 -translate-x-1/2 bg-[var(--vp-fg)]"
               style={{ opacity: 0, left: "0%" }}
             />
           </div>
         </div>
 
         {/* Hairline Control Row */}
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           {/* Left: Play/Pause, Volume, Clock, Chapter, Return Bookmark */}
-          <div className="flex min-w-0 items-center gap-1.5">
+          <div className="flex min-w-0 items-center gap-1.5 pointer-coarse:gap-2">
             <button
               type="button"
               aria-label={playing ? "Pause" : ended ? "Replay" : "Play"}
               onClick={() => togglePlay(false)}
-              className={`relative flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-control)] text-white/95 hover:bg-white/12 ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
+              className={`relative flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-control)] text-[var(--vp-fg)] hover:bg-[color-mix(in_oklab,var(--vp-fg)_14%,transparent)] pointer-coarse:size-11 ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
             >
               <span
                 aria-hidden="true"
@@ -1290,13 +1351,9 @@ export function VideoPlayer({
                 style={interactionIcon(!playing, reduced)}
               >
                 {ended ? (
-                  <PlainIcon name="rotateCcw" className="size-[15px]" strokeWidth={2} />
+                  <PlainIcon name="rotateCcw" className="size-4" strokeWidth={2} />
                 ) : (
-                  <PlainIcon
-                    name="play"
-                    className="ml-0.5 size-[15px] fill-current"
-                    strokeWidth={1.8}
-                  />
+                  <PlainIcon name="play" className="ml-0.5 size-4 fill-current" strokeWidth={1.8} />
                 )}
               </span>
               <span
@@ -1304,11 +1361,11 @@ export function VideoPlayer({
                 className="absolute inset-0 flex items-center justify-center"
                 style={interactionIcon(playing, reduced)}
               >
-                <PlainIcon name="pause" className="size-[15px] fill-current" strokeWidth={1.8} />
+                <PlainIcon name="pause" className="size-4 fill-current" strokeWidth={1.8} />
               </span>
             </button>
 
-            {/* Mute + hover-expanding hairline volume track */}
+            {/* Mute + volume track (always visible on coarse pointers, hover/focus reveal on fine pointers) */}
             <div className="group/vol flex items-center">
               <button
                 type="button"
@@ -1321,15 +1378,15 @@ export function VideoPlayer({
                     setMuted(true);
                   }
                 }}
-                className={`flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-control)] text-white/85 hover:bg-white/12 hover:text-white ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
+                className={`flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-control)] text-[color-mix(in_oklab,var(--vp-fg)_88%,transparent)] hover:bg-[color-mix(in_oklab,var(--vp-fg)_14%,transparent)] hover:text-[var(--vp-fg)] pointer-coarse:size-11 ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
               >
                 {muted || volume === 0 ? (
-                  <PlainIcon name="volumeX" className="size-[15px]" strokeWidth={1.9} />
+                  <PlainIcon name="volumeX" className="size-4" strokeWidth={1.9} />
                 ) : (
-                  <PlainIcon name="volumeHigh" className="size-[15px]" strokeWidth={1.9} />
+                  <PlainIcon name="volumeHigh" className="size-4" strokeWidth={1.9} />
                 )}
               </button>
-              <div className="w-0 overflow-hidden opacity-0 transition-[width,opacity,margin] duration-200 group-hover/vol:ml-1 group-hover/vol:w-14 group-hover/vol:opacity-100 group-focus-within/vol:ml-1 group-focus-within/vol:w-14 group-focus-within/vol:opacity-100">
+              <div className="w-0 overflow-hidden opacity-0 transition-[width,opacity,margin] duration-200 group-hover/vol:ml-1 group-hover/vol:w-14 group-hover/vol:opacity-100 group-focus-within/vol:ml-1 group-focus-within/vol:w-14 group-focus-within/vol:opacity-100 pointer-coarse:ml-1 pointer-coarse:w-16 pointer-coarse:opacity-100 motion-reduce:transition-none">
                 <input
                   type="range"
                   aria-label="Volume"
@@ -1342,21 +1399,25 @@ export function VideoPlayer({
                     setVolume(next);
                     setMuted(next === 0);
                   }}
-                  className="h-1 w-14 cursor-pointer accent-white"
+                  className="h-1 w-14 cursor-pointer accent-[var(--vp-fg)] pointer-coarse:h-8 pointer-coarse:w-16"
                 />
               </div>
             </div>
 
             {/* Tabular clock */}
-            <span className="shrink-0 pl-1 font-mono text-[12px] tabular-nums text-white/85">
+            <span className="shrink-0 pl-1 font-mono text-xs tabular-nums text-[color-mix(in_oklab,var(--vp-fg)_88%,transparent)]">
               {formatClock(currentTime)}
-              <span className="mx-1 text-white/40">/</span>
-              <span className="text-white/55">{ready ? formatClock(duration) : "0:00"}</span>
+              <span className="mx-1 text-[color-mix(in_oklab,var(--vp-fg)_45%,transparent)]">
+                /
+              </span>
+              <span className="text-[color-mix(in_oklab,var(--vp-fg)_65%,transparent)]">
+                {ready ? formatClock(duration) : "0:00"}
+              </span>
             </span>
 
             {/* Current chapter name (hidden on tiny widths) */}
             {activeChapter && (
-              <span className="hidden min-w-0 truncate border-l border-white/15 pl-2.5 text-[12px] text-white/70 sm:inline">
+              <span className="hidden min-w-0 truncate border-l border-[color-mix(in_oklab,var(--vp-fg)_18%,transparent)] pl-2.5 text-xs text-[color-mix(in_oklab,var(--vp-fg)_74%,transparent)] sm:inline">
                 {activeChapter.title}
               </span>
             )}
@@ -1367,7 +1428,7 @@ export function VideoPlayer({
                 type="button"
                 aria-label={`Return to ${formatClock(returnBookmark)}`}
                 onClick={jumpBackToBookmark}
-                className={`ml-1 inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-amber-300/35 bg-amber-300/12 px-2 text-xs font-medium tabular-nums text-amber-200 hover:bg-amber-300/20 ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
+                className={`ml-1 inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-[color-mix(in_oklab,var(--warning)_45%,transparent)] bg-[color-mix(in_oklab,var(--warning)_18%,var(--vp-bg))] px-2.5 text-xs font-medium tabular-nums text-[var(--vp-fg)] hover:bg-[color-mix(in_oklab,var(--warning)_28%,var(--vp-bg))] pointer-coarse:min-h-11 ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
               >
                 <PlainIcon name="undo" className="size-3" strokeWidth={2.2} aria-hidden="true" />
                 {formatClock(returnBookmark)}
@@ -1376,12 +1437,12 @@ export function VideoPlayer({
           </div>
 
           {/* Right: Speed, Captions, PiP, Fullscreen */}
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1 pointer-coarse:gap-2">
             <button
               type="button"
               aria-label={`Playback speed ${SPEEDS[speedIdx]}x`}
               onClick={cycleSpeed}
-              className={`inline-flex h-7 min-w-[38px] cursor-pointer items-center justify-center rounded-[var(--radius-control)] px-1.5 font-mono text-xs font-medium tabular-nums text-white/80 hover:bg-white/12 hover:text-white ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
+              className={`inline-flex h-8 min-w-10 cursor-pointer items-center justify-center rounded-[var(--radius-control)] px-1.5 font-mono text-xs font-medium tabular-nums text-[color-mix(in_oklab,var(--vp-fg)_86%,transparent)] hover:bg-[color-mix(in_oklab,var(--vp-fg)_14%,transparent)] hover:text-[var(--vp-fg)] pointer-coarse:min-h-11 pointer-coarse:min-w-11 ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
             >
               {SPEEDS[speedIdx]}×
             </button>
@@ -1392,11 +1453,13 @@ export function VideoPlayer({
                 aria-label={captionsOn ? "Hide captions" : "Show captions"}
                 aria-pressed={captionsOn}
                 onClick={() => setCaptionsOn((c) => !c)}
-                className={`flex size-8 cursor-pointer items-center justify-center rounded-[var(--radius-control)] hover:bg-white/12 ${
-                  captionsOn ? "bg-white/14 text-white" : "text-white/75 hover:text-white"
+                className={`flex size-8 cursor-pointer items-center justify-center rounded-[var(--radius-control)] hover:bg-[color-mix(in_oklab,var(--vp-fg)_14%,transparent)] pointer-coarse:size-11 ${
+                  captionsOn
+                    ? "bg-[color-mix(in_oklab,var(--vp-fg)_18%,transparent)] text-[var(--vp-fg)]"
+                    : "text-[color-mix(in_oklab,var(--vp-fg)_78%,transparent)] hover:text-[var(--vp-fg)]"
                 } ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
               >
-                <PlainIcon name="captions" className="size-[15px]" strokeWidth={1.9} />
+                <PlainIcon name="captions" className="size-4" strokeWidth={1.9} />
               </button>
             )}
 
@@ -1405,9 +1468,9 @@ export function VideoPlayer({
                 type="button"
                 aria-label="Picture in picture"
                 onClick={togglePiP}
-                className={`hidden size-8 cursor-pointer items-center justify-center rounded-[var(--radius-control)] text-white/75 hover:bg-white/12 hover:text-white sm:flex ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
+                className={`hidden size-8 cursor-pointer items-center justify-center rounded-[var(--radius-control)] text-[color-mix(in_oklab,var(--vp-fg)_78%,transparent)] hover:bg-[color-mix(in_oklab,var(--vp-fg)_14%,transparent)] hover:text-[var(--vp-fg)] pointer-coarse:size-11 sm:flex ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
               >
-                <PlainIcon name="pip" className="size-[15px]" strokeWidth={1.9} />
+                <PlainIcon name="pip" className="size-4" strokeWidth={1.9} />
               </button>
             )}
 
@@ -1415,12 +1478,12 @@ export function VideoPlayer({
               type="button"
               aria-label={fullscreen ? "Exit fullscreen" : "Enter fullscreen"}
               onClick={toggleFullscreen}
-              className={`flex size-8 cursor-pointer items-center justify-center rounded-[var(--radius-control)] text-white/80 hover:bg-white/12 hover:text-white ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
+              className={`flex size-8 cursor-pointer items-center justify-center rounded-[var(--radius-control)] text-[color-mix(in_oklab,var(--vp-fg)_86%,transparent)] hover:bg-[color-mix(in_oklab,var(--vp-fg)_14%,transparent)] hover:text-[var(--vp-fg)] pointer-coarse:size-11 ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
             >
               {fullscreen ? (
-                <PlainIcon name="minimize" className="size-[15px]" strokeWidth={1.9} />
+                <PlainIcon name="minimize" className="size-4" strokeWidth={1.9} />
               ) : (
-                <PlainIcon name="maximize" className="size-[15px]" strokeWidth={1.9} />
+                <PlainIcon name="maximize" className="size-4" strokeWidth={1.9} />
               )}
             </button>
           </div>

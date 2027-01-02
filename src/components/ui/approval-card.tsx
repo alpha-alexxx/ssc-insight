@@ -55,7 +55,7 @@ export interface ApprovalCardProps extends Omit<React.HTMLAttributes<HTMLDivElem
 }
 
 const MORPH = "cubic-bezier(0.16,1,0.3,1)";
-const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
+const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const LABELS: Record<ApprovalStatus, string> = {
   pending: "Needs your approval",
   approved: "Approved",
@@ -178,7 +178,7 @@ export function ApprovalCard({
   const icons: Record<ApprovalStatus, React.ReactNode> = {
     pending: <Icon name="shield" size={14} className="size-3.5" />,
     approved: (
-      <span className="text-emerald-600 dark:text-emerald-400">
+      <span className="text-success">
         <DrawnCheck drawn={current === "approved"} />
       </span>
     ),
@@ -213,7 +213,7 @@ export function ApprovalCard({
       {...props}
     >
       {/* The header is also the folded line: it keeps its place while everything under it closes. */}
-      <div className="flex min-w-0 items-center gap-2 text-[12.5px] font-medium">
+      <div className="flex min-w-0 items-center gap-2 text-dense font-medium">
         <span
           aria-hidden="true"
           className={`relative flex size-3.5 shrink-0 items-center justify-center transition-colors duration-300 ${decided ? "text-foreground/70" : "text-muted-foreground"}`}
@@ -291,7 +291,7 @@ export function ApprovalCard({
             )}
 
             {details && details.length > 0 && (
-              <dl className="mt-3 grid grid-cols-[minmax(0,auto)_1fr] gap-x-4 gap-y-1.5 rounded-lg bg-muted px-3 py-2.5 text-[12.5px]">
+              <dl className="mt-3 grid grid-cols-[minmax(0,auto)_1fr] gap-x-4 gap-y-1.5 rounded-lg bg-muted px-3 py-2.5 text-dense">
                 {details.map((d) => (
                   <React.Fragment key={d.label}>
                     <dt className="text-muted-foreground">{d.label}</dt>
@@ -310,7 +310,7 @@ export function ApprovalCard({
                 type="button"
                 disabled={deadlineExpired}
                 onClick={() => decide("denied")}
-                className={`cursor-pointer disabled:cursor-default disabled:opacity-45 h-8 rounded-lg border border-border px-3 text-[12.5px] font-medium text-foreground transition-colors hover:bg-accent ${FOCUS}`}
+                className={`cursor-pointer disabled:cursor-default disabled:opacity-45 h-8 rounded-lg border border-border px-3 text-dense font-medium text-foreground transition-colors hover:bg-accent ${FOCUS}`}
               >
                 {denyLabel}
               </button>
@@ -318,9 +318,9 @@ export function ApprovalCard({
                 type="button"
                 disabled={deadlineExpired}
                 onClick={() => decide("approved")}
-                className={`cursor-pointer disabled:cursor-default disabled:opacity-45 h-8 rounded-lg px-3.5 text-[12.5px] font-medium transition-[background-color,transform] active:scale-[0.98] ${FOCUS} ${
+                className={`cursor-pointer disabled:cursor-default disabled:opacity-45 h-8 rounded-lg px-3.5 text-dense font-medium transition-[background-color,transform] active:scale-[0.98] ${FOCUS} ${
                   destructive
-                    ? "bg-red-600 text-white hover:bg-red-700"
+                    ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
                     : "bg-primary text-primary-foreground hover:bg-primary/90"
                 }`}
               >

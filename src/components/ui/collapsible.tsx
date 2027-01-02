@@ -77,7 +77,7 @@ export function Collapsible({
         "inline-flex shrink-0 items-center self-start font-medium text-foreground cursor-pointer",
         size === "sm"
           ? "h-6 gap-attached rounded-[var(--radius-control)] px-2 text-xs"
-          : "-ml-3 h-8 gap-1.5 rounded-full px-3 text-[13px]",
+          : "-ml-3 h-8 gap-1.5 rounded-[var(--radius-control)] px-3 text-[13px]",
         INTERACTION_PRESS,
         INTERACTION_FOCUS,
         buttonClassName,

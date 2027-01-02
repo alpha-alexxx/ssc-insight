@@ -4,6 +4,7 @@ import * as React from "react";
 import { MODAL_ROOT, SCRIM, useModal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
+import { useInteractionReducedMotion } from "@/components/ui/ui-interaction-motion";
 import { CLOUD_KIND_LABELS, formatBytes, type CloudFileView } from "@/features/storage/file-view";
 import { FilePreview } from "@/features/storage/client/file-preview";
 
@@ -20,7 +21,7 @@ import { FilePreview } from "@/features/storage/client/file-preview";
  * Escape asks to close, and the page behind never scrolls.
  */
 
-const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
+const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 const SOURCE_LABEL: Record<CloudFileView["source"], string> = {
   chat: "Attached in a chat",
@@ -37,9 +38,11 @@ export interface FileStageProps {
 
 export function FileStage({ file, onClose, onRename, onDelete }: FileStageProps) {
   const open = file !== null;
-  const { dialog, mounted, shown } = useModal(open, onClose, 180);
+  const reduced = useInteractionReducedMotion();
+  const { dialog, mounted, shown } = useModal(open, onClose, reduced ? 0 : 180);
   const [renaming, setRenaming] = React.useState(false);
   const [draft, setDraft] = React.useState("");
+  const cancelingRef = React.useRef(false);
 
   // Each opening starts with the name intact, never last time's draft.
   const [prevOpen, setPrevOpen] = React.useState(open);
@@ -54,6 +57,10 @@ export function FileStage({ file, onClose, onRename, onDelete }: FileStageProps)
   if (!mounted || !file) return null;
 
   const commitRename = () => {
+    if (cancelingRef.current) {
+      cancelingRef.current = false;
+      return;
+    }
     const name = draft.trim();
     setRenaming(false);
     if (name && name !== file.name) onRename(file.id, name);
@@ -76,8 +83,10 @@ export function FileStage({ file, onClose, onRename, onDelete }: FileStageProps)
         className="absolute inset-0 mx-auto flex min-h-0 w-full max-w-[1100px] flex-col p-3 outline-none sm:p-5"
         style={{
           opacity: shown ? 1 : 0,
-          transform: shown ? "none" : "translateY(10px) scale(0.985)",
-          transition: `opacity 200ms ease-out, transform 260ms cubic-bezier(0.16,1,0.3,1)`,
+          transform: shown || reduced ? "none" : "translateY(0.625rem) scale(0.985)",
+          transition: reduced
+            ? "none"
+            : "opacity var(--dur-enter, 180ms) var(--ease-out-soft), transform var(--dur-view, 200ms) var(--ease-out-soft)",
         }}
       >
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl bg-popover text-popover-foreground shadow-2xl ring-1 ring-inset ring-border">
@@ -91,11 +100,20 @@ export function FileStage({ file, onClose, onRename, onDelete }: FileStageProps)
                   onChange={(event) => setDraft(event.target.value)}
                   onBlur={commitRename}
                   onKeyDown={(event) => {
-                    if (event.key === "Enter") commitRename();
-                    if (event.key === "Escape") setRenaming(false);
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      commitRename();
+                    }
+                    if (event.key === "Escape") {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      cancelingRef.current = true;
+                      setDraft(file.name);
+                      setRenaming(false);
+                    }
                   }}
                   aria-label="New name"
-                  className="w-full rounded-md bg-background px-2 py-1 text-[15px] font-medium ring-1 ring-ring/40 outline-none"
+                  className="w-full rounded-md bg-background px-2 py-1 text-[15px] font-medium ring-1 ring-ring outline-none"
                 />
               ) : (
                 <h2 className="truncate text-[15px] font-medium text-foreground" title={file.name}>
@@ -112,7 +130,7 @@ export function FileStage({ file, onClose, onRename, onDelete }: FileStageProps)
               type="button"
               aria-label="Close preview"
               onClick={onClose}
-              className={`grid size-8 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground ${FOCUS}`}
+              className={`grid size-8 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground pointer-coarse:size-11 ${FOCUS}`}
             >
               <Icon name="close" size={14} />
             </button>
@@ -129,7 +147,7 @@ export function FileStage({ file, onClose, onRename, onDelete }: FileStageProps)
               <a
                 href={file.downloadUrl}
                 download={file.name}
-                className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[12.5px] font-medium tonal-action bg-primary text-primary-foreground hover:bg-primary/90 ${FOCUS}`}
+                className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[12.5px] font-medium tonal-action bg-primary text-primary-foreground hover:bg-primary/90 pointer-coarse:min-h-11 ${FOCUS}`}
               >
                 <Icon name="download" size={13} />
                 Download
@@ -140,7 +158,7 @@ export function FileStage({ file, onClose, onRename, onDelete }: FileStageProps)
                 href={file.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[12.5px] font-medium text-muted-foreground hover:bg-accent hover:text-foreground ${FOCUS}`}
+                className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[12.5px] font-medium text-muted-foreground hover:bg-accent hover:text-foreground pointer-coarse:min-h-11 ${FOCUS}`}
               >
                 <Icon name="share" size={13} />
                 Open in a new tab

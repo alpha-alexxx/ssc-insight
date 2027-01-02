@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import QRCode from "qrcode";
@@ -65,169 +65,83 @@ export function SecurityPanel({ userName, userEmail }: { userName: string; userE
 
   return (
     <div className={cn("space-y-4")}>
-      {/* ── Account Identity Card ── */}
-      <PanelCard icon="user" title="This account" description="Who you are signed in as, and how.">
-        <div
-          className={cn(
-            "flex flex-col justify-between gap-4 rounded-xl border border-border/60",
-            "bg-muted/25 p-4 sm:flex-row sm:items-center",
-          )}
-        >
-          <div className={cn("flex min-w-0 items-center gap-3.5")}>
-            <div className={cn("relative shrink-0")}>
-              <Avatar name={name || "Private workspace"} size="lg" />
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "absolute -bottom-0.5 -right-0.5 size-3 rounded-full",
-                  "bg-success ring-2 ring-card",
-                )}
-              />
-            </div>
-
-            <div className={cn("min-w-0 flex-1")}>
-              <p className={cn("truncate text-sm font-semibold text-foreground")}>
-                {name || "Private workspace"}
-              </p>
-              <p className={cn("mt-0.5 truncate text-xs text-muted-foreground")}>
-                {email || "Account email unavailable"}
-              </p>
-
-              <div className={cn("mt-2.5 flex flex-wrap items-center gap-1.5")}>
-                <Badge tone="success" dot>
-                  Workspace account
-                </Badge>
-                {email && user?.emailVerified === false ? (
-                  <Badge tone="warning" outline icon={<PlainIcon name="mail" size={12} />}>
-                    Email unverified
-                  </Badge>
-                ) : email && user?.emailVerified === true ? (
-                  <Badge tone="success" outline icon={<PlainIcon name="check" size={12} />}>
-                    Email verified
-                  </Badge>
-                ) : null}
-                {twoFactorEnabled === true && (
-                  <Badge tone="success" outline icon={<PlainIcon name="lock" size={12} />}>
-                    2FA active
-                  </Badge>
-                )}
-              </div>
-            </div>
+      <PanelCard icon="user" title="This account" description="Who you are signed in as.">
+        <div className="flex min-w-0 items-center gap-3.5">
+          <Avatar name={name || "Private workspace"} size="lg" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold text-foreground">
+              {name || "Private workspace"}
+            </p>
+            <p className="mt-0.5 truncate text-xs text-muted-foreground">
+              {email || "Account email unavailable"}
+            </p>
           </div>
+          {email && user?.emailVerified === false ? (
+            <Badge tone="warning" outline icon={<PlainIcon name="mail" size={12} />}>
+              Email unverified
+            </Badge>
+          ) : email && user?.emailVerified === true ? (
+            <Badge tone="success" outline icon={<PlainIcon name="check" size={12} />}>
+              Email verified
+            </Badge>
+          ) : null}
         </div>
       </PanelCard>
 
-      {/* ── Password Card ── */}
-      <PanelCard icon="shield" title="Password" description="For accounts that sign in with email.">
-        <div
-          className={cn(
-            "flex flex-col justify-between gap-4 rounded-xl border border-border/60",
-            "bg-muted/20 p-4 sm:flex-row sm:items-center",
-          )}
-        >
-          <div className={cn("flex items-start gap-3")}>
-            <span
-              className={cn(
-                "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg",
-                "border border-border/70 bg-background text-muted-foreground shadow-2xs",
-              )}
-            >
-              <PlainIcon name="key" size={16} tone="primary" />
-            </span>
-            <div className={cn("min-w-0 flex-1 space-y-1")}>
-              <p className={cn("text-xs font-semibold text-foreground")}>
-                Email &amp; password credentials
-              </p>
-              <p className={cn("text-xs leading-relaxed text-muted-foreground")}>
-                Confirm a change with your current password, or with a code emailed to your account
-                address — the emailed code also sets a{" "}
-                <span className={cn("font-medium text-foreground")}>first</span> password on a
-                Google-only account. It adds an email way in; Google sign-in stays.
-              </p>
-            </div>
-          </div>
-
-          <div className={cn("flex shrink-0 items-center sm:pl-2")}>
+      <PanelCard icon="key" title="Password" description="For signing in with your email address.">
+        <SettingRow
+          action={
             <Button variant="outline" size="sm" onClick={() => setPasswordOpen(true)}>
               Set or change password
             </Button>
-          </div>
-        </div>
+          }
+        >
+          Confirm a change with your current password, or with a code emailed to your account
+          address. The emailed code also sets a first password on an account that has only used
+          Google; signing in with Google keeps working.
+        </SettingRow>
       </PanelCard>
 
-      {/* ── Two-Factor Authentication Card ── */}
       <PanelCard
-        icon="timer"
+        icon="lock"
         title="Two-factor authentication"
         description="A 6-digit authenticator code on every email + password sign-in."
       >
-        <div
-          className={cn(
-            "flex flex-col justify-between gap-4 rounded-xl border p-4 sm:flex-row sm:items-center",
-            twoFactorEnabled
-              ? "border-success/25 bg-success/[0.03]"
-              : "border-border/60 bg-muted/20",
-          )}
-        >
-          <div className={cn("flex items-start gap-3")}>
-            <span
-              className={cn(
-                "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border shadow-2xs",
-                twoFactorEnabled
-                  ? "border-success/30 bg-success/10 text-success"
-                  : "border-border/70 bg-background text-muted-foreground",
-              )}
-            >
-              <PlainIcon name="lock" size={16} tone={twoFactorEnabled ? "success" : "muted"} />
-            </span>
-
-            <div className={cn("min-w-0 flex-1 space-y-1")}>
-              <div className={cn("flex flex-wrap items-center gap-2")}>
-                <p className={cn("text-xs font-semibold text-foreground")}>
-                  Authenticator app (TOTP)
-                </p>
-                {twoFactorEnabled == null ? (
-                  <Badge tone="neutral">Unavailable</Badge>
-                ) : (
-                  <Badge tone={twoFactorEnabled ? "success" : "neutral"} dot>
-                    {twoFactorEnabled ? "On" : "Off"}
-                  </Badge>
-                )}
-              </div>
-
-              {twoFactorEnabled == null ? (
-                <p className={cn("text-xs leading-relaxed text-muted-foreground")}>
-                  Two-factor status couldn&apos;t be read from this session. Refresh to try again.
-                </p>
-              ) : (
-                <p className={cn("text-xs leading-relaxed text-muted-foreground")}>
-                  {twoFactorEnabled
-                    ? "On. Password sign-ins ask for an authenticator code; backup codes unlock a lost device."
-                    : "Off. Password sign-ins only need the password. Adding an authenticator app protects the email path."}
-                </p>
-              )}
-            </div>
-          </div>
-
-          {twoFactorEnabled != null && (
-            <div className={cn("flex shrink-0 flex-wrap items-center gap-2 sm:pl-2")}>
-              {twoFactorEnabled ? (
-                <>
-                  <Button variant="outline" size="sm" onClick={() => setRegenerateOpen(true)}>
-                    New backup codes
-                  </Button>
-                  <Button variant="destructive" size="sm" onClick={() => setDisableOpen(true)}>
-                    Turn off
-                  </Button>
-                </>
-              ) : (
-                <Button size="sm" onClick={() => setEnrollOpen(true)}>
-                  Turn on
+        <SettingRow
+          status={
+            twoFactorEnabled == null ? (
+              <Badge tone="neutral">Unavailable</Badge>
+            ) : (
+              <Badge tone={twoFactorEnabled ? "success" : "neutral"} dot>
+                {twoFactorEnabled ? "On" : "Off"}
+              </Badge>
+            )
+          }
+          action={
+            twoFactorEnabled == null ? null : twoFactorEnabled ? (
+              <>
+                <Button variant="outline" size="sm" onClick={() => setRegenerateOpen(true)}>
+                  New backup codes
                 </Button>
-              )}
-            </div>
+                <Button variant="destructive" size="sm" onClick={() => setDisableOpen(true)}>
+                  Turn off
+                </Button>
+              </>
+            ) : (
+              <Button size="sm" onClick={() => setEnrollOpen(true)}>
+                Turn on
+              </Button>
+            )
+          }
+        >
+          {twoFactorEnabled == null ? (
+            <>Two-factor status couldn&apos;t be read from this session. Refresh to try again.</>
+          ) : twoFactorEnabled ? (
+            "Password sign-ins ask for an authenticator code. Backup codes get you in if you lose the device."
+          ) : (
+            "Password sign-ins only need the password. An authenticator app protects them if the password leaks."
           )}
-        </div>
+        </SettingRow>
       </PanelCard>
 
       {/* ── Passkeys Card ── */}
@@ -269,12 +183,45 @@ export function SecurityPanel({ userName, userEmail }: { userName: string; userE
   );
 }
 
+/** One setting inside a card: what it is now, and what can be done about it. */
+function SettingRow({
+  status,
+  action,
+  children,
+}: {
+  status?: React.ReactNode;
+  action: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+      <div className="min-w-0 max-w-prose">
+        {status ? <div className="mb-1.5">{status}</div> : null}
+        <p className="text-sm leading-relaxed text-muted-foreground">{children}</p>
+      </div>
+      {action ? <div className="flex shrink-0 flex-wrap items-center gap-2">{action}</div> : null}
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------ */
 /*  Sessions Card                                                      */
 /* ------------------------------------------------------------------ */
 
 function SessionsCard() {
-  const { sessions, sessionsBusy, actions, refreshSessions } = useAuthSecurity();
+  const { sessions: listed, sessionId, sessionsBusy, actions, refreshSessions } = useAuthSecurity();
+  // The one in the reader's hands first, then the most recent sign-ins.
+  const sessions = useMemo(
+    () =>
+      listed &&
+      [...listed].sort(
+        (a, b) =>
+          Number(b.id === sessionId) - Number(a.id === sessionId) ||
+          (Date.parse(b.createdAt ?? "") || 0) - (Date.parse(a.createdAt ?? "") || 0),
+      ),
+    [listed, sessionId],
+  );
+  const onlyThisDevice = sessions?.length === 1 && sessions[0]?.id === sessionId;
   const [revokeOpen, setRevokeOpen] = useState(false);
   const [revokeError, setRevokeError] = useState("");
 
@@ -288,12 +235,7 @@ function SessionsCard() {
         {sessionsBusy && sessions == null ? (
           <div className={cn("space-y-2")} aria-busy="true">
             {[0, 1].map((idx) => (
-              <div
-                key={idx}
-                className={cn(
-                  "flex items-center gap-3 rounded-xl border border-border/50 bg-muted/20 p-3",
-                )}
-              >
+              <div key={idx} className={cn("flex items-center gap-3 py-1")}>
                 <div className={cn("size-8 animate-pulse rounded-lg bg-muted")} />
                 <div className={cn("flex-1 space-y-1.5")}>
                   <div className={cn("h-3 w-32 animate-pulse rounded bg-muted")} />
@@ -303,12 +245,7 @@ function SessionsCard() {
             ))}
           </div>
         ) : !sessions || sessions.length === 0 ? (
-          <div
-            className={cn(
-              "flex flex-wrap items-center justify-between gap-3 rounded-xl",
-              "border border-border/60 bg-muted/20 px-4 py-3",
-            )}
-          >
+          <div className={cn("flex flex-wrap items-center justify-between gap-3")}>
             <p className={cn("text-xs leading-relaxed text-muted-foreground")}>
               The session list isn&apos;t available right now.
             </p>
@@ -323,77 +260,52 @@ function SessionsCard() {
           </div>
         ) : (
           <div className={cn("space-y-3")}>
-            <ul
-              className={cn(
-                "divide-y divide-border/60 overflow-hidden rounded-xl border border-border/60 bg-muted/15",
-              )}
-            >
-              {sessions.map((session, idx) => (
-                <li
-                  key={session.id}
-                  className={cn(
-                    "flex items-center justify-between gap-3 px-3.5 py-3 transition-colors hover:bg-muted/30",
-                  )}
-                >
-                  <div className={cn("flex min-w-0 items-center gap-3")}>
-                    <span
-                      className={cn(
-                        "flex size-8 shrink-0 items-center justify-center rounded-lg",
-                        "border border-border/70 bg-background text-muted-foreground shadow-2xs",
-                      )}
-                    >
-                      <PlainIcon name="computer" size={15} tone={idx === 0 ? "primary" : "muted"} />
-                    </span>
-
-                    <span className={cn("min-w-0 flex-1")}>
-                      <span className={cn("flex flex-wrap items-center gap-2")}>
-                        <span className={cn("truncate text-xs font-semibold text-foreground")}>
+            <ul className="divide-y divide-border">
+              {sessions.map((session) => {
+                const current = session.id === sessionId;
+                return (
+                  <li key={session.id} className="flex items-center gap-3 py-3 first:pt-0">
+                    <PlainIcon name="computer" size={16} tone={current ? "primary" : "muted"} />
+                    <div className="min-w-0 flex-1">
+                      <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className="truncate text-sm font-medium text-foreground">
                           {describeDevice(session.userAgent)}
                         </span>
-                      </span>
-                      <span
-                        className={cn("mt-0.5 block text-xs tabular-nums text-muted-foreground")}
-                      >
+                        {current ? (
+                          <Badge tone="primary" size="sm">
+                            This device
+                          </Badge>
+                        ) : null}
+                      </p>
+                      <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
                         {session.createdAt
-                          ? `Since ${new Date(session.createdAt).toLocaleDateString("en-IN", {
-                              day: "numeric",
-                              month: "short",
-                            })}`
-                          : "Unknown start"}
-                      </span>
-                    </span>
-                  </div>
-
-                  <span
-                    className={cn(
-                      "inline-flex shrink-0 items-center gap-1.5 rounded-full",
-                      "bg-success/10 px-2 py-0.5 text-xs font-medium text-success",
-                    )}
-                  >
-                    <span className={cn("size-1.5 rounded-full bg-success")} />
-                    Active
-                  </span>
-                </li>
-              ))}
+                          ? `Signed in ${SIGNED_IN_DATE.format(new Date(session.createdAt))}`
+                          : "Sign-in date unknown"}
+                      </p>
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
 
             <div className={cn("flex flex-wrap items-center justify-between gap-2 pt-0.5")}>
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
                 disabled={sessionsBusy}
+                icon={<PlainIcon name="refresh" size={12} />}
                 onClick={() => void refreshSessions()}
-                className={cn(
-                  "inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground",
-                  "transition-colors hover:text-foreground disabled:opacity-50",
-                )}
               >
-                <PlainIcon name="refresh" size={12} />
-                <span>Refresh list</span>
-              </button>
-
-              <Button variant="outline" size="sm" onClick={() => setRevokeOpen(true)}>
-                Sign out other sessions
+                Refresh list
               </Button>
+
+              {onlyThisDevice ? (
+                <p className="text-xs text-muted-foreground">No other device is signed in.</p>
+              ) : (
+                <Button variant="outline" size="sm" onClick={() => setRevokeOpen(true)}>
+                  Sign out other devices
+                </Button>
+              )}
             </div>
           </div>
         )}
@@ -448,6 +360,13 @@ function SessionsCard() {
     </>
   );
 }
+
+const SIGNED_IN_DATE = new Intl.DateTimeFormat("en-IN", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "Asia/Kolkata",
+});
 
 function describeDevice(userAgent: string | null): string {
   if (!userAgent) return "Unknown device";
@@ -635,47 +554,22 @@ function ChangePasswordDialog({
             {codeStage === "request" ? (
               <>
                 <DialogBody className="flex flex-col gap-3.5">
-                  <div
-                    className={cn(
-                      "flex items-center gap-3 rounded-xl border border-border/70 bg-muted/40 px-3.5 py-3",
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        "flex size-8 shrink-0 items-center justify-center rounded-lg",
-                        "border border-border/60 bg-background text-primary",
-                      )}
-                    >
-                      <PlainIcon name="mail" size={15} tone="primary" />
-                    </span>
-                    <div className={cn("min-w-0 flex-1")}>
-                      <p
-                        className={cn(
-                          "text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground",
-                        )}
-                      >
-                        Code goes to
-                      </p>
-                      <p className={cn("truncate text-sm font-medium text-foreground")}>
-                        {email || "your account address"}
-                      </p>
-                    </div>
-                  </div>
+                  <p className="min-w-0 break-words text-sm text-foreground">
+                    The code goes to{" "}
+                    <span className="font-medium">{email || "your account address"}</span>.
+                  </p>
 
                   {error ? <ErrorBanner message={error} /> : null}
 
-                  <p
-                    className={cn(
-                      "rounded-xl border border-border/50 bg-muted/20 px-3 py-2 text-xs leading-relaxed text-muted-foreground",
-                    )}
-                  >
-                    No password yet (Google-only account)? This same code sets your first password.
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    No password yet? This same code sets your first one.
                   </p>
                 </DialogBody>
                 <DialogFooter>
                   <Button
                     type="button"
                     loading={codeBusy}
+                    statusLabels={{ pending: "Sending" }}
                     disabled={codeBusy || !email}
                     className={cn("w-full justify-center")}
                     onClick={() =>
@@ -824,8 +718,7 @@ function EnrollDialog({
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [copied, setCopied] = useState(false);
-  const [secretCopied, setSecretCopied] = useState(false);
+  const [secretCopy, setSecretCopy] = useState<"idle" | "copied" | "failed">("idle");
 
   function close() {
     onOpenChange(false);
@@ -835,39 +728,33 @@ function EnrollDialog({
     setQrDataUrl(null);
     setCode("");
     setError("");
-    setCopied(false);
-    setSecretCopied(false);
-  }
-
-  async function copyCodes() {
-    if (!enrollment) return;
-    try {
-      await navigator.clipboard.writeText(enrollment.backupCodes.join("\n"));
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1600);
-    } catch {
-      toast.error("Couldn't copy", {
-        description: "Select the codes and copy them manually.",
-      });
-    }
+    setSecretCopy("idle");
   }
 
   async function copySecret() {
     if (!enrollment?.secret) return;
     try {
       await navigator.clipboard.writeText(enrollment.secret);
-      setSecretCopied(true);
-      window.setTimeout(() => setSecretCopied(false), 1600);
+      setSecretCopy("copied");
+      window.setTimeout(() => setSecretCopy("idle"), 1600);
     } catch {
-      // Ignore clipboard failure
+      setSecretCopy("failed");
     }
   }
 
   const currentStepIdx = ENROLL_STEPS.findIndex((s) => s.id === step);
+  // Two-factor is already on at this point, and the codes are shown only once.
+  const holdingCodes = step === "codes";
 
   return (
-    <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
-      <DialogContent size="sm">
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (next) onOpenChange(true);
+        else if (!holdingCodes) close();
+      }}
+    >
+      <DialogContent size="sm" {...(holdingCodes ? HOLD_OPEN : null)}>
         <DialogHeader>
           <DialogTitle>
             {step === "password"
@@ -888,7 +775,11 @@ function EnrollDialog({
                   : "Each code works once, instead of the authenticator, when the device is lost. They are shown once — copy them now."}
           </DialogDescription>
         </DialogHeader>
-        {/* Stepper Indicator */}
+        {/* Stepper: the sentence is for everyone, the bars only repeat it. */}
+        <p role="status" className="shrink-0 px-6 pb-1.5 text-xs text-muted-foreground">
+          Step {currentStepIdx + 1} of {ENROLL_STEPS.length}
+          <span className="sr-only">: {ENROLL_STEPS[currentStepIdx]?.label}</span>
+        </p>
         <div aria-hidden="true" className={cn("grid shrink-0 grid-cols-4 gap-1.5 px-6")}>
           {ENROLL_STEPS.map((item, idx) => {
             const done = idx < currentStepIdx;
@@ -904,7 +795,7 @@ function EnrollDialog({
                 <p
                   className={cn(
                     "truncate text-xs font-medium",
-                    active ? "text-foreground" : done ? "text-primary" : "text-muted-foreground/60",
+                    active ? "text-foreground" : done ? "text-primary" : "text-muted-foreground",
                   )}
                 >
                   {idx + 1}. {item.label}
@@ -957,7 +848,12 @@ function EnrollDialog({
               <Button type="button" variant="outline" onClick={close}>
                 Cancel
               </Button>
-              <Button type="submit" loading={busy} disabled={!password}>
+              <Button
+                type="submit"
+                loading={busy}
+                statusLabels={{ pending: "Checking" }}
+                disabled={!password}
+              >
                 Continue
               </Button>
             </DialogFooter>
@@ -989,15 +885,15 @@ function EnrollDialog({
                       type="button"
                       onClick={() => void copySecret()}
                       className={cn(
-                        "inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline",
+                        "focus-ring relative inline-flex items-center gap-1 rounded-sm text-xs font-medium text-primary before:absolute before:-inset-x-2 before:-inset-y-3.5 before:content-[''] hover:underline",
                       )}
                     >
                       <PlainIcon
-                        name={secretCopied ? "check" : "copy"}
+                        name={secretCopy === "copied" ? "check" : "copy"}
                         size={12}
-                        tone={secretCopied ? "success" : "primary"}
+                        tone={secretCopy === "copied" ? "success" : "primary"}
                       />
-                      <span>{secretCopied ? "Copied" : "Copy key"}</span>
+                      <span>{secretCopy === "copied" ? "Copied" : "Copy key"}</span>
                     </button>
                   </div>
                   <p
@@ -1008,6 +904,11 @@ function EnrollDialog({
                   >
                     {enrollment.secret}
                   </p>
+                  {secretCopy === "failed" ? (
+                    <p role="alert" className="text-xs text-destructive">
+                      Couldn&apos;t copy the key. Select it above and copy it yourself.
+                    </p>
+                  ) : null}
                 </div>
               ) : null}
 
@@ -1043,10 +944,24 @@ function EnrollDialog({
               {error ? <ErrorBanner message={error} /> : null}
             </DialogBody>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={close}>
-                Cancel
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy}
+                onClick={() => {
+                  setCode("");
+                  setError("");
+                  setStep("scan");
+                }}
+              >
+                Back
               </Button>
-              <Button type="submit" loading={busy} disabled={code.length !== 6}>
+              <Button
+                type="submit"
+                loading={busy}
+                statusLabels={{ pending: "Verifying" }}
+                disabled={code.length !== 6}
+              >
                 Verify
               </Button>
             </DialogFooter>
@@ -1054,28 +969,7 @@ function EnrollDialog({
         ) : null}
 
         {step === "codes" ? (
-          <div className="flex min-h-0 flex-1 flex-col">
-            <DialogBody>
-              <BackupCodesGrid codes={enrollment?.backupCodes ?? []} />
-            </DialogBody>
-            <DialogFooter className="sm:justify-between">
-              <Button
-                type="button"
-                variant="outline"
-                icon={
-                  copied ? (
-                    <PlainIcon name="check" size={13} tone="success" />
-                  ) : (
-                    <PlainIcon name="copy" size={13} />
-                  )
-                }
-                onClick={() => void copyCodes()}
-              >
-                {copied ? "Copied" : "Copy all"}
-              </Button>
-              <Button onClick={close}>I saved the codes</Button>
-            </DialogFooter>
-          </div>
+          <BackupCodesStep codes={enrollment?.backupCodes ?? []} onSaved={close} />
         ) : null}
       </DialogContent>
     </Dialog>
@@ -1143,6 +1037,7 @@ function DisableTwoFactorDialog({
               type="submit"
               variant="destructive"
               loading={busy}
+              statusLabels={{ pending: "Turning off" }}
               disabled={!password}
               icon={<PlainIcon name="danger" size={14} />}
             >
@@ -1172,19 +1067,23 @@ function RegenerateCodesDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [codes, setCodes] = useState<string[] | null>(null);
-  const [copied, setCopied] = useState(false);
 
   function close() {
     onOpenChange(false);
     setPassword("");
     setError("");
     setCodes(null);
-    setCopied(false);
   }
 
   return (
-    <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
-      <DialogContent size="sm">
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (next) onOpenChange(true);
+        else if (codes == null) close();
+      }}
+    >
+      <DialogContent size="sm" {...(codes == null ? null : HOLD_OPEN)}>
         <DialogHeader>
           <DialogTitle>
             {codes == null ? "Generate new backup codes?" : "Your new backup codes"}
@@ -1230,42 +1129,18 @@ function RegenerateCodesDialog({
               <Button type="button" variant="outline" onClick={close}>
                 Cancel
               </Button>
-              <Button type="submit" loading={busy} disabled={!password}>
+              <Button
+                type="submit"
+                loading={busy}
+                statusLabels={{ pending: "Generating" }}
+                disabled={!password}
+              >
                 Generate
               </Button>
             </DialogFooter>
           </form>
         ) : (
-          <div className="flex min-h-0 flex-1 flex-col">
-            <DialogBody>
-              <BackupCodesGrid codes={codes} />
-            </DialogBody>
-            <DialogFooter className="sm:justify-between">
-              <Button
-                type="button"
-                variant="outline"
-                icon={
-                  copied ? (
-                    <PlainIcon name="check" size={13} tone="success" />
-                  ) : (
-                    <PlainIcon name="copy" size={13} />
-                  )
-                }
-                onClick={() =>
-                  void navigator.clipboard
-                    .writeText(codes.join("\n"))
-                    .then(() => {
-                      setCopied(true);
-                      window.setTimeout(() => setCopied(false), 1600);
-                    })
-                    .catch(() => undefined)
-                }
-              >
-                {copied ? "Copied" : "Copy all"}
-              </Button>
-              <Button onClick={close}>I saved the codes</Button>
-            </DialogFooter>
-          </div>
+          <BackupCodesStep codes={codes} onSaved={close} />
         )}
       </DialogContent>
     </Dialog>
@@ -1287,6 +1162,89 @@ function ErrorBanner({ message }: { message: string }) {
     >
       <PlainIcon name="danger" size={14} tone="destructive" className={cn("mt-0.5 shrink-0")} />
       <span>{message}</span>
+    </div>
+  );
+}
+
+/**
+ * For a dialog showing something that cannot be shown again: the veil, the ✕
+ * and Escape are all off, and only its own button closes it.
+ */
+const HOLD_OPEN = {
+  dismissible: false,
+  showClose: false,
+  onKeyDown: (event: React.KeyboardEvent) => {
+    if (event.key === "Escape") event.preventDefault();
+  },
+};
+
+/** The codes, two ways to keep them, and the one button that moves on. */
+function BackupCodesStep({ codes, onSaved }: { codes: string[]; onSaved: () => void }) {
+  const [copy, setCopy] = useState<"idle" | "copied" | "failed">("idle");
+  const text = codes.join("\n");
+
+  const copyCodes = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopy("copied");
+      window.setTimeout(() => setCopy("idle"), 1600);
+    } catch {
+      setCopy("failed");
+    }
+  };
+
+  const downloadCodes = () => {
+    const url = URL.createObjectURL(
+      new Blob([`SSC Insight backup codes. Each code works once.\n\n${text}\n`], {
+        type: "text/plain",
+      }),
+    );
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "ssc-insight-backup-codes.txt";
+    anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  };
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <DialogBody className="flex flex-col gap-3.5">
+        <BackupCodesGrid codes={codes} />
+        {codes.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              icon={
+                copy === "copied" ? (
+                  <PlainIcon name="check" size={13} tone="success" />
+                ) : (
+                  <PlainIcon name="copy" size={13} />
+                )
+              }
+              onClick={() => void copyCodes()}
+            >
+              {copy === "copied" ? "Copied" : "Copy all"}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              icon={<PlainIcon name="download" size={13} />}
+              onClick={downloadCodes}
+            >
+              Download
+            </Button>
+          </div>
+        ) : null}
+        {copy === "failed" ? (
+          <ErrorBanner message="Couldn't copy the codes. Download them, or select and copy them yourself." />
+        ) : null}
+      </DialogBody>
+      <DialogFooter>
+        <Button onClick={onSaved}>{codes.length > 0 ? "I saved the codes" : "Close"}</Button>
+      </DialogFooter>
     </div>
   );
 }
@@ -1315,7 +1273,7 @@ function BackupCodesGrid({ codes }: { codes: string[] }) {
               "bg-background/80 px-2.5 py-1.5 font-mono text-xs tabular-nums text-foreground",
             )}
           >
-            <span className={cn("select-none text-xs text-muted-foreground/70")}>
+            <span className={cn("select-none text-xs text-muted-foreground")}>
               {String(index + 1).padStart(2, "0")}
             </span>
             <span className={cn("select-all font-medium")}>{backup}</span>

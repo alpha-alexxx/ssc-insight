@@ -58,6 +58,7 @@ export function useAnalyticsData({
   const error =
     (enabled ? analyticsQuery.error?.message : undefined) ?? allAttemptsQuery.error?.message ?? "";
   const loading = (enabled && analyticsQuery.isPending) || allAttemptsQuery.isPending;
+  const isFetching = (enabled && analyticsQuery.isFetching) || allAttemptsQuery.isFetching;
 
   // A plain object, not a useMemo: the returned fields are primitives and the
   // payload object itself, so memoizing the wrapper buys nothing while forcing
@@ -69,6 +70,7 @@ export function useAnalyticsData({
     target,
     targetMaxScore,
     loading,
+    isFetching,
     error,
     refetch: () => {
       void analyticsQuery.refetch();

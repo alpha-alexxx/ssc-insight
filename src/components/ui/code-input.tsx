@@ -279,7 +279,7 @@ export function CodeInput({
     <div className={`@container w-full ${className}`} {...props}>
       <label
         htmlFor={id}
-        className={`block text-[12.5px] transition-colors duration-300 ${wrong ? "text-destructive" : "text-muted-foreground"}`}
+        className={`block text-dense transition-colors duration-300 ${wrong ? "text-destructive" : "text-muted-foreground"}`}
       >
         <TextMorph>{labelText}</TextMorph>
       </label>

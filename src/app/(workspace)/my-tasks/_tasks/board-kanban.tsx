@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import {
   ListKanbanGrouped,
   type KanbanGroup,
@@ -60,6 +60,9 @@ export function BoardKanban({
   loaded,
   loadingMore,
   onLoadMore,
+  selecting = false,
+  selectedIds,
+  onToggleSelected,
   onStatus,
   onEdit,
   onReschedule,
@@ -68,6 +71,9 @@ export function BoardKanban({
   tasks: Task[];
   today: string;
   groups: TaskGroup[];
+  selecting?: boolean;
+  selectedIds: Set<string>;
+  onToggleSelected: (id: string) => void;
   pendingIds: Set<string>;
   hasMore: boolean;
   total: number;
@@ -104,13 +110,22 @@ export function BoardKanban({
               ? "Tomorrow"
               : shortDate(task.dueDate);
         const pending = pendingIds.has(task.id);
+        const selected = selectedIds.has(task.id);
         const card: KanbanTask = {
           id: task.id,
           title: task.title,
           group: section,
           done,
-          onOpen: () => onEdit(task),
-          leading: (
+          selected,
+          onOpen: selecting ? undefined : () => onEdit(task),
+          leading: selecting ? (
+            <Checkbox
+              size="sm"
+              checked={selected}
+              aria-label={`Select ${task.title}`}
+              onCheckedChange={() => onToggleSelected(task.id)}
+            />
+          ) : (
             <Checkbox
               size="sm"
               checked={done}
@@ -216,7 +231,7 @@ export function BoardKanban({
                   type="button"
                   size="icon"
                   variant="ghost"
-                  className="size-7"
+                  className="size-7 pointer-coarse:size-11"
                   aria-label={`More actions for ${task.title}`}
                   disabled={pending}
                 >
@@ -291,21 +306,20 @@ export function BoardKanban({
         };
         return card;
       }),
-    [tasks, today, groupNames, pendingIds, onStatus, onEdit, onReschedule, onTrash],
+    [
+      tasks,
+      today,
+      groupNames,
+      pendingIds,
+      selecting,
+      selectedIds,
+      onToggleSelected,
+      onStatus,
+      onEdit,
+      onReschedule,
+      onTrash,
+    ],
   );
-
-  // The component reorders its list live during a drag (that is what makes
-  // rows make room). Card order on this board is a fixed sort, so the echo is
-  // display-only state keyed to the server identity: when the data changes
-  // (refetch, status patch), the key no longer matches and the echo is simply
-  // not rendered — no reset effect needed. A drop into a derived section
-  // (Overdue/Undated) clears the echo directly.
-  const serverKey = useMemo(() => cards.map((c) => `${c.id}:${c.group}`).join("|"), [cards]);
-  const [echoState, setEchoState] = useState<{
-    key: string;
-    list: KanbanTask[];
-  } | null>(null);
-  const echo = echoState && echoState.key === serverKey ? echoState.list : null;
 
   // Scroll appends pause while a pointer drag is active anywhere on the page.
   const draggingRef = useRef(false);
@@ -345,24 +359,32 @@ export function BoardKanban({
     <div>
       <ListKanbanGrouped
         groups={SECTIONS}
-        tasks={echo ?? cards}
+        tasks={cards}
         defaultCollapsed={["completed"]}
         accent="var(--primary)"
         aria-label="Task board"
         onChange={(next) => {
-          setEchoState({ key: serverKey, list: next });
+          let changed = false;
           let snapped = false;
           for (const item of next) {
-            const current = (echo ?? cards).find((c) => c.id === item.id);
+            const current = cards.find((c) => c.id === item.id);
             if (!current || current.group === item.group) continue;
             const task = byId.get(item.id);
             if (!task) continue;
-            if (item.group === "todo") onStatus(task, "todo");
-            else if (item.group === "in_progress") onStatus(task, "in_progress");
-            else if (item.group === "completed") onStatus(task, "completed");
-            else snapped = true; // derived section — the echo never renders
+            if (item.group === "todo") {
+              onStatus(task, "todo");
+              changed = true;
+            } else if (item.group === "in_progress") {
+              onStatus(task, "in_progress");
+              changed = true;
+            } else if (item.group === "completed") {
+              onStatus(task, "completed");
+              changed = true;
+            } else {
+              snapped = true; // derived section — the row snaps back, no write
+            }
           }
-          if (snapped) setEchoState(null);
+          return changed && !snapped;
         }}
       />
       {hasMore && (

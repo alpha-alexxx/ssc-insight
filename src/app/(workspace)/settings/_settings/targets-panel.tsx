@@ -26,6 +26,45 @@ import { formatNumber as n } from "@/features/attempts/domain";
 import { cn } from "@/components/ui/class-names";
 import { usePanelDraft } from "@/features/settings/client/settings-guard";
 
+type FieldKind = "tier" | "default" | "pct";
+
+/**
+ * A form field per editable row. The form reads commas, dots and brackets in a
+ * field name as a path into nested objects, and a structure signature holds all
+ * three, so the id is encoded to stay one flat key.
+ */
+function fieldName(kind: FieldKind, id: string): string {
+  return `${kind}:${encodeURIComponent(id).replaceAll(".", "%2E")}`;
+}
+
+function fieldId(field: string, kind: FieldKind): string {
+  return decodeURIComponent(field.slice(kind.length + 1));
+}
+
+const TAB_FOR: Record<FieldKind, string> = {
+  tier: "tiers",
+  default: "defaults",
+  pct: "percentile",
+};
+
+/** What the server holds for every row, as the form writes it. */
+function savedValues(exams: ExamsResponse): Record<string, string> {
+  const text = (value: number | null | undefined) => (value == null ? "" : String(value));
+  const map: Record<string, string> = {};
+  for (const key of exams.enabledTiers) {
+    const target = exams.resolvedTargets[key];
+    if (target) map[fieldName("tier", key)] = text(target.marks);
+  }
+  for (const [signature, peers] of Object.entries(exams.targetPeers)) {
+    const target = targetForSignature(exams, peers);
+    if (target) map[fieldName("default", signature)] = text(target.marks);
+  }
+  for (const exam of [...exams.builtIn, ...exams.customExams]) {
+    map[fieldName("pct", exam.id)] = text(exams.percentiles[exam.id]);
+  }
+  return map;
+}
+
 /**
  * Targets — three INDEPENDENT systems, kept visibly distinct:
  *
@@ -41,13 +80,7 @@ import { usePanelDraft } from "@/features/settings/client/settings-guard";
  * batches every dirty row into one PATCH, while each row keeps an
  * instant single-row save and the inherit/clear actions.
  */
-export function TargetsPanel({
-  saveTarget,
-  busy,
-}: {
-  saveTarget: () => Promise<boolean>;
-  busy: boolean;
-}) {
+export function TargetsPanel({ busy }: { busy: boolean }) {
   const scope = useExamScope();
   const queryClient = useQueryClient();
   const [pending, setPending] = useState(false);
@@ -63,52 +96,43 @@ export function TargetsPanel({
     const map: Record<string, number> = {};
     if (!exams) return map;
     for (const [key, target] of Object.entries(exams.resolvedTargets)) {
-      map[`tier:${key}`] = target.maxScore;
+      map[fieldName("tier", key)] = target.maxScore;
     }
     for (const [signature, peers] of Object.entries(exams.targetPeers)) {
-      const target = peers.map((key) => exams.resolvedTargets[key]).find(Boolean);
-      if (target) map[`default:${signature}`] = target.maxScore;
+      const target = targetForSignature(exams, peers);
+      if (target) map[fieldName("default", signature)] = target.maxScore;
     }
     return map;
   }, [exams]);
 
-  const values = useMemo<Record<string, string>>(() => {
-    if (!exams) return {};
-    const map: Record<string, string> = {};
-    for (const key of exams.enabledTiers) {
-      const target = exams.resolvedTargets[key];
-      if (target) map[`tier:${key}`] = target.marks == null ? "" : String(target.marks);
-    }
-    for (const [signature, peers] of Object.entries(exams.targetPeers)) {
-      const target = peers.map((key) => exams.resolvedTargets[key]).find(Boolean);
-      if (target) {
-        map[`default:${signature}`] = target.marks == null ? "" : String(target.marks);
-      }
-    }
-    for (const exam of [...exams.builtIn, ...exams.customExams]) {
-      const percentile = exams.percentiles[exam.id];
-      map[`pct:${exam.id}`] = percentile == null ? "" : String(percentile);
-    }
-    return map;
-  }, [exams]);
+  const values = useMemo(() => (exams ? savedValues(exams) : {}), [exams]);
 
   const schema = useMemo(() => targetsSchema(maxima), [maxima]);
   const form = useForm<Record<string, string>>({
     resolver: zodResolver(schema),
     defaultValues: values,
     values,
+    // Saving one row refreshes `values` for all of them. Edits waiting in the
+    // other rows must survive that, and must keep counting as unsaved.
+    resetOptions: { keepDirtyValues: true, keepDirty: true },
     mode: "onChange",
   });
   const { control, handleSubmit, formState } = form;
 
-  const resetDraft = useCallback(() => form.reset(), [form]);
+  const resetDraft = useCallback(
+    () => form.reset(values, { keepDirtyValues: false, keepDirty: false }),
+    [form, values],
+  );
 
   const commit = useCallback(
-    async (edits: TargetEditInput[], message: string) => {
+    async (edits: TargetEditInput[], fields: string[], message: string) => {
       setPending(true);
       setError("");
       try {
         const fresh = await patchTargetsRequest(edits);
+        // Only the rows just written take the server's value and stop being dirty.
+        const saved = savedValues(fresh);
+        for (const field of fields) form.resetField(field, { defaultValue: saved[field] ?? "" });
         queryClient.setQueryData<ExamsResponse>(examsKeys.current(), fresh);
         // The dashboard draws the target, so its payload is now stale.
         await queryClient.invalidateQueries({ queryKey: ["analytics"] });
@@ -119,7 +143,7 @@ export function TargetsPanel({
         setPending(false);
       }
     },
-    [queryClient],
+    [form, queryClient],
   );
 
   /** One row's instant save (the row's own button). */
@@ -127,42 +151,43 @@ export function TargetsPanel({
     (field: string, build: (value: string) => TargetEditInput, message: string) => {
       void form.trigger(field).then((valid) => {
         if (!valid) return;
-        void commit([build(form.getValues(field) ?? "")], message);
+        void commit([build(form.getValues(field) ?? "")], [field], message);
       });
     },
     [commit, form],
   );
 
   /** The sticky bar's save: every dirty row becomes one edit, batched. */
-  const save = useCallback(() => {
-    void handleSubmit((allValues) => {
-      const edits: TargetEditInput[] = [];
-      for (const [field, dirty] of Object.entries(formState.dirtyFields)) {
-        if (!dirty) continue;
-        const value = allValues[field] ?? "";
-        if (field.startsWith("tier:")) {
-          edits.push({
-            kind: "override",
-            tierKey: field.slice(5),
-            marks: value.trim() === "" ? null : Number(value),
-          });
-        } else if (field.startsWith("default:")) {
-          edits.push({
-            kind: "default",
-            signature: field.slice(8),
-            marks: value.trim() === "" ? null : Number(value),
-          });
-        } else if (field.startsWith("pct:")) {
-          edits.push({
-            kind: "percentile",
-            examId: field.slice(4),
-            percentile: value.trim() === "" ? null : Number(value),
-          });
-        }
-      }
-      if (edits.length > 0) void commit(edits, "Targets saved");
-    })();
-  }, [commit, formState.dirtyFields, handleSubmit]);
+  const save = useCallback(
+    () =>
+      handleSubmit(
+        async (allValues) => {
+          const edits: TargetEditInput[] = [];
+          const fields = Object.keys(formState.dirtyFields).filter(
+            (field) => formState.dirtyFields[field],
+          );
+          for (const field of fields) {
+            const value = (allValues[field] ?? "").trim();
+            const number = value === "" ? null : Number(value);
+            if (field.startsWith("tier:")) {
+              edits.push({ kind: "override", tierKey: fieldId(field, "tier"), marks: number });
+            } else if (field.startsWith("default:")) {
+              edits.push({ kind: "default", signature: fieldId(field, "default"), marks: number });
+            } else if (field.startsWith("pct:")) {
+              edits.push({ kind: "percentile", examId: fieldId(field, "pct"), percentile: number });
+            }
+          }
+          if (edits.length > 0) await commit(edits, fields, "Targets saved");
+        },
+        (errors) => {
+          // The row at fault may sit in another tab, where its message is hidden.
+          const kind = Object.keys(errors)[0]?.split(":")[0] as FieldKind | undefined;
+          if (kind) setTab(TAB_FOR[kind]);
+          setError("Nothing was saved. Fix the highlighted target first.");
+        },
+      )(),
+    [commit, formState.dirtyFields, handleSubmit],
+  );
 
   usePanelDraft("targets", {
     isDirty: formState.isDirty,
@@ -172,8 +197,10 @@ export function TargetsPanel({
 
   if (!exams) {
     return (
-      <PanelCard icon="target" title="Targets" description="Loading…">
-        <div className="h-24 animate-pulse rounded-[var(--radius-panel)] bg-muted" />
+      <PanelCard>
+        <div role="status" aria-label="Loading targets">
+          <div className="h-24 animate-pulse rounded-[var(--radius-panel)] bg-muted" />
+        </div>
       </PanelCard>
     );
   }
@@ -183,11 +210,7 @@ export function TargetsPanel({
 
   return (
     <div className="flex flex-col gap-4">
-      <PanelCard
-        icon="target"
-        title="Targets"
-        description="A percentile goal per exam, and a marks target per tier."
-      >
+      <PanelCard>
         <Tabs
           label="Target type"
           value={tab}
@@ -212,7 +235,7 @@ export function TargetsPanel({
                         {enabledTierKeys.map((key) => {
                           const target = exams.resolvedTargets[key];
                           if (!target) return null;
-                          const field = `tier:${key}`;
+                          const field = fieldName("tier", key);
                           return (
                             <RevealItem key={key}>
                               <Controller
@@ -241,6 +264,7 @@ export function TargetsPanel({
                                     onInherit={() =>
                                       void commit(
                                         [{ kind: "inherit", tierKey: key }],
+                                        [field],
                                         "Target reset to the structure default",
                                       )
                                     }
@@ -268,7 +292,7 @@ export function TargetsPanel({
                   <Reveal>
                     <ul className="mt-3 divide-y divide-border">
                       {Object.entries(exams.targetPeers).map(([signature, peers]) => {
-                        const field = `default:${signature}`;
+                        const field = fieldName("default", signature);
                         return (
                           <RevealItem key={signature}>
                             <Controller
@@ -299,6 +323,7 @@ export function TargetsPanel({
                                   onClear={() =>
                                     void commit(
                                       [{ kind: "default", signature, marks: null }],
+                                      [field],
                                       "Default removed",
                                     )
                                   }
@@ -333,7 +358,7 @@ export function TargetsPanel({
                           enabled: exams.enabledTiers.some((k) => k.startsWith(`${e.id}:`)),
                         })),
                       ].map((exam) => {
-                        const field = `pct:${exam.id}`;
+                        const field = fieldName("pct", exam.id);
                         return (
                           <RevealItem key={exam.id}>
                             <Controller
@@ -380,13 +405,10 @@ export function TargetsPanel({
         )}
       </PanelCard>
 
-      {/* The quick single-field editor the dashboard's target action uses.
-          Kept so the header/dashboard "Set target" affordance still exists. */}
+      {/* What the dashboard is drawing now. Editing happens in the rows above. */}
       <ActiveTargetCard
         examName={activeExam?.name ?? activeCustom?.name ?? "this exam"}
         target={scope.activeTarget}
-        onSave={saveTarget}
-        busy={busy}
       />
     </div>
   );
@@ -676,19 +698,14 @@ function PercentileExplainer() {
   );
 }
 
-/** The single target the dashboard's action writes, for the active tier. */
+/** The target in force for the active tier, as the dashboard draws it. Read only. */
 function ActiveTargetCard({
   examName,
   target,
-  onSave,
-  busy,
 }: {
   examName: string;
   target: EffectiveTargetDto | null;
-  onSave: () => Promise<boolean>;
-  busy: boolean;
 }) {
-  const [saving, setSaving] = useState(false);
   if (!target) return null;
   const percent =
     target.marks == null || target.maxScore === 0 ? null : (target.marks / target.maxScore) * 100;
@@ -710,25 +727,9 @@ function ActiveTargetCard({
         )}
       </div>
       <p className="mt-1 text-[13px] text-muted-foreground">
-        The dashboard draws this as a reference line on the charts for this tier.
+        The dashboard draws this as a reference line on the charts for this tier. Change it under
+        Per tier.
       </p>
-      <Button
-        size="sm"
-        variant="outline"
-        className="mt-3"
-        disabled={busy || saving}
-        icon={<PlainIcon name="target" size={13} />}
-        onClick={async () => {
-          setSaving(true);
-          try {
-            await onSave();
-          } finally {
-            setSaving(false);
-          }
-        }}
-      >
-        Set from dashboard value
-      </Button>
     </PanelCard>
   );
 }

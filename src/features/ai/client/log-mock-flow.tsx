@@ -615,6 +615,17 @@ export function LogMockFlow({
     setStartedAt(null);
   }
 
+  function confirmDiscard() {
+    return (
+      !draft ||
+      window.confirm("Discard this unapplied mock draft? Your reviewed changes will be lost.")
+    );
+  }
+
+  function discardDraft() {
+    if (confirmDiscard()) reset();
+  }
+
   function closeEditor() {
     returnFocus.current = true;
     setEditorOpen(false);
@@ -959,7 +970,9 @@ export function LogMockFlow({
                   onChange={updateDraft}
                   onUse={useReviewed}
                   onBack={() => setDetailView(false)}
-                  onDiscard={reset}
+                  onDiscard={() => {
+                    if (confirmDiscard()) reset();
+                  }}
                   reasoning={reasoning}
                   startedAt={startedAt}
                   status="done"
@@ -973,7 +986,9 @@ export function LogMockFlow({
                   shape={reviewShape}
                   onChange={updateDraft}
                   onOpenDetails={() => setDetailView(true)}
-                  onBack={reset}
+                  onBack={() => {
+                    if (confirmDiscard()) reset();
+                  }}
                   onContinue={useReviewed}
                   error={error}
                   reasoning={reasoning}
@@ -992,7 +1007,7 @@ export function LogMockFlow({
               ) : null}
             </DialogBody>
             <DialogFooter>
-              <Button type="button" variant="ghost" onClick={reset}>
+              <Button type="button" variant="ghost" onClick={discardDraft}>
                 Discard
               </Button>
               <Button type="button" variant="outline" onClick={closeEditor}>

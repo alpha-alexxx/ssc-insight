@@ -27,6 +27,7 @@ export interface MessageEditProps extends Omit<React.HTMLAttributes<HTMLDivEleme
   text: string;
   /** Called with the edited text; replace the message and regenerate from it. */
   onSubmit: (text: string) => void;
+  maxLength?: number;
   /** Disable editing, e.g. while an answer streams. */
   disabled?: boolean;
   disabledReason?: string;
@@ -116,6 +117,7 @@ function Leaving({ item, onDone }: { item: Outgoing; onDone: (key: string) => vo
 export function MessageEdit({
   text,
   onSubmit,
+  maxLength = 12_000,
   disabled = false,
   disabledReason = "Wait for the answer to finish",
   versions,
@@ -142,6 +144,8 @@ export function MessageEdit({
   const [outgoing, setOutgoing] = React.useState<Outgoing[]>([]);
   const [enterDir, setEnterDir] = React.useState(0);
   if (shown.text !== text || shown.editing !== editing) {
+    // A resent message replaces the editor's source once the request settles.
+    if (shown.text !== text && !editing) setDraft(text);
     // A resend lands while the editor folds back, which is motion enough; only a step between versions slides.
     const stepped = shown.text !== text && !editing && !shown.editing && !reduced;
     const dir = Math.sign(index - shown.index) || 1;
@@ -181,7 +185,7 @@ export function MessageEdit({
 
   const send = () => {
     const next = draft.trim();
-    if (!next || next === text.trim()) return;
+    if (!next || next === text.trim() || overLimit) return;
     onSubmit(next);
     returnFocus.current = true;
     morph(false);
@@ -258,6 +262,8 @@ export function MessageEdit({
   };
 
   const unchanged = draft.trim() === text.trim() || !draft.trim();
+  const overLimit = draft.length > maxLength;
+  const limitErrorId = React.useId();
 
   return (
     <div
@@ -282,6 +288,9 @@ export function MessageEdit({
               value={draft}
               rows={1}
               aria-label="Edit message"
+              aria-invalid={overLimit}
+              aria-describedby={limitErrorId}
+              maxLength={maxLength}
               onChange={(e) => {
                 setDraft(e.target.value);
                 e.target.style.height = "auto";
@@ -292,6 +301,8 @@ export function MessageEdit({
                 if (e.key === "Escape") {
                   e.preventDefault();
                   cancel();
+                } else if (overLimit) {
+                  return;
                 } else if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();
                   send();
@@ -303,19 +314,28 @@ export function MessageEdit({
               <button
                 type="button"
                 onClick={() => cancel()}
-                className={`cursor-pointer h-8 rounded-full px-3 text-[0.75rem] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground ${FOCUS}`}
+                className={`cursor-pointer h-8 relative [@media(pointer:coarse)]:before:absolute [@media(pointer:coarse)]:before:-inset-1.5 rounded-full px-3 text-[0.75rem] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground ${FOCUS}`}
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={send}
-                disabled={unchanged}
-                className={`cursor-pointer disabled:cursor-default h-8 rounded-full bg-primary px-3.5 text-[0.75rem] font-medium text-primary-foreground transition-[opacity,transform] duration-150 active:scale-[0.96] disabled:opacity-35 ${FOCUS}`}
+                disabled={unchanged || overLimit}
+                className={`cursor-pointer disabled:cursor-default h-8 relative [@media(pointer:coarse)]:before:absolute [@media(pointer:coarse)]:before:-inset-1.5 rounded-full bg-primary px-3.5 text-[0.75rem] font-medium text-primary-foreground transition-[opacity,transform] duration-150 active:scale-[0.96] disabled:opacity-35 ${FOCUS}`}
               >
                 Send
               </button>
             </div>
+            <p
+              id={limitErrorId}
+              role={overLimit ? "alert" : undefined}
+              className={`mt-2 px-1 text-left text-xs ${overLimit ? "text-foreground" : "text-muted-foreground"}`}
+            >
+              {overLimit
+                ? `${(draft.length - maxLength).toLocaleString()} characters over the limit. Shorten this message before sending.`
+                : `${(maxLength - draft.length).toLocaleString()} characters remaining`}
+            </p>
           </div>
         ) : (
           <div

@@ -85,6 +85,8 @@ export interface FilterBarProps extends Omit<
   locales?: string;
   /** Accessible name of the bar. */
   label?: string;
+  /** Suppress the bar's own inline Clear button when the host provides a unified Clear all. */
+  hideClear?: boolean;
 }
 
 type Menu = { mode: "new" } | { mode: "edit"; filter: string };
@@ -104,7 +106,7 @@ const OPEN = 300;
 const CLOSE = 220;
 const PANEL_W = 268;
 const ROW = 32;
-const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
+const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const NO_FILTERS: Filter[] = [];
 const NOUN: [string, string] = ["result", "results"];
 const DAY = 86_400_000;
@@ -518,6 +520,7 @@ export function FilterBar({
   hotkey = "f",
   locales,
   label = "Filters",
+  hideClear = false,
   className = "",
   ...props
 }: FilterBarProps) {
@@ -1080,7 +1083,7 @@ export function FilterBar({
           )}
           {row.kind === "parse" ? (
             <span
-              className={`flex size-4 shrink-0 items-center justify-center ${failed ? "text-red-600 dark:text-red-400" : "text-muted-foreground"}`}
+              className={`flex size-4 shrink-0 items-center justify-center ${failed ? "text-destructive" : "text-muted-foreground"}`}
               aria-hidden="true"
             >
               {pending ? (
@@ -1117,9 +1120,7 @@ export function FilterBar({
               />
             </span>
           )}
-          <span
-            className={`min-w-0 flex-1 truncate ${failed ? "text-red-600 dark:text-red-400" : ""}`}
-          >
+          <span className={`min-w-0 flex-1 truncate ${failed ? "text-destructive" : ""}`}>
             {row.kind === "field" ? (
               row.field.label
             ) : row.kind === "jump" || row.kind === "option" ? (
@@ -1187,7 +1188,7 @@ export function FilterBar({
                 data-chip={f.id}
                 role="group"
                 aria-label={sentence(f)}
-                className="inline-flex h-7 shrink-0 items-center rounded-full bg-background pl-2.5 pr-0.5 text-[12.5px] shadow-[inset_0_0_0_1px_var(--border)]"
+                className="inline-flex h-7 shrink-0 items-center rounded-full bg-background pl-2.5 pr-0.5 text-xs shadow-[inset_0_0_0_1px_var(--border)] [@media(pointer:coarse)]:h-11"
               >
                 <span className="flex items-center gap-1.5 whitespace-nowrap pr-1.5 text-muted-foreground [&_svg]:size-3.5">
                   {field?.icon && <span aria-hidden="true">{field.icon}</span>}
@@ -1200,7 +1201,7 @@ export function FilterBar({
                     onClick={() => flipOp(f)}
                     aria-label={`${field?.label}: “${w.op}”. Change it`}
                     title="Change"
-                    className={`mx-0.5 inline-flex h-6 cursor-pointer items-center whitespace-nowrap rounded-full px-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground ${FOCUS}`}
+                    className={`mx-0.5 inline-flex h-6 cursor-pointer items-center whitespace-nowrap rounded-full px-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:px-2.5 ${FOCUS}`}
                   >
                     <TextMorph>{w.op}</TextMorph>
                   </button>
@@ -1218,7 +1219,7 @@ export function FilterBar({
                   onClick={(e) =>
                     isOpen ? close() : open({ mode: "edit", filter: f.id }, e.currentTarget)
                   }
-                  className={`mx-0.5 inline-flex h-6 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-1.5 font-medium transition-colors hover:bg-accent ${isOpen ? "bg-accent" : ""} ${FOCUS}`}
+                  className={`mx-0.5 inline-flex h-6 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-1.5 font-medium transition-colors hover:bg-accent [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:px-2.5 ${isOpen ? "bg-accent" : ""} ${FOCUS}`}
                 >
                   {w.icon && (
                     <span
@@ -1234,7 +1235,7 @@ export function FilterBar({
                   type="button"
                   onClick={() => remove(f)}
                   aria-label={`Remove ${field?.label ?? f.field} filter`}
-                  className={`flex size-6 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground ${FOCUS}`}
+                  className={`flex size-6 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground [@media(pointer:coarse)]:size-11 ${FOCUS}`}
                 >
                   <PlainIcon name="close" className="size-3.5" strokeWidth={1.75} />
                 </button>
@@ -1254,7 +1255,7 @@ export function FilterBar({
             onClick={(e) =>
               mounted && menu?.mode === "new" ? close() : open({ mode: "new" }, e.currentTarget)
             }
-            className={`inline-flex h-7 shrink-0 cursor-pointer items-center rounded-full px-2 text-[12.5px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground @max-[30rem]:order-first ${mounted && menu?.mode === "new" ? "bg-accent text-foreground" : ""} ${filtered ? "@max-[30rem]:shadow-[inset_0_0_0_1px_var(--border)]" : "shadow-[inset_0_0_0_1px_var(--border)]"} ${FOCUS}`}
+            className={`inline-flex h-7 shrink-0 cursor-pointer items-center rounded-full px-2 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground @max-[30rem]:order-first [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:min-w-11 [@media(pointer:coarse)]:justify-center [@media(pointer:coarse)]:px-3 ${mounted && menu?.mode === "new" ? "bg-accent text-foreground" : ""} ${filtered ? "@max-[30rem]:shadow-[inset_0_0_0_1px_var(--border)]" : "shadow-[inset_0_0_0_1px_var(--border)]"} ${FOCUS}`}
           >
             <span className="relative flex size-3.5 items-center justify-center" aria-hidden="true">
               <PlainIcon
@@ -1284,12 +1285,12 @@ export function FilterBar({
             </span>
           </button>
 
-          {filtered && (
+          {filtered && !hideClear && (
             <button
               data-chip="__clear"
               type="button"
               onClick={clearAll}
-              className={`inline-flex h-7 shrink-0 cursor-pointer items-center rounded-full px-2 text-[12.5px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground ${FOCUS}`}
+              className={`inline-flex h-7 shrink-0 cursor-pointer items-center rounded-full px-2 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:px-3 ${FOCUS}`}
             >
               Clear
             </button>

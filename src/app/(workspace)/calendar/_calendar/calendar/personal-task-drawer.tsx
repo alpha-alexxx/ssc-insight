@@ -34,9 +34,11 @@ export function PersonalTaskDrawer({
   task: { id: string; dueDate: string | null } | null;
   /** Seed for a new task (the selected day, or an empty add). */
   draft: { dueDate: string } | null;
-  onSave: (draft: TaskDraft) => Promise<boolean>;
+  onSave: (draft: TaskDraft, todo: Task) => Promise<boolean>;
   onCreateGroup?: (name: string) => Promise<string | null>;
 }) {
+  const groupsQuery = useQuery(todoGroupsQueryOptions);
+  const groups = (groupsQuery.data ?? []).map((group) => ({ id: group.id, name: group.name }));
   return (
     <Sheet
       open={open}
@@ -56,6 +58,7 @@ export function PersonalTaskDrawer({
           <TaskEditorLoader
             id={task.id}
             dueDate={task.dueDate}
+            groups={groups}
             onSave={onSave}
             onCreateGroup={onCreateGroup}
             onClose={() => onOpenChange(false)}
@@ -64,8 +67,8 @@ export function PersonalTaskDrawer({
           <TaskEditorForm
             key={draft?.dueDate ?? "new"}
             todo={blankTask(draft?.dueDate ?? "")}
-            groups={[]}
-            onSave={(values) => onSave(values)}
+            groups={groups}
+            onSave={(values) => onSave(values, blankTask(draft?.dueDate ?? ""))}
             onCreateGroup={onCreateGroup}
             onClose={() => onOpenChange(false)}
             variant="drawer"
@@ -79,21 +82,22 @@ export function PersonalTaskDrawer({
 function TaskEditorLoader({
   id,
   dueDate,
+  groups,
   onSave,
   onCreateGroup,
   onClose,
 }: {
   id: string;
   dueDate: string | null;
-  onSave: (draft: TaskDraft) => Promise<boolean>;
+  groups: { id: string; name: string }[];
+  onSave: (draft: TaskDraft, todo: Task) => Promise<boolean>;
   onCreateGroup?: (name: string) => Promise<string | null>;
   onClose: () => void;
 }) {
-  const groups = useQuery(todoGroupsQueryOptions);
   const list = useTodoList<TaskListResponse>(`view=day&date=${dueDate ?? ""}&limit=100`);
   const row = list.data?.items.find((item) => item.id === id);
 
-  if (!row)
+  if (list.loading && !list.data)
     return (
       <div className="space-y-3 py-2" aria-busy="true">
         <Skeleton className="h-4 w-24" />
@@ -101,16 +105,21 @@ function TaskEditorLoader({
         <Skeleton className="h-10 w-2/3" />
       </div>
     );
+  if (!row)
+    return (
+      <p role="status" className="py-2 text-sm text-muted-foreground">
+        {list.error
+          ? "Could not load this task. Close the sheet and try again."
+          : "This task could not be found on its scheduled day."}
+      </p>
+    );
 
   return (
     <TaskEditorForm
-      key={row.id}
+      key={`${row.id}:${row.version}`}
       todo={row as Task}
-      groups={(groups.data ?? []).map((group) => ({
-        id: group.id,
-        name: group.name,
-      }))}
-      onSave={onSave}
+      groups={groups}
+      onSave={(draft) => onSave(draft, row as Task)}
       onCreateGroup={onCreateGroup}
       onClose={onClose}
       variant="drawer"

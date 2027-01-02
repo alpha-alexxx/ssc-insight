@@ -31,6 +31,7 @@ import { TrashFilterToolbar } from "./trash-filter-toolbar";
 import {
   TRASH_EXPIRING_DAYS,
   TRASH_KIND_META,
+  TRASH_KIND_ORDER,
   TRASH_RETENTION_DAYS,
   type TrashItem,
   type TrashKind,
@@ -296,6 +297,20 @@ export function TrashView() {
     return items.find((r) => r.kind === target.kind && r.id === target.id) ?? null;
   }, [confirm, items]);
 
+  /** Dynamic summary of non-empty Trash categories for the Empty Trash dialog. */
+  const emptyTrashScopeSummary = useMemo(() => {
+    if (!data?.counts) {
+      return "Mocks, tasks, custom exams, groups, cloud files, journal entries, and letters";
+    }
+    const parts = TRASH_KIND_ORDER.filter((k) => (data.counts[k] ?? 0) > 0).map((k) => {
+      const n = data.counts[k];
+      return `${n} ${n === 1 ? TRASH_KIND_META[k].label.toLowerCase() : TRASH_KIND_META[k].plural.toLowerCase()}`;
+    });
+    return parts.length
+      ? parts.join(", ")
+      : "Mocks, tasks, custom exams, groups, cloud files, journal entries, and letters";
+  }, [data]);
+
   const columns = useMemo<DataTableColumn<TrashItem>[]>(
     () => [
       {
@@ -313,14 +328,9 @@ export function TrashView() {
             </span>
 
             <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
-              <button
-                type="button"
-                onClick={() => setDetail({ kind: row.kind, id: row.id })}
-                className="max-w-full truncate text-left text-[13px] font-semibold leading-snug text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:underline"
-                aria-label={`View details of ${row.title}`}
-              >
+              <span className="max-w-full truncate text-left text-[13px] font-semibold leading-snug text-foreground">
                 {row.title}
-              </button>
+              </span>
 
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-tight text-muted-foreground">
                 <Badge size="sm" tone="neutral">
@@ -391,11 +401,22 @@ export function TrashView() {
       },
       {
         key: "actions",
-        header: "",
+        header: "Actions",
         card: "hidden",
-        width: "76px",
+        width: "6.75rem",
         cell: (row) => (
           <div className="flex items-center justify-end gap-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={`View details of ${row.title}`}
+              title="View details"
+              onClick={() => setDetail({ kind: row.kind, id: row.id })}
+              className="hidden text-muted-foreground hover:text-foreground sm:inline-flex"
+            >
+              <PlainIcon name="file" size={14} />
+            </Button>
+
             <Button
               variant="ghost"
               size="icon"
@@ -548,6 +569,43 @@ export function TrashView() {
               selected={[...selected]}
               onSelectedChange={(ids) => setSelected(new Set(ids))}
               pageSize={data.limit || 50}
+              renderDetail={(row) => (
+                <div className="flex flex-col gap-3">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                    <span>Deleted {longDate(row.deletedAt)}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>Expires {longDate(row.expiresAt)}</span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      size="sm"
+                      disabled={busy}
+                      icon={<PlainIcon name="refresh" size={13} />}
+                      onClick={() => restoreMut.mutate([toItemRef(row)])}
+                    >
+                      Restore
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      icon={<PlainIcon name="file" size={13} />}
+                      onClick={() => setDetail({ kind: row.kind, id: row.id })}
+                    >
+                      View details
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={busy}
+                      className="text-destructive hover:text-destructive"
+                      icon={<PlainIcon name="trash" size={13} />}
+                      onClick={() => purgeItems([toItemRef(row)], row.affected ?? 0)}
+                    >
+                      Delete permanently
+                    </Button>
+                  </div>
+                </div>
+              )}
               actions={[
                 {
                   id: "restore",
@@ -591,7 +649,7 @@ export function TrashView() {
             description={
               hasActiveFilters
                 ? `Try a different search or filter — deleted records stay recoverable for ${retentionDays} days.`
-                : `Deleted mocks, tasks, custom exams, and groups appear here and stay recoverable for ${retentionDays} days.`
+                : `Deleted mocks, tasks, custom exams, groups, cloud files, journal entries, and letters appear here and stay recoverable for ${retentionDays} days.`
             }
             action={
               hasActiveFilters
@@ -666,9 +724,9 @@ export function TrashView() {
                           ? singleConfirmItem.title
                           : `${confirm.items.length} selected record${confirm.items.length === 1 ? "" : "s"}`}
                     </span>
-                    <span className="mt-0.5 truncate text-xs leading-tight text-muted-foreground">
+                    <span className="mt-0.5 text-xs leading-tight text-muted-foreground">
                       {confirm.mode === "empty"
-                        ? "Mocks, tasks, custom exams, and groups"
+                        ? emptyTrashScopeSummary
                         : singleConfirmItem
                           ? TRASH_KIND_META[singleConfirmItem.kind].label
                           : "Permanent removal from workspace"}

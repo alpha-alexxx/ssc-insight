@@ -3,6 +3,7 @@
 /* eslint-disable @next/next/no-img-element -- Avatar URLs may come from unbounded remote hosts. */
 
 import * as React from "react";
+import Link from "next/link";
 import { SwipeActions, type SwipeAction } from "./swipe-actions";
 import { NumberRoll } from "./number-roll";
 import { NotificationBell } from "./notification-bell";
@@ -58,7 +59,16 @@ export interface NotificationInboxProps extends Omit<
   subscribe?: (push: (items: InboxItem | InboxItem[]) => void) => () => void;
   /** Saves read state. Throw to put it back. */
   onRead?: (ids: string[], read: boolean) => Promise<unknown> | unknown;
+  /** Marks everything read in one write. Without it, `onRead` receives every unread id. */
+  onReadAll?: () => Promise<unknown> | unknown;
   onArchive?: (ids: string[]) => Promise<unknown> | unknown;
+  /** The first read is still on its way, so nothing is known to be empty yet. */
+  pending?: boolean;
+  /** The last read failed. The inbox says so rather than claiming to be empty. */
+  failed?: boolean;
+  onRetry?: () => void;
+  /** `beforeList` is showing work that still needs attention. */
+  hasAttention?: boolean;
   /** Called when a notification is opened (after it's marked read). */
   onOpen?: (item: InboxItem) => void;
   /** Hide the mark-unread action when the backing store only supports marking read. */
@@ -81,7 +91,7 @@ type Phase = "closed" | "opening" | "open" | "closing";
 const EASE = "cubic-bezier(0.16,1,0.3,1)";
 const DURATION = 460;
 const WIDTH = 384;
-const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
+const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const NONE: InboxItem[] = [];
 
 const reducedQuery = "(prefers-reduced-motion: reduce)";
@@ -143,7 +153,6 @@ interface RowProps {
 
 const Row = React.memo(function Row({ item, canArchive, allowMarkUnread, act }: RowProps) {
   const unread = !item.read;
-  const Body = item.href ? "a" : "button";
   const actions: SwipeAction[] = [];
   if (unread || allowMarkUnread) {
     actions.push({
@@ -165,6 +174,28 @@ const Row = React.memo(function Row({ item, canArchive, allowMarkUnread, act }: 
     });
   }
 
+  const bodyClass = `flex w-full cursor-pointer items-start gap-3 rounded-[var(--radius-card)] text-left ${FOCUS}`;
+  const body = (
+    <>
+      <span className="relative mt-0.5">
+        <Avatar item={item} />
+      </span>
+      <span className="min-w-0 flex-1 py-0.5">
+        <span
+          className={`block text-[0.8125rem] leading-[1.4] transition-colors duration-500 ${unread ? "font-medium text-foreground" : "text-muted-foreground"}`}
+        >
+          {item.title}
+          <span className="sr-only">{unread ? ", unread" : ""}</span>
+        </span>
+        {item.body && (
+          <span className="mt-0.5 line-clamp-2 block text-[0.75rem] leading-[1.45] text-muted-foreground">
+            {item.body}
+          </span>
+        )}
+      </span>
+    </>
+  );
+
   return (
     <li data-row-id={item.id}>
       <SwipeActions
@@ -175,28 +206,16 @@ const Row = React.memo(function Row({ item, canArchive, allowMarkUnread, act }: 
         disabled={actions.length === 0}
         className="[--swipe-row-bg:var(--popover)]"
       >
-        <Body
-          {...(item.href ? { href: item.href } : { type: "button" as const })}
-          onClick={() => act.current.open(item)}
-          className={`flex w-full cursor-pointer items-start gap-3 rounded-[var(--radius-card)] text-left ${FOCUS}`}
-        >
-          <span className="relative mt-0.5">
-            <Avatar item={item} />
-          </span>
-          <span className="min-w-0 flex-1 py-0.5">
-            <span
-              className={`block text-[0.8125rem] leading-[1.4] transition-colors duration-500 ${unread ? "font-medium text-foreground" : "text-muted-foreground"}`}
-            >
-              {item.title}
-              <span className="sr-only">{unread ? ", unread" : ""}</span>
-            </span>
-            {item.body && (
-              <span className="mt-0.5 line-clamp-2 block text-[0.75rem] leading-[1.45] text-muted-foreground">
-                {item.body}
-              </span>
-            )}
-          </span>
-        </Body>
+        {/* A client-side link: a full page load would drop uploads and streamed replies. */}
+        {item.href ? (
+          <Link href={item.href} onClick={() => act.current.open(item)} className={bodyClass}>
+            {body}
+          </Link>
+        ) : (
+          <button type="button" onClick={() => act.current.open(item)} className={bodyClass}>
+            {body}
+          </button>
+        )}
       </SwipeActions>
     </li>
   );
@@ -208,7 +227,12 @@ export function NotificationInbox({
   onValueChange,
   subscribe,
   onRead,
+  onReadAll,
   onArchive,
+  pending = false,
+  failed = false,
+  onRetry,
+  hasAttention = false,
   onOpen,
   loadMore,
   align = "end",
@@ -421,6 +445,8 @@ export function NotificationInbox({
       open: (item) => {
         if (!item.read) void setRead([item.id], true).catch(() => undefined);
         onOpen?.(item);
+        // The destination takes over, so focus is not pulled back to the bell.
+        if (item.href) close(false);
       },
       read: async (item, read) => {
         await setRead([item.id], read);
@@ -441,7 +467,10 @@ export function NotificationInbox({
     if (!ids.length) return;
     setMarkAll("pending");
     try {
-      await setRead(ids, true);
+      if (onReadAll) {
+        await onReadAll();
+        commit(latest.current.map((i) => (i.read ? i : { ...i, read: true })));
+      } else await setRead(ids, true);
       setMarkAll("success");
       setAnnounce("All marked read.");
     } catch {
@@ -468,7 +497,9 @@ export function NotificationInbox({
 
   const width = expanded ? fit.width : 36;
   const height = expanded ? panelHeight : 36;
-  const empty = !shown.length;
+  const empty = !shown.length && !pending && !failed;
+  // "All caught up" beside overdue work would be untrue.
+  const celebrate = empty && !hasAttention;
 
   return (
     <div
@@ -561,7 +592,10 @@ export function NotificationInbox({
                     ref={(el) => {
                       tabRefs.current[t] = el;
                     }}
+                    type="button"
                     role="tab"
+                    id={`${id}-tab-${t}`}
+                    aria-controls={`${id}-list`}
                     aria-selected={tab === t}
                     tabIndex={tab === t ? 0 : -1}
                     onClick={() => setTab(t)}
@@ -605,7 +639,7 @@ export function NotificationInbox({
                 type="button"
                 aria-label={`Close ${label.toLowerCase()}`}
                 onClick={() => close()}
-                className={`grid size-7 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground ${FOCUS}`}
+                className={`relative grid size-7 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground transition-colors before:absolute before:-inset-2 before:content-[''] hover:bg-accent hover:text-foreground ${FOCUS}`}
               >
                 <Icon name="close" size={14} className="size-3.5" />
               </button>
@@ -614,8 +648,44 @@ export function NotificationInbox({
             <div
               className="max-h-[min(26rem,calc(100dvh_-_10rem))] overflow-y-auto overscroll-contain px-1.5 pb-1.5"
               role="tabpanel"
+              id={`${id}-list`}
+              aria-labelledby={`${id}-tab-${tab}`}
             >
+              {failed && (
+                <div
+                  role="alert"
+                  className="mx-1.5 mb-1.5 flex flex-wrap items-center gap-2 rounded-[var(--radius-card)] border border-border px-3 py-2"
+                >
+                  <p className="min-w-0 flex-1 basis-40 text-[0.8125rem] leading-[1.4] text-foreground">
+                    {items.length
+                      ? "Couldn't refresh. Showing the last updates."
+                      : "Couldn't load notifications."}
+                  </p>
+                  {onRetry && (
+                    <button
+                      type="button"
+                      onClick={onRetry}
+                      className={`relative inline-flex h-7 shrink-0 cursor-pointer items-center rounded-full border border-border px-3 text-[0.75rem] font-medium text-foreground transition-colors before:absolute before:-inset-2 before:content-[''] hover:bg-accent ${FOCUS}`}
+                    >
+                      Try again
+                    </button>
+                  )}
+                </div>
+              )}
               {beforeList}
+              {pending && !failed && (
+                <p
+                  role="status"
+                  className="px-3 py-6 text-center text-[0.8125rem] text-muted-foreground"
+                >
+                  Loading notifications…
+                </p>
+              )}
+              {empty && hasAttention && (
+                <p className="px-3 py-3 text-[0.75rem] text-muted-foreground">
+                  {tab === "unread" ? "No unread updates." : "No updates yet."}
+                </p>
+              )}
               <div className="relative">
                 <ul
                   ref={listRef}
@@ -651,13 +721,14 @@ export function NotificationInbox({
               </div>
 
               <div
+                inert={!celebrate}
                 className="grid"
                 style={{
-                  gridTemplateRows: empty ? "1fr" : "0fr",
-                  opacity: empty ? 1 : 0,
+                  gridTemplateRows: celebrate ? "1fr" : "0fr",
+                  opacity: celebrate ? 1 : 0,
                   transition: reduced
                     ? "none"
-                    : `grid-template-rows 420ms ${EASE}, opacity 300ms ${EASE} ${empty ? 120 : 0}ms`,
+                    : `grid-template-rows 420ms ${EASE}, opacity 300ms ${EASE} ${celebrate ? 120 : 0}ms`,
                 }}
               >
                 <div className="min-h-0 min-w-0 overflow-clip">
@@ -667,7 +738,7 @@ export function NotificationInbox({
                         name="check"
                         size={16}
                         className="size-4"
-                        active={empty && expanded}
+                        active={celebrate && expanded}
                         animateOnHover={false}
                       />
                     </span>
@@ -683,7 +754,7 @@ export function NotificationInbox({
                 </div>
               </div>
 
-              {loadMore && !noMore && tab === "all" && !empty && (
+              {loadMore && !noMore && tab === "all" && shown.length > 0 && (
                 <div className="flex justify-center py-1.5">
                   <button
                     type="button"

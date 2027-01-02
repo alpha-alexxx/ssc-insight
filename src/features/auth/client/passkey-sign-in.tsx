@@ -8,6 +8,7 @@ import {
   useBrowserSupportsPasskeys,
 } from "@/features/auth/passkey";
 import { EmailAuthError, authFailureCopy } from "@/features/auth/email-client";
+import type { AuthAttemptController } from "@/features/auth/client/auth-attempt";
 import { withAuthTimeout } from "@/features/auth/client/with-auth-timeout";
 import { AuthFieldError } from "@/features/auth/client/auth-field-error";
 import { Button } from "@/components/ui/button";
@@ -103,9 +104,11 @@ function wireErrorCode(error: { code?: string } | { message?: string; status?: n
 export function PasskeySignInButton({
   onDone,
   className,
+  attempt,
 }: {
   onDone: (email: string) => void;
   className?: string;
+  attempt: AuthAttemptController;
 }) {
   const supported = useBrowserSupportsPasskeys();
   const [busy, setBusy] = useState(false);
@@ -114,10 +117,13 @@ export function PasskeySignInButton({
   if (!supported) return null;
 
   async function signIn() {
+    const token = attempt.begin("passkey");
+    if (!token) return;
     setBusy(true);
     setError("");
     try {
       const result = await withAuthTimeout(authClient.signIn.passkey());
+      if (!attempt.isCurrent(token)) return;
       if (result.data?.user?.email) {
         onDone(result.data.user.email);
         return;
@@ -126,6 +132,7 @@ export function PasskeySignInButton({
       if (isPasskeyCeremonyAborted(code)) return;
       setError(code ? passkeyFailureCopy(code) : authFailureCopy("unavailable"));
     } catch (caught) {
+      if (!attempt.isCurrent(token)) return;
       if (caught instanceof EmailAuthError) {
         setError(authFailureCopy(caught.reason, caught.retryAfterSeconds));
       } else {
@@ -135,6 +142,7 @@ export function PasskeySignInButton({
       }
     } finally {
       setBusy(false);
+      attempt.finish(token);
     }
   }
 
@@ -144,7 +152,7 @@ export function PasskeySignInButton({
         type="button"
         variant="outline"
         size="lg"
-        disabled={busy}
+        disabled={busy || attempt.pending}
         loading={busy}
         statusLabels={{ pending: "Waiting for passkey…" }}
         onClick={() => void signIn()}

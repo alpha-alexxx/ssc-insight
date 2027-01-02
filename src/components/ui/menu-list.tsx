@@ -261,7 +261,7 @@ export function MenuList({ items, onClose, autoFocus = "none", label }: MenuList
             ariaLabel={!check && "ariaLabel" in row ? row.ariaLabel : undefined}
             className={cn(
               "relative flex w-full select-none items-center gap-related rounded-[var(--radius-control)] px-related text-[13px] outline-none",
-              rich ? "min-h-12 py-related" : "h-8",
+              rich ? "min-h-12 py-related" : "h-8 pointer-coarse:h-11",
               "className" in row && row.className,
               row.disabled ? "cursor-default opacity-40" : "cursor-pointer",
               destructive

@@ -207,7 +207,7 @@ export function MentionMenu({
               }
               search.onKeyDown(event);
             }}
-            className="min-h-8 min-w-0 flex-1 rounded-[var(--radius-control)] bg-background px-related text-sm text-foreground outline-none ring-1 ring-border/60 placeholder:text-xs placeholder:text-muted-foreground focus-visible:ring-ring/50 pointer-coarse:min-h-11 pointer-coarse:text-base [&::-webkit-search-cancel-button]:hidden"
+            className="min-h-8 min-w-0 flex-1 rounded-[var(--radius-control)] bg-background px-related text-sm text-foreground outline-none ring-1 ring-border/60 placeholder:text-xs placeholder:text-muted-foreground focus-visible:ring-ring pointer-coarse:min-h-11 pointer-coarse:text-base [&::-webkit-search-cancel-button]:hidden"
           />
         </div>
       ) : (

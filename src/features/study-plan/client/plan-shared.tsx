@@ -61,11 +61,13 @@ export function statusOf(
   return effectiveStatus(task, todayIso) as PersonalTaskDisplayStatus;
 }
 
-/** The status cycle: clicking the dot advances a task through its states. */
-export function nextStatus(status: PersonalTaskDisplayStatus): PersonalTaskView["status"] {
-  if (status === "todo" || status === "overdue") return "in_progress";
+/** The status cycle: clicking the dot advances a task through its persisted
+ * states. Overdue is a date indicator, never a transition source, so an
+ * overdue task that is already in progress advances to done. */
+export function nextStatus(status: string): PersonalTaskView["status"] {
+  if (status === "completed") return "todo";
   if (status === "in_progress") return "completed";
-  return "todo";
+  return "in_progress";
 }
 
 export function StatusDot({

@@ -41,7 +41,7 @@ export interface PlanProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "t
   presentation?: "default" | "receipt";
 }
 
-const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
+const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const STATUS_TEXT: Record<PlanTaskStatus, string> = {
   pending: "Not started",
   running: "In progress",
@@ -107,7 +107,7 @@ function Mark({ status, reduced }: { status: PlanTaskStatus; reduced: boolean })
         </span>
       </span>
       <span className={layer} style={swap(status === "failed", reduced)}>
-        <span className="flex size-3.5 items-center justify-center rounded-full bg-red-500 text-white">
+        <span className="flex size-3.5 items-center justify-center rounded-full bg-destructive text-destructive-foreground">
           <Icon name="close" size={10} className="size-2.5" strokeWidth={3} />
         </span>
       </span>
@@ -132,7 +132,7 @@ function Detail({ text, failed, reduced }: { text?: string; failed: boolean; red
       }}
     >
       <span
-        className={`min-h-0 overflow-hidden text-[12px] leading-5 transition-colors duration-300 ${failed ? "text-red-500" : "text-muted-foreground"}`}
+        className={`min-h-0 overflow-hidden text-[12px] leading-5 transition-colors duration-300 ${failed ? "text-destructive" : "text-muted-foreground"}`}
       >
         <span className="block pt-0.5">{text ?? last}</span>
       </span>

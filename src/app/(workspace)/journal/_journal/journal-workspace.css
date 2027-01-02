@@ -504,6 +504,7 @@
   .markdown [role="toolbar"] {
     flex-wrap: nowrap;
     padding: var(--space-1) 0;
+    gap: var(--space-1);
     overflow-x: auto;
     scrollbar-width: thin;
   }
@@ -515,6 +516,12 @@
   }
   .markdown textarea {
     outline: none;
+  }
+  .markdown .journal-font-picker {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
   }
   .markdown [role="toolbar"] select {
     border: 0;
@@ -764,7 +771,7 @@
     max-width: 63.75rem;
   }
   .canvas[data-view="today"] {
-    max-width: 67.5rem;
+    max-width: 50rem;
     padding-top: 0.25rem;
   }
   .canvas[data-view="today"] .book-strip {
@@ -775,7 +782,7 @@
     width: 3.75rem;
   }
   &[data-focused="true"] .canvas {
-    max-width: 80rem;
+    max-width: 50rem;
     padding-top: 1.5625rem;
   }
   .paper.writer {
@@ -847,8 +854,10 @@
     z-index: 2;
     margin-inline: -0.625rem;
     padding: 0.625rem;
+    border: var(--hairline-width) solid color-mix(in oklab, var(--border) 70%, transparent);
     border-radius: var(--radius-2xl);
-    backdrop-filter: blur(1rem);
+    background: color-mix(in oklab, var(--background) 88%, transparent);
+    backdrop-filter: blur(0.75rem);
   }
   .search-line,
   .filters {
@@ -1182,26 +1191,24 @@
     }
     .canvas[data-view="today"] .book-strip {
       margin: 0;
-      height: 2.3125rem;
+      min-height: var(--tap-min);
     }
     .canvas[data-view="today"] .book-strip button,
     .writer-head button {
-      height: 2.25rem;
-      min-height: 0;
+      min-height: var(--tap-min);
     }
     .markdown [role="toolbar"] {
       scrollbar-width: none;
-      gap: 0;
+      gap: var(--space-1);
     }
     .markdown [role="toolbar"] button {
-      height: 2.25rem;
-      width: clamp(1.75rem, 8.4vw, 2.25rem);
-      min-height: 0;
-      min-width: 0;
+      min-height: var(--tap-min);
+      min-width: var(--tap-min);
     }
     .markdown [role="toolbar"] select {
-      min-width: 4.375rem;
-      padding-inline: 0;
+      min-height: var(--tap-min);
+      min-width: 4.75rem;
+      padding-inline: var(--space-1);
       font-size: var(--type-sm);
     }
     .paper.writer {
@@ -1227,8 +1234,7 @@
       font-size: var(--type-md);
     }
     .writer-head button {
-      padding: var(--space-1);
-      min-width: 0;
+      padding-inline: var(--space-2);
     }
     .writer-head button:has([role="status"]) svg {
       display: none;
@@ -1316,10 +1322,12 @@
       gap: var(--space-2);
     }
     .trend {
-      overflow: auto;
+      overflow-x: auto;
+      gap: var(--space-1);
     }
     .trend button {
-      min-width: 0.4375rem;
+      min-width: 1.75rem;
+      min-height: var(--tap-min);
     }
     .faces {
       grid-template-columns: repeat(4, 1fr);
@@ -1364,26 +1372,29 @@
 }
 
 @media (max-width: 360px) {
-  .notebook .markdown [role="toolbar"] select {
-    width: 2rem;
-    min-width: 2rem;
+  .notebook .markdown .journal-font-picker {
+    position: relative;
+  }
+  .notebook .markdown .journal-font-picker select {
+    width: var(--tap-min);
+    min-width: var(--tap-min);
+    min-height: var(--tap-min);
     appearance: none;
     text-align: center;
     color: transparent;
     background-color: transparent;
     cursor: pointer;
   }
-  .notebook .markdown [role="toolbar"] option {
+  .notebook .markdown .journal-font-picker option {
     color: var(--foreground);
     background: var(--card);
   }
-  .notebook .markdown [role="toolbar"] {
-    position: relative;
-  }
-  .notebook .markdown [role="toolbar"]::after {
+  .notebook .markdown .journal-font-picker::after {
     content: "Aa";
     position: absolute;
-    right: 0.3125rem;
+    inset: 0;
+    display: grid;
+    place-items: center;
     font: 500 0.875rem var(--font-heading);
     pointer-events: none;
   }
@@ -1826,6 +1837,8 @@
 }
 
 @media (max-width: 767px) {
+  .notebook .dates button,
+  .journal-panel .dates button,
   .journal-tool .faces label,
   .rating-grid button,
   .journal-tool .chips button {

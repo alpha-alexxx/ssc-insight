@@ -98,15 +98,34 @@ export const StatusView = memo(function StatusView({
       value: summary ? summary.total : undefined,
       tone: "text-foreground",
     },
-    { label: "Healthy", value: summary?.ok, tone: "text-success" },
-    { label: "Failing", value: summary ? summary.failed : undefined, tone: "text-destructive" },
+    // A zero is not a state: only a real count takes a status colour.
+    {
+      label: "Healthy",
+      value: summary?.ok,
+      tone: summary?.ok ? "text-success" : "text-foreground",
+    },
+    {
+      label: "Failing",
+      value: summary?.failed,
+      tone: summary?.failed ? "text-destructive" : "text-foreground",
+    },
     { label: "Not checked", value: summary?.skipped, tone: "text-muted-foreground" },
   ];
 
   const lastChecked = history?.lastCheckedAt ?? null;
+  const spoken = sweepRunning
+    ? "Checking every route."
+    : sweepError
+      ? "" // The alert below already speaks.
+      : summary
+        ? `Check finished. ${summary.ok} healthy, ${summary.failed} failing, ${summary.skipped} not checked.`
+        : "";
 
   return (
-    <div className="min-w-0 space-y-5">
+    <div className="@container min-w-0 space-y-5">
+      <p role="status" className="sr-only">
+        {spoken}
+      </p>
       <PageHeader
         title="API status"
         description="Live checks and recorded availability for this account."
@@ -114,7 +133,7 @@ export const StatusView = memo(function StatusView({
           <>
             <Badge
               tone={report ? OVERALL_TONE[report.status] : "neutral"}
-              dot={report && report.status !== "ok" ? "pulse" : undefined}
+              dot={Boolean(report && report.status !== "ok")}
               size="sm"
             >
               {report ? OVERALL_LABEL[report.status] : "Not checked yet"}
@@ -157,27 +176,11 @@ export const StatusView = memo(function StatusView({
             </div>
           ))}
         </dl>
-        <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-relaxed text-muted-foreground">
-          {report ? (
-            <>
-              <span>{report.tokensSpent} read tokens spent on this sweep.</span>
-              <span>·</span>
-              <span>Checks never write or spend an AI token.</span>
-            </>
-          ) : (
-            <span>Run a check to see the live state of each route.</span>
-          )}
-        </p>
-        {report ? (
-          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-relaxed text-muted-foreground">
-            <span className="font-medium text-foreground">By surface:</span>
-            {surfaceLines.map((line) => (
-              <span key={line.id} className="tabular-nums">
-                {line.name} {line.ok}/{line.total}
-              </span>
-            ))}
+        {report ? null : (
+          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+            Run a check to see the live state of each route.
           </p>
-        ) : null}
+        )}
       </section>
 
       {sweepError ? (
@@ -185,7 +188,7 @@ export const StatusView = memo(function StatusView({
           role="alert"
           className="flex flex-wrap items-center gap-2 rounded-[var(--radius-panel)] border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-[13px] text-destructive"
         >
-          <span className="mr-auto">The sweep couldn’t run: {sweepError.message}</span>
+          <span className="mr-auto">The check couldn’t run. {sweepError.message}</span>
           <Button
             type="button"
             variant="ghost"
@@ -207,16 +210,15 @@ export const StatusView = memo(function StatusView({
                 key={dependency.name}
                 className="flex min-w-0 items-center gap-2 rounded-[var(--radius-panel)] border border-border px-3 py-2"
               >
-                <Badge
-                  tone={STATE_TONE[dependency.status]}
-                  dot={dependency.critical ? "pulse" : false}
-                  size="sm"
-                >
+                <Badge tone={STATE_TONE[dependency.status]} size="sm">
                   {DEPENDENCY_LABEL[dependency.status]}
                 </Badge>
                 <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-foreground">
                   {dependency.name}
                 </span>
+                {dependency.critical ? (
+                  <span className="shrink-0 text-xs text-muted-foreground">Critical</span>
+                ) : null}
                 <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                   {dependency.latencyMs} ms
                 </span>
@@ -224,8 +226,8 @@ export const StatusView = memo(function StatusView({
             ))}
           </ul>
           <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-            A “Not configured” dependency is optional on this deployment — it is never counted as an
-            outage.
+            The app cannot run without a critical dependency. “Not configured” means an optional one
+            is switched off; it never counts as an outage.
           </p>
         </section>
       ) : null}
@@ -264,7 +266,7 @@ export const StatusView = memo(function StatusView({
           <EmptyState
             scene="inbox"
             title="No history yet"
-            description="Each sweep stores one aggregate per route per day, so these bars fill in as checks run. Today's check is the first."
+            description="These bars fill in by day as checks run. Today's check is the first."
           />
         )}
       </section>
@@ -284,6 +286,21 @@ export const StatusView = memo(function StatusView({
           About checks and recorded history
         </summary>
         <div className="mt-3 max-w-[80ch] space-y-2">
+          <p>Checks never write anything or spend an AI token.</p>
+          {report ? (
+            <>
+              <p>
+                Healthy routes by surface:{" "}
+                <span className="tabular-nums">
+                  {surfaceLines
+                    .map((line) => `${line.name} ${line.ok} of ${line.total}`)
+                    .join(" · ")}
+                </span>
+                .
+              </p>
+              <p>{report.tokensSpent} read tokens were spent on the last check.</p>
+            </>
+          ) : null}
           <p>
             {counts.live} read routes are called live, {counts.method} write routes are
             method-checked with 405 before their handler runs, and {counts["auth-gate"]} routes are

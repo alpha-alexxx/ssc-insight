@@ -2,8 +2,8 @@
 
 import * as React from "react";
 import {
+  DUR,
   EASE_OUT,
-  EASE_THROW,
   INTERACTION_FOCUS,
   useInteractionReducedMotion,
 } from "@/components/ui/ui-interaction-motion";
@@ -11,8 +11,8 @@ import {
 /* ─────────────────────────────────────────────────────────
  * SEGMENTED CONTROL: one of a few, side by side
  *
- *   pick     the thumb is thrown to the new segment with a slight
- *            overshoot while its width eases to the new label
+ *   pick     the thumb moves to the new segment while its width
+ *            eases to the new label
  *   press    the thumb gives a little under the finger
  *   keys     a radiogroup: arrows move and select, Home/End jump;
  *            one tab stop for the whole control
@@ -34,12 +34,12 @@ export interface SegmentedControlProps {
   onValueChange?: (value: string) => void;
   /** Accessible name of the group. */
   label: string;
-  /** 28px, 34px, or 40px tall (matches tactile sliders). */
+  /** Small and medium match the form fields beside them (28px, 36px); large is 40px. */
   size?: "sm" | "md" | "lg";
   /** Stretch to the parent's width with equal segments. */
   block?: boolean;
   className?: string;
-  /** Corner radius: "full" (pill, default) or "rounded" (concentric rounded container). */
+  /** Corner radius: "rounded" (concentric, like every other control; default) or "full" (pill). */
   radius?: "full" | "rounded";
 }
 
@@ -54,7 +54,7 @@ export function SegmentedControl({
   size = "md",
   block,
   className = "",
-  radius = "full",
+  radius = "rounded",
 }: SegmentedControlProps) {
   const reduced = useInteractionReducedMotion();
   const rootRef = React.useRef<HTMLDivElement>(null);
@@ -131,15 +131,18 @@ export function SegmentedControl({
         ? "rounded-[var(--radius-md)]"
         : "rounded-[var(--radius-control)]";
 
-  // Proportional sizing: "md" is compact 34px, "lg" is 40px, "sm" is 28px
   const rootPadding = isLg ? "p-1" : "p-0.5";
-  const rootHeight = isLg ? "h-10" : isSm ? "h-7" : "h-8.5";
+  const rootHeight = isLg
+    ? "h-10"
+    : isSm
+      ? "h-[var(--field-height-sm)]"
+      : "h-[var(--field-height)]";
   const indicatorInset = isLg ? "top-1 bottom-1" : "top-0.5 bottom-0.5";
   const itemHeightClass = isLg
-    ? "h-8 px-3 text-[13px]"
+    ? "h-full px-3 text-[13px]"
     : isSm
-      ? "h-6 px-2 text-xs"
-      : "h-[30px] px-2.5 text-[12px]";
+      ? "h-full px-2 text-xs"
+      : "h-full px-2.5 text-[12px]";
 
   return (
     <div
@@ -153,7 +156,7 @@ export function SegmentedControl({
     >
       <span
         aria-hidden="true"
-        className={`pointer-events-none absolute left-0 ${indicatorInset} ${itemRadius} bg-[color-mix(in_oklab,var(--foreground)_8%,var(--background))]`}
+        className={`pointer-events-none absolute left-0 ${indicatorInset} ${itemRadius} bg-[color-mix(in_oklab,var(--foreground)_10%,var(--background))]`}
         style={{
           transform: `translate3d(${mark?.x ?? 0}px, 0, 0) scale(${pressing && !reduced ? 0.97 : 1})`,
           width: mark?.w ?? 0,
@@ -161,7 +164,7 @@ export function SegmentedControl({
           transition:
             reduced || !ready
               ? "none"
-              : `transform 440ms ${EASE_THROW}, width 400ms ${EASE_OUT}, opacity 200ms ${EASE_OUT}`,
+              : `transform ${DUR.view} ${EASE_OUT}, width ${DUR.view} ${EASE_OUT}, opacity ${DUR.quick} ${EASE_OUT}`,
         }}
       />
       {options.map((option) => {
@@ -180,7 +183,7 @@ export function SegmentedControl({
             onPointerDown={() => on && setPressing(true)}
             onPointerUp={() => setPressing(false)}
             onPointerLeave={() => setPressing(false)}
-            className={`relative z-10 inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${itemRadius} font-medium cursor-pointer transition-colors duration-200 disabled:cursor-default disabled:opacity-40 [&_svg]:size-3.5 ${itemHeightClass} ${
+            className={`hit-area-y relative z-10 inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${itemRadius} font-medium cursor-pointer transition-colors duration-[var(--dur-quick)] disabled:cursor-default disabled:opacity-40 [&_svg]:size-3.5 ${itemHeightClass} ${
               block ? "flex-1" : ""
             } ${on ? "text-foreground font-semibold" : "text-muted-foreground hover:text-foreground"} ${INTERACTION_FOCUS}`}
           >

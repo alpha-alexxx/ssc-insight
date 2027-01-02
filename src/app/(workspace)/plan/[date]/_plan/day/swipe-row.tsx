@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { useReducedMotion } from "motion/react";
 import { PlainIcon } from "@/components/ui/icon";
 import { cn } from "@/components/ui/class-names";
 
@@ -43,6 +44,7 @@ export function SwipeRow({
   linkLabel?: string;
   className?: string;
 }) {
+  const reduced = useReducedMotion();
   const [dx, setDx] = React.useState(0);
   const [dragging, setDragging] = React.useState(false);
   const drag = React.useRef({
@@ -102,6 +104,7 @@ export function SwipeRow({
 
   return (
     <div
+      data-swipe-region="true"
       className={cn("relative overflow-hidden", className)}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -121,7 +124,10 @@ export function SwipeRow({
         <span
           aria-hidden="true"
           className="pointer-events-none absolute inset-y-0 left-0 flex w-[88px] items-center gap-1 bg-success/12 pl-3 text-xs font-semibold text-success"
-          style={{ opacity: dx > 4 ? 1 : 0, transition: dragging ? "none" : "opacity 160ms" }}
+          style={{
+            opacity: dx > 4 ? 1 : 0,
+            transition: dragging || reduced ? "none" : "opacity 160ms",
+          }}
         >
           <PlainIcon name="check" size={12} />
           {doneLabel}
@@ -131,7 +137,10 @@ export function SwipeRow({
         <span
           aria-hidden="true"
           className="pointer-events-none absolute inset-y-0 right-0 flex w-[88px] items-center justify-end gap-1 bg-primary/10 pr-3 text-xs font-semibold text-primary"
-          style={{ opacity: dx < -4 ? 1 : 0, transition: dragging ? "none" : "opacity 160ms" }}
+          style={{
+            opacity: dx < -4 ? 1 : 0,
+            transition: dragging || reduced ? "none" : "opacity 160ms",
+          }}
         >
           {linkLabel}
           <PlainIcon name="arrowUpRight" size={12} />
@@ -140,9 +149,10 @@ export function SwipeRow({
       <div
         style={{
           transform: `translate3d(${dx}px,0,0)`,
-          transition: dragging
-            ? "none"
-            : "transform 220ms var(--ease-out-soft, cubic-bezier(.22,1,.36,1))",
+          transition:
+            dragging || reduced
+              ? "none"
+              : "transform 220ms var(--ease-out-soft, cubic-bezier(.22,1,.36,1))",
         }}
         className="relative bg-background"
       >

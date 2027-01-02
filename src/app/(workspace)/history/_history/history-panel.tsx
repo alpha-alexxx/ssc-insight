@@ -109,7 +109,12 @@ export const HistoryPanel = memo(function HistoryPanel({
         searchable: true,
         value: (a) => a.name,
         cell: (a) => (
-          <span className="flex items-center gap-2.5" title={`Open ${a.name}`}>
+          <button
+            type="button"
+            onClick={() => onOpen(a)}
+            title={`Open ${a.name}`}
+            className="group/open flex min-w-0 max-w-full cursor-pointer items-center gap-2.5 rounded-[var(--radius-control)] text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
             <span
               className={cn(
                 "flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-card)]",
@@ -120,12 +125,14 @@ export const HistoryPanel = memo(function HistoryPanel({
               <PlainIcon name="file" size={15} />
             </span>
             <span className="min-w-0">
-              <span className="block max-w-56 truncate text-[13px] font-medium">{a.name}</span>
+              <span className="block max-w-56 truncate text-xs font-medium text-foreground group-hover/open:text-primary">
+                {a.name}
+              </span>
               <span className="mt-0.5 block text-xs text-muted-foreground">
                 {mockTypeLabel(a.type)}
               </span>
             </span>
-          </span>
+          </button>
         ),
       },
       {
@@ -237,7 +244,7 @@ export const HistoryPanel = memo(function HistoryPanel({
           <span className="flex items-center justify-end gap-1.5">
             <button
               type="button"
-              className="inline-flex size-8 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-primary"
+              className="inline-flex size-8 cursor-pointer items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-primary focus-visible:ring-2 focus-visible:ring-ring [@media(pointer:coarse)]:size-11"
               aria-label={`Compare ${a.name}`}
               onClick={() => onCompare(a)}
             >
@@ -245,7 +252,7 @@ export const HistoryPanel = memo(function HistoryPanel({
             </button>
             <button
               type="button"
-              className="inline-flex size-8 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-primary"
+              className="inline-flex size-8 cursor-pointer items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-primary focus-visible:ring-2 focus-visible:ring-ring [@media(pointer:coarse)]:size-11"
               aria-label={`Open ${a.name}`}
               onClick={() => onOpen(a)}
             >
@@ -286,7 +293,7 @@ export const HistoryPanel = memo(function HistoryPanel({
             onClick={() => onSort(sort.key)}
             aria-label={`Sorted ${sort.dir === "asc" ? "ascending" : "descending"}. Reverse the order`}
             title={sort.dir === "asc" ? "Ascending" : "Descending"}
-            className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)] outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)] outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [@media(pointer:coarse)]:size-11"
           >
             <PlainIcon
               name="arrowRight"
@@ -398,25 +405,44 @@ export const HistoryPanel = memo(function HistoryPanel({
                 ))}
               </MasonryGrid>
             ) : (
-              <DataTable
-                columns={columns}
-                rows={items}
-                getRowId={(a) => a.id}
-                rowLabel={(a) => a.name}
-                noun={["mock", "mocks"]}
-                label="Saved mock results, sortable by column"
-                searchable={false}
-                selectable={false}
-                sort={controlledSort}
-                onSortChange={(next) => {
-                  // The direction is the pager's canonical rule, not the
-                  // table's local guess: same key flips, new key starts asc
-                  // for text and desc for numbers.
-                  if (next) onSort(next.key as SortKey);
-                }}
-                pageSize={data?.pageSize ?? 10}
-                viewMode="table"
-              />
+              <>
+                <div className="md:hidden">
+                  <MasonryGrid ariaLabel="Saved mock results">
+                    {items.map((attempt) => (
+                      <AttemptCard
+                        key={attempt.id}
+                        attempt={attempt}
+                        onOpen={onOpen}
+                        onCompare={onCompare}
+                        className="w-full"
+                      />
+                    ))}
+                  </MasonryGrid>
+                </div>
+                <div className="hidden overflow-x-auto md:block">
+                  <div className="min-w-[54rem]">
+                    <DataTable
+                      columns={columns}
+                      rows={items}
+                      getRowId={(a) => a.id}
+                      rowLabel={(a) => a.name}
+                      noun={["mock", "mocks"]}
+                      label="Saved mock results, sortable by column"
+                      searchable={false}
+                      selectable={false}
+                      sort={controlledSort}
+                      onSortChange={(next) => {
+                        // The direction is the pager's canonical rule, not the
+                        // table's local guess: same key flips, new key starts asc
+                        // for text and desc for numbers.
+                        if (next) onSort(next.key as SortKey);
+                      }}
+                      pageSize={data?.pageSize ?? 10}
+                      viewMode="table"
+                    />
+                  </div>
+                </div>
+              </>
             )}
           </div>
         ) : accountTotal > 0 ? (

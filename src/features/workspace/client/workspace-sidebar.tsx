@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { ROUTE_BACK, ROUTE_FORWARD } from "@/components/ui/page-transition";
+import { ROUTE_FORWARD } from "@/components/ui/page-transition";
 import { usePathname, useRouter } from "next/navigation";
 import { useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -154,7 +154,7 @@ function ItemMeta({ item, summary }: { item: NavItemView; summary: SidebarSummar
 
   if (loading) {
     return (
-      <span role="status" aria-label="Loading count" className="ml-auto flex shrink-0">
+      <span aria-hidden="true" className="ml-auto flex shrink-0">
         <Skeleton width={16} height={7} className="rounded-full" />
       </span>
     );
@@ -222,6 +222,7 @@ function NavItem({
         href={item.href}
         transitionTypes={item.view === "plans" ? [ROUTE_FORWARD] : undefined}
         aria-current={active ? "page" : undefined}
+        aria-label={expanded ? undefined : itemTooltip(item, summary)}
         onClick={onLinkClick}
         data-liquid-nav={item.view}
         style={active ? { color: "var(--primary)" } : undefined}
@@ -297,6 +298,7 @@ function AddMockRow({
           onAddMock();
         }}
         aria-current={active ? "page" : undefined}
+        aria-label={expanded ? undefined : "Log a mock"}
         data-liquid-nav="add"
         style={active ? { color: "var(--primary)" } : undefined}
         className={cn(
@@ -358,6 +360,7 @@ function PrimaryDestination({
         {...triggers}
         href={resolveHref(item.href)}
         aria-current={active ? "page" : undefined}
+        aria-label={expanded ? undefined : item.label}
         data-sidebar-primary-destination={item.view}
         onClick={() => {
           triggers.onClick?.();
@@ -580,7 +583,7 @@ export function SidebarUserMenu({
                   data-summary-plan=""
                   className="text-primary"
                 />
-                <span>planned</span>
+                <span>plan done</span>
               </span>
               <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs leading-tight text-muted-foreground">
                 <span>
@@ -988,10 +991,18 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
 
   if (disclosure.inJournal !== inJournal) setDisclosure({ inJournal, open: inJournal });
 
+  // Ask and Settings lend this frame their own list. The reader can step back to
+  // the workspace menu without leaving the page (or its unsaved edits), and the
+  // choice ends with the view that made it.
+  const [steppedOutOf, setSteppedOutOf] = useState<AppView | null>(null);
+  if (steppedOutOf !== null && steppedOutOf !== view) setSteppedOutOf(null);
+  const lendsPanel = (view === "ask" || view === "settings") && askSidebar.panel !== null;
+  const showingWorkspaceMenu = steppedOutOf === view;
+
   // The universal menu and a route-owned menu are two panels in one frame.
   // Keying by the route-owned view (not its ReactNode) keeps history updates
   // from replaying the slide while still animating every real menu change.
-  const contextualPanel = view === "ask" || view === "settings" ? askSidebar.panel : null;
+  const contextualPanel = lendsPanel && !showingWorkspaceMenu ? askSidebar.panel : null;
   const menuKey = contextualPanel?.view ?? "universal";
   const [previousMenu, setPreviousMenu] = useState<typeof menuKey>(menuKey);
   const direction =
@@ -1006,6 +1017,11 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
     const timer = window.setTimeout(() => setPreviousMenu(menuKey), reduced ? 0 : 240);
     return () => window.clearTimeout(timer);
   }, [menuKey, reduced]);
+  const panelSwitchLabel = showingWorkspaceMenu
+    ? view === "ask"
+      ? "Show your chats"
+      : "Show settings sections"
+    : "Show workspace menu";
   const journalOpen = props.journalNavigation !== undefined && expanded && disclosure.open;
   const activeRow =
     inJournal && journalOpen
@@ -1030,17 +1046,23 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
         >
           {expanded ? (
             <>
-              {(view === "ask" || view === "settings") && (
-                <Link
-                  href="/dashboard"
-                  transitionTypes={[ROUTE_BACK]}
-                  aria-label="Back to main menu"
-                  title="Back to main menu"
-                  onClick={onNavigate}
-                  className="focus-ring grid size-7 shrink-0 place-items-center rounded-[var(--radius-control)] text-muted-foreground transition-colors hover:bg-primary/[0.08] hover:text-foreground motion-reduce:transition-none"
+              {lendsPanel && (
+                <button
+                  type="button"
+                  aria-label={panelSwitchLabel}
+                  title={panelSwitchLabel}
+                  onClick={() => setSteppedOutOf(showingWorkspaceMenu ? null : view)}
+                  className={cn(
+                    "focus-ring relative grid size-7 shrink-0 place-items-center rounded-[var(--radius-control)] text-muted-foreground transition-colors hover:bg-primary/[0.08] hover:text-foreground motion-reduce:transition-none",
+                    variant === "mobile" && "before:absolute before:-inset-2 before:content-['']",
+                  )}
                 >
-                  <PlainIcon name="arrowLeft" size={14} tone="current" />
-                </Link>
+                  <PlainIcon
+                    name={showingWorkspaceMenu ? VIEW_META[view].icon : "arrowLeft"}
+                    size={14}
+                    tone="current"
+                  />
+                </button>
               )}
               <Link
                 href="/dashboard"
@@ -1110,10 +1132,12 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
                     Your chats
                   </h2>
                 )}
-                {contextualPanel.content}
+                {typeof contextualPanel.content === "function"
+                  ? contextualPanel.content({ variant, close: onNavigate })
+                  : contextualPanel.content}
               </section>
             ) : (
-              <nav aria-label={view === "settings" ? "Settings" : "Workspace"} className="py-1.5">
+              <nav aria-label="Workspace" className="py-1.5">
                 <div className={cn("px-1.5", variant === "mobile" ? "pb-grouped" : "pb-related")}>
                   <PrimaryDestinationRow
                     view={view}
@@ -1145,7 +1169,10 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
                   {NAV_GROUPS.map((group, groupIdx) => (
                     <div key={group.label}>
                       {expanded ? (
-                        <p className="mb-1 px-2 text-xs font-medium text-muted-foreground/85">
+                        <p
+                          aria-hidden="true"
+                          className="mb-1 px-2 text-xs font-medium text-muted-foreground"
+                        >
                           {group.label}
                         </p>
                       ) : (
@@ -1157,6 +1184,7 @@ export function WorkspaceSidebarBody(props: WorkspaceSidebarProps) {
                         )
                       )}
                       <ul
+                        aria-label={group.label}
                         className={cn(variant === "mobile" ? "flex flex-col gap-3" : "space-y-0.5")}
                       >
                         {group.items.map((item) => (

@@ -8,7 +8,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Reveal, RevealItem, switchBounce } from "./_lib/motion-presets";
 import { PanelCard } from "./_lib/panel";
 import { remindersSchema, type ReminderValues } from "@/features/settings/contracts";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast-stack";
@@ -29,12 +28,19 @@ import { usePanelDraft } from "@/features/settings/client/settings-guard";
  * Saying so plainly is more useful than a toggle that looks like a reminder
  * and silently never fires. Each switch below drives an on-screen signal:
  * overdue emphasis in the shell, a mock-due note on the plan surfaces, and a
- * gap-to-target note on performance views. Quiet hours suppress transient
- * toasts while you are still working.
+ * gap-to-target note on performance views.
  *
  * The preferences are one react-hook-form draft synced from the query
  * cache; the sticky save bar owns save/discard.
  */
+
+/**
+ * Quiet hours are stored and backed up, but nothing silences toasts during the
+ * window yet. Offering the control would promise something that does not happen,
+ * so it stays out of sight; the saved window is kept untouched. Turn this on
+ * once the toast stack reads the preference.
+ */
+const QUIET_HOURS_AVAILABLE: boolean = false;
 
 const EMPTY_PREFERENCES: ReminderValues = {
   overdueEmphasis: false,
@@ -74,7 +80,7 @@ export function RemindersPanel() {
     mode: "onChange",
   });
   const { control, handleSubmit, formState, watch } = form;
-  const quietEnabled = watch("quietHours.enabled");
+  const quietEnabled = QUIET_HOURS_AVAILABLE && watch("quietHours.enabled");
 
   const savePreferences = useCallback(
     async (draft: ReminderValues) => {
@@ -119,32 +125,21 @@ export function RemindersPanel() {
 
   if (!scope.exams || !saved) {
     return (
-      <PanelCard icon="bell" title="Reminders" description="Loading…">
-        <div className="h-32 animate-pulse rounded-[var(--radius-panel)] bg-muted" />
+      <PanelCard>
+        <div role="status" aria-label="Loading reminders">
+          <div className="h-32 animate-pulse rounded-[var(--radius-panel)] bg-muted" />
+        </div>
       </PanelCard>
     );
   }
 
   return (
-    <PanelCard
-      icon="bell"
-      title="Reminders"
-      description="What the workspace surfaces while you are working in it."
-    >
+    <PanelCard>
       <Reveal>
-        <div className="rounded-[var(--radius-panel)] border border-border bg-muted p-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs font-medium text-foreground">
-              These are in-app signals, not notifications.
-            </p>
-            <Badge tone="neutral">In-app only · no email</Badge>
-          </div>
-          <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-            SSC Insight runs entirely in your browser session. It cannot send a push notification,
-            an email, or a reminder while it is closed — there is no background delivery of any
-            kind. Everything below changes what you see on screen while the app is open.
-          </p>
-        </div>
+        <p className="max-w-prose border-b border-border pb-3 text-sm leading-relaxed text-muted-foreground">
+          These show on screen only while the app is open. SSC Insight never sends email or push
+          notifications.
+        </p>
 
         <div className="mt-2">
           <RevealItem>
@@ -207,26 +202,28 @@ export function RemindersPanel() {
               }
             />
           </RevealItem>
-          <RevealItem>
-            <ReminderRow
-              title="Quiet hours"
-              description="Suppress transient toasts during a window, so a late session is not interrupted by confirmations."
-              control={
-                <Controller
-                  control={control}
-                  name="quietHours.enabled"
-                  render={({ field }) => (
-                    <BouncingSwitch
-                      checked={field.value}
-                      disabled={pending}
-                      label="Quiet hours"
-                      onCheckedChange={field.onChange}
-                    />
-                  )}
-                />
-              }
-            />
-          </RevealItem>
+          {QUIET_HOURS_AVAILABLE && (
+            <RevealItem>
+              <ReminderRow
+                title="Quiet hours"
+                description="Suppress transient toasts during a window, so a late session is not interrupted by confirmations."
+                control={
+                  <Controller
+                    control={control}
+                    name="quietHours.enabled"
+                    render={({ field }) => (
+                      <BouncingSwitch
+                        checked={field.value}
+                        disabled={pending}
+                        label="Quiet hours"
+                        onCheckedChange={field.onChange}
+                      />
+                    )}
+                  />
+                }
+              />
+            </RevealItem>
+          )}
         </div>
 
         {quietEnabled && (

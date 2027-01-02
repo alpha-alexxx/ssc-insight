@@ -6,6 +6,7 @@ import { IconMorph } from "@/components/ui/icon-morph";
 import { Input, type InputProps } from "@/components/ui/input";
 import { TextMorph } from "@/components/ui/text-morph";
 import {
+  DUR,
   EASE_OUT,
   INTERACTION_FOCUS,
   INTERACTION_PRESS,
@@ -118,7 +119,7 @@ export function PasswordInput({
               if (shownProp === undefined) setOwnShown(!shown);
               onShownChange?.(!shown);
             }}
-            className={`flex items-center justify-center rounded-full text-muted-foreground cursor-pointer hover:bg-accent hover:text-foreground ${size === "sm" ? "size-5" : "size-7"} ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
+            className={`hit-area relative flex items-center justify-center rounded-full text-muted-foreground cursor-pointer hover:bg-accent hover:text-foreground ${size === "sm" ? "size-5" : "size-7"} ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
           >
             <IconMorph
               size={14}
@@ -144,7 +145,7 @@ export function PasswordInput({
                     transform: score >= step ? "scaleX(1)" : "scaleX(0)",
                     transition: reduced
                       ? "none"
-                      : `transform 420ms ${EASE_OUT} ${score >= step ? (step - 1) * 50 : 0}ms, background-color 300ms`,
+                      : `transform ${DUR.view} ${EASE_OUT}, background-color ${DUR.quick}`,
                   }}
                 />
               </span>

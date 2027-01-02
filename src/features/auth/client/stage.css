@@ -313,7 +313,8 @@
   padding-inline: var(--space-related);
 }
 .oz-fields [id$="-error"],
-.oz-fields [role="alert"] {
+.oz-fields [role="alert"],
+.oz-error-inline {
   color: color-mix(in oklab, var(--destructive) 75%, var(--foreground));
 }
 .oz-action {
@@ -556,6 +557,17 @@
   color: var(--primary-foreground);
   font-size: 14px;
   border-radius: var(--radius-panel);
+}
+
+.oz-page .oz-secondary-action {
+  display: inline-flex;
+  align-items: center;
+}
+
+@media (pointer: coarse) {
+  .oz-page .oz-secondary-action {
+    min-height: var(--tap-min);
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

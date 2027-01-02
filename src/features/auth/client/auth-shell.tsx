@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useThemePrefs } from "@/components/ui/theme-style-provider";
 import {
+  useCallback,
   createContext,
   startTransition,
   useContext,
@@ -22,6 +23,32 @@ import type { Task } from "@/features/auth/client/transition";
 
 type Destination = "/sign-in" | "/sign-up";
 const SwitchAccount = createContext<((href: Destination) => void) | null>(null);
+
+type InternalBack = { onBack: () => void; disabled: boolean };
+const AuthBack = createContext<((back: InternalBack) => () => void) | null>(null);
+const AuthStepFocus = createContext<((touched: boolean) => void) | null>(null);
+
+/** Reset heading focus deliberately for an internal recovery step such as success. */
+export function useAuthStepFocus() {
+  return useContext(AuthStepFocus);
+}
+
+/** Give the prominent corner Back button the same one-step meaning as the active form. */
+export function useInternalAuthBack(
+  onBack: (() => void) | null,
+  disabled = false,
+  resetTouched = false,
+) {
+  const register = useContext(AuthBack);
+  useEffect(
+    () => (onBack && register ? register({ onBack, disabled }) : undefined),
+    [onBack, disabled, register],
+  );
+  const attemptFocus = useContext(AuthStepFocus);
+  useEffect(() => {
+    if (resetTouched) attemptFocus?.(false);
+  }, [attemptFocus, resetTouched]);
+}
 
 /** Preserve normal link behaviour for modified clicks and when motion is disabled. */
 export function AccountLink({ href, children }: { href: Destination; children: ReactNode }) {
@@ -47,12 +74,21 @@ export function AuthShell({ children }: { children: ReactNode }) {
   const { resolvedMode, setMode } = useThemePrefs();
   const reduced = useInteractionReducedMotion();
   const frame = useRef<HTMLDivElement>(null);
+  const attemptRef = useRef(false);
+  const attemptFocus = useCallback((touched: boolean) => {
+    attemptRef.current = touched;
+  }, []);
   const active = useRef<ReturnType<typeof playSweep> | null>(null);
   const backPending = useRef(false);
   const backReset = useRef<number | null>(null);
   const backFallback = useRef<number | null>(null);
   const backCleanup = useRef<(() => void) | null>(null);
   const [busy, setBusy] = useState(false);
+  const [internalBack, setInternalBack] = useState<InternalBack | null>(null);
+  const registerBack = useCallback((registration: InternalBack) => {
+    setInternalBack(registration);
+    return () => setInternalBack((current) => (current === registration ? null : current));
+  }, []);
   const route: Task =
     pathname === "/sign-up" ? "sign-up" : pathname === "/forgot-password" ? "reset" : "sign-in";
   const [task, showTask] = useOptimistic<Task>(route);
@@ -93,7 +129,11 @@ export function AuthShell({ children }: { children: ReactNode }) {
     const root = frame.current;
     if (busy || !root || previous.current === route) return;
     const focus = () => {
-      const heading = root.querySelector<HTMLElement>(".oz-task h1");
+      if (attemptRef.current) return;
+      attemptRef.current = true;
+      const heading = root.querySelector<HTMLElement>(
+        ".oz-task h1, .oz-panel .oz-step .oz-heading h1, .oz-card .oz-step .oz-heading h1",
+      );
       if (!heading) return;
       previous.current = route;
       observer.disconnect();
@@ -182,23 +222,27 @@ export function AuthShell({ children }: { children: ReactNode }) {
   return (
     <div className="oz-page">
       <div ref={frame} className="oz-frame">
-        <Stage
-          task={task}
-          onBack={goBack}
-          busy={busy}
-          reduced={reduced}
-          dark={resolvedMode === "dark"}
-          toggleTheme={setMode}
-          logo={
-            <Link href="/" aria-label="Orbit Zone home">
-              <OrbitLogo />
-            </Link>
-          }
-        >
-          <SwitchAccount.Provider value={reduced ? null : navigate}>
-            {task === route ? children : <AuthLoading task={task} />}
-          </SwitchAccount.Provider>
-        </Stage>
+        <AuthStepFocus.Provider value={attemptFocus}>
+          <AuthBack.Provider value={registerBack}>
+            <Stage
+              task={task}
+              onBack={internalBack ? internalBack.onBack : goBack}
+              busy={busy || internalBack?.disabled === true}
+              reduced={reduced}
+              dark={resolvedMode === "dark"}
+              toggleTheme={setMode}
+              logo={
+                <Link href="/" aria-label="Orbit Zone home">
+                  <OrbitLogo />
+                </Link>
+              }
+            >
+              <SwitchAccount.Provider value={reduced ? null : navigate}>
+                {task === route ? children : <AuthLoading task={task} />}
+              </SwitchAccount.Provider>
+            </Stage>
+          </AuthBack.Provider>
+        </AuthStepFocus.Provider>
       </div>
     </div>
   );

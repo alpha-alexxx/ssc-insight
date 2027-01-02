@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { DUR } from "@/components/ui/ui-interaction-motion";
 
 /* ─────────────────────────────────────────────────────────
  * FLOATING: what every popover, menu and tooltip shares
@@ -25,6 +26,7 @@ const TOKENS = [
   "--popover",
   "--popover-foreground",
   "--border",
+  "--input",
   "--accent",
   "--accent-foreground",
   "--primary",
@@ -49,6 +51,23 @@ export function findFloatingPortal(anchor: Element | null): Element {
     node = node.parentElement;
   }
   return document.body;
+}
+
+/**
+ * `findFloatingPortal` for a surface that mounts and unmounts: null until the target is known,
+ * so gate `useFloating`'s `open` and the portal itself on it.
+ */
+export function useFloatingPortal(
+  mounted: boolean,
+  anchor: React.RefObject<Element | null>,
+): Element | null {
+  const [target, setTarget] = React.useState<Element | null>(null);
+  React.useLayoutEffect(() => {
+    // The target depends on where the anchor sits in the document, which only exists after commit.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setTarget(mounted ? findFloatingPortal(anchor.current) : null);
+  }, [mounted, anchor]);
+  return target;
 }
 
 /** The anchor's theme tokens as inline styles for something portalled out of its tree. */
@@ -247,7 +266,7 @@ export function useDismiss(
   }, [open]);
 }
 
-/** The entry pose for a surface on `side`: it comes 6px from the anchor, 0.96 and blurred. */
+/** The entry pose for a surface on `side`: it comes 6px from the anchor, at 0.96. */
 export function enterStyle(
   shown: boolean,
   side: Side,
@@ -267,12 +286,11 @@ export function enterStyle(
     opacity: shown ? 1 : 0,
     translate: shown || reduced ? "0 0" : shift,
     scale: shown || reduced ? "1" : "0.96",
-    filter: shown || reduced ? "blur(0px)" : "blur(4px)",
     transition: reduced
       ? "opacity 120ms ease-out"
       : shown
-        ? `opacity 220ms ${ease}, translate 320ms ${ease}, scale 320ms ${ease}, filter 220ms ${ease}`
-        : `opacity 140ms ${ease}, translate 180ms ${ease}, scale 180ms ${ease}, filter 140ms ${ease}`,
+        ? `opacity ${DUR.enter} ${ease}, translate ${DUR.view} ${ease}, scale ${DUR.view} ${ease}`
+        : `opacity ${DUR.quick} ${ease}, translate ${DUR.exit} ${ease}, scale ${DUR.exit} ${ease}`,
   };
 }
 

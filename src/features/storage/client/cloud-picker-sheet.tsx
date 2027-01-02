@@ -1,8 +1,21 @@
 "use client";
 
 import * as React from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Sheet } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { toast } from "@/components/ui/toast-stack";
+import { api } from "@/platform/http/browser-api-client";
+import { invalidateWorkspaceSummary } from "@/features/workspace/summary-queries";
 import { useCloudFiles } from "@/features/storage/client/use-cloud-files";
 import { useUploadSurface } from "@/features/storage/client/cloud-upload-provider";
 import type { CloudFileView } from "@/features/storage/file-view";
@@ -36,6 +49,7 @@ export interface CloudPickerSheetProps {
 }
 
 export function CloudPickerSheet({ open, onOpenChange, seats, onAdd }: CloudPickerSheetProps) {
+  const queryClient = useQueryClient();
   // The picker is deliberately FLAT: one searchable list across every folder.
   // Breadcrumbs in a 560px sheet would cost more than they explain, and the
   // question here is "which screenshot", not "where does it live".
@@ -55,6 +69,8 @@ export function CloudPickerSheet({ open, onOpenChange, seats, onAdd }: CloudPick
   const [failure, setFailure] = React.useState<string | null>(null);
   /** The card being previewed; the stage renders over the sheet. */
   const [stageFile, setStageFile] = React.useState<CloudFileView | null>(null);
+  const [pendingDelete, setPendingDelete] = React.useState<string[] | null>(null);
+  const [deleting, setDeleting] = React.useState(false);
 
   // A prop-driven reset, written as React's "adjust state when a prop changes":
   // comparing the previous value in state (not a ref) so a re-render happens
@@ -67,8 +83,53 @@ export function CloudPickerSheet({ open, onOpenChange, seats, onAdd }: CloudPick
       setSelected([]);
       setQuery("");
       setFailure(null);
+      setPendingDelete(null);
     }
   }
+
+  const confirmDelete = async () => {
+    if (!pendingDelete?.length || deleting) return;
+    const ids = pendingDelete;
+    setDeleting(true);
+    setFailure(null);
+    try {
+      await cloud.remove(ids);
+      setSelected((current) => current.filter((id) => !ids.includes(id)));
+      setPendingDelete(null);
+      toast("Moved to Trash", {
+        description:
+          ids.length === 1
+            ? "The file can be restored for 15 days."
+            : `${ids.length} files can be restored for 15 days.`,
+        action: {
+          label: "Undo",
+          onClick: () => {
+            void api("/api/trash/restore", {
+              method: "POST",
+              body: JSON.stringify({
+                items: ids.map((id) => ({ kind: "file", id })),
+              }),
+            })
+              .then(async () => {
+                await cloud.refresh();
+                await invalidateWorkspaceSummary(queryClient);
+              })
+              .catch(() =>
+                toast("That restore didn't go through", {
+                  type: "error",
+                  description: "The files are still in Trash — try again from there.",
+                }),
+              );
+          },
+        },
+      });
+    } catch (error: unknown) {
+      setFailure(error instanceof Error ? error.message : "Those files could not be deleted.");
+      setPendingDelete(null);
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const chosen = cloud.files.filter((file) => selected.includes(file.id));
   const visibleFiles = cloud.files.filter(
@@ -166,13 +227,9 @@ export function CloudPickerSheet({ open, onOpenChange, seats, onAdd }: CloudPick
                   );
                 });
             }}
+            keyboardDelete={false}
             onDelete={(ids) => {
-              setSelected((current) => current.filter((id) => !ids.includes(id)));
-              void cloud.remove(ids).catch((error: unknown) => {
-                setFailure(
-                  error instanceof Error ? error.message : "Those files could not be deleted.",
-                );
-              });
+              if (ids.length) setPendingDelete(ids);
             }}
             onOpen={(file) => {
               // Clicking a card previews it — checking the screenshot before
@@ -189,10 +246,46 @@ export function CloudPickerSheet({ open, onOpenChange, seats, onAdd }: CloudPick
         onClose={() => setStageFile(null)}
         onRename={(id, name) => void cloud.rename(id, name)}
         onDelete={(ids) => {
-          setSelected((current) => current.filter((id) => !ids.includes(id)));
-          void cloud.remove(ids).catch(() => undefined);
+          if (ids.length) setPendingDelete(ids);
         }}
       />
+
+      <Dialog
+        open={pendingDelete !== null}
+        onOpenChange={(next) => {
+          if (!next && !deleting) setPendingDelete(null);
+        }}
+      >
+        <DialogContent size="sm">
+          <DialogHeader>
+            <DialogTitle>
+              Move {pendingDelete?.length === 1 ? "file" : `${pendingDelete?.length ?? 0} files`} to
+              Trash?
+            </DialogTitle>
+            <DialogDescription>
+              {pendingDelete?.length === 1
+                ? "This file will move to Trash for 15 days and can be restored anytime before it expires."
+                : "These files will move to Trash for 15 days and can be restored anytime before they expire."}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button type="button" variant="outline" disabled={deleting}>
+                Cancel
+              </Button>
+            </DialogClose>
+            <Button
+              type="button"
+              variant="destructive"
+              loading={deleting}
+              disabled={deleting}
+              onClick={() => void confirmDelete()}
+            >
+              Move to Trash
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Sheet>
   );
 }

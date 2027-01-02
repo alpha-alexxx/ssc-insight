@@ -42,7 +42,7 @@ export interface ThemeToggleProps extends Omit<React.HTMLAttributes<HTMLDivEleme
 const EASE = "cubic-bezier(0.16,1,0.3,1)";
 const THROW = "cubic-bezier(0.34,1.36,0.64,1)";
 const FOCUS =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 const OPTIONS: { value: Theme; label: string }[] = [
   { value: "light", label: "Light" },
   { value: "system", label: "System" },

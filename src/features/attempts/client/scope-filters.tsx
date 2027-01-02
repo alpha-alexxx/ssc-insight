@@ -182,30 +182,80 @@ export function ScopeFilters({
       {/* Active filters stay visible and reversible: a figure the user cannot
           explain is worse than no figure. */}
       {filterActive && (
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[12px] text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-muted-foreground">
           <span>Filtered</span>
-          {[
-            scopeActive
-              ? `scope: ${SCOPES.find((option) => option.id === scope)?.label ?? scope}`
-              : null,
-            typeActive
-              ? `type: ${
-                  SCOPES.find((option) => option.id === (filters.type ?? "all"))?.label ??
-                  filters.type
-                }`
-              : null,
-            filters.platform?.length ? filters.platform.join(", ") : null,
-            filters.from ? `from ${filters.from}` : null,
-            filters.to ? `to ${filters.to}` : null,
-            mode === "type" && filters.subject?.length
-              ? filters.subject.map((id) => SUBJECTS[id as SubjectId]?.short ?? id).join(", ")
-              : null,
-            mode === "type" && filters.tier && filters.tier !== "all" ? filters.tier : null,
-          ]
-            .filter(Boolean)
-            .map((label) => (
-              <Badge key={String(label)} tone="neutral" size="sm">
-                {String(label)}
+          {(
+            [
+              scopeActive
+                ? {
+                    key: "scope",
+                    label: `scope: ${SCOPES.find((option) => option.id === scope)?.label ?? scope}`,
+                    clear: () => setScope(DEFAULT_SCOPE),
+                  }
+                : null,
+              typeActive
+                ? {
+                    key: "type",
+                    label: `type: ${
+                      SCOPES.find((option) => option.id === (filters.type ?? "all"))?.label ??
+                      filters.type
+                    }`,
+                    clear: () => changeFilter("type", "all"),
+                  }
+                : null,
+              filters.platform?.length
+                ? {
+                    key: "platform",
+                    label: filters.platform.join(", "),
+                    clear: () => setFilters((f) => ({ ...f, platform: undefined })),
+                  }
+                : null,
+              filters.from
+                ? {
+                    key: "from",
+                    label: `from ${filters.from}`,
+                    clear: () => setFilters((f) => ({ ...f, from: "" })),
+                  }
+                : null,
+              filters.to
+                ? {
+                    key: "to",
+                    label: `to ${filters.to}`,
+                    clear: () => setFilters((f) => ({ ...f, to: "" })),
+                  }
+                : null,
+              mode === "type" && filters.subject?.length
+                ? {
+                    key: "subject",
+                    label: filters.subject
+                      .map((id) => SUBJECTS[id as SubjectId]?.short ?? id)
+                      .join(", "),
+                    clear: () => setFilters((f) => ({ ...f, subject: undefined })),
+                  }
+                : null,
+              mode === "type" && filters.tier && filters.tier !== "all"
+                ? {
+                    key: "tier",
+                    label: tiers.find((t) => t.id === filters.tier)?.label ?? filters.tier,
+                    clear: () => changeFilter("tier", "all"),
+                  }
+                : null,
+            ] as ({ key: string; label: string; clear: () => void } | null)[]
+          )
+            .filter((item): item is { key: string; label: string; clear: () => void } =>
+              Boolean(item),
+            )
+            .map((item) => (
+              <Badge key={item.key} tone="neutral" size="sm" className="gap-1 pr-1">
+                <span>{item.label}</span>
+                <button
+                  type="button"
+                  onClick={item.clear}
+                  aria-label={`Remove ${item.label} filter`}
+                  className="inline-flex size-4 cursor-pointer items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [@media(pointer:coarse)]:size-7"
+                >
+                  <PlainIcon name="close" size={10} />
+                </button>
               </Badge>
             ))}
           {onReset && (

@@ -147,42 +147,52 @@ export function usePlanData() {
 
   // Same contract as before: the write starts immediately, errors are
   // surfaced as a toast + rollback, and the returned promise never rejects.
+  /* Each write resolves true only after the server confirmed it, so callers
+     can keep drafts open and avoid optimistic success messages. */
   const updateTask = useCallback(
-    async (key: string, patch: TaskPatchInput) => {
+    async (key: string, patch: TaskPatchInput): Promise<boolean> => {
       try {
         await updateTaskMut.mutateAsync({ key, patch });
+        return true;
       } catch {
         // Already surfaced by onError.
+        return false;
       }
     },
     [updateTaskMut],
   );
   const toggleChecklist = useCallback(
-    async (day: number, itemId: string, done: boolean) => {
+    async (day: number, itemId: string, done: boolean): Promise<boolean> => {
       try {
         await toggleChecklistMut.mutateAsync({ day, itemId, done });
+        return true;
       } catch {
         // Already surfaced by onError.
+        return false;
       }
     },
     [toggleChecklistMut],
   );
   const toggleDayRevision = useCallback(
-    async (day: number, revisionIndex: number, done: boolean) => {
+    async (day: number, revisionIndex: number, done: boolean): Promise<boolean> => {
       try {
         await toggleDayRevisionMut.mutateAsync({ day, revisionIndex, done });
+        return true;
       } catch {
         // Already surfaced by onError.
+        return false;
       }
     },
     [toggleDayRevisionMut],
   );
   const saveDayNotes = useCallback(
-    async (day: number, notes: string) => {
+    async (day: number, notes: string): Promise<boolean> => {
       try {
         await saveDayNotesMut.mutateAsync({ day, notes });
+        return true;
       } catch {
         // Already surfaced by onError.
+        return false;
       }
     },
     [saveDayNotesMut],

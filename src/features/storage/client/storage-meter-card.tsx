@@ -3,6 +3,16 @@
 import * as React from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button, type ActionStatus } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogBody,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Icon } from "@/components/ui/icon";
 import { NumberRoll } from "@/components/ui/number-roll";
 import { ProgressRing } from "@/components/ui/progress-ring";
@@ -59,6 +69,7 @@ export function StorageMeterCard({
   className?: string;
 }) {
   const [status, setStatus] = React.useState<ActionStatus>("idle");
+  const [confirmOpen, setConfirmOpen] = React.useState(false);
 
   const totals = bucketTotals(summary);
   const stored = summary.reduce((sum, each) => sum + each.bytes, 0);
@@ -83,6 +94,7 @@ export function StorageMeterCard({
     try {
       await onCleanUp();
       setStatus("success");
+      setConfirmOpen(false);
     } catch {
       // The route already raised a toast with the server's own sentence; the
       // button only needs to stop pretending it worked.
@@ -206,7 +218,7 @@ export function StorageMeterCard({
       {showCleanUp ? (
         <Button
           type="button"
-          variant="primary"
+          variant="destructive"
           size="md"
           status={status}
           statusLabels={{
@@ -217,7 +229,7 @@ export function StorageMeterCard({
           }}
           disabled={status === "pending"}
           onReset={() => setStatus("idle")}
-          onClick={() => void runCleanUp()}
+          onClick={() => setConfirmOpen(true)}
           className="w-full"
         />
       ) : trash.files === 0 ? (
@@ -225,6 +237,68 @@ export function StorageMeterCard({
            missing button reads as a broken one. */
         <p className="text-xs text-muted-foreground">Trash is empty — nothing to reclaim.</p>
       ) : null}
+
+      <Dialog
+        open={confirmOpen}
+        onOpenChange={(next) => {
+          if (!next && status !== "pending") setConfirmOpen(false);
+        }}
+      >
+        <DialogContent size="sm">
+          <DialogHeader>
+            <DialogTitle>Empty entire Trash?</DialogTitle>
+            <DialogDescription>
+              Every record currently in Trash will be erased immediately. Export a backup first if
+              you might need any of them.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogBody>
+            <div className="overflow-hidden rounded-xl border border-border/80 bg-accent/40 shadow-2xs">
+              <div className="flex items-center gap-2.5 p-2.5">
+                <span
+                  aria-hidden="true"
+                  className="grid size-8 shrink-0 place-items-center rounded-xl border border-border bg-background text-foreground shadow-2xs"
+                >
+                  <Icon name="trash" size={15} className="text-destructive" />
+                </span>
+                <div className="grid min-w-0 flex-1 text-left">
+                  <span className="truncate text-xs font-semibold leading-tight text-foreground">
+                    {trash.files} trashed {trash.files === 1 ? "file" : "files"} (
+                    {formatBytes(trash.bytes)}) &amp; all other Trash
+                  </span>
+                  <span className="mt-0.5 text-xs leading-tight text-muted-foreground">
+                    Mocks, tasks, custom exams, groups, cloud files, journal entries, and letters
+                  </span>
+                </div>
+                <span className="shrink-0 rounded-md bg-warning/15 px-1.5 py-0.5 text-xs font-semibold tracking-tight text-warning">
+                  Irreversible
+                </span>
+              </div>
+              <div className="h-px w-full bg-border/70" aria-hidden="true" />
+              <div className="flex items-center gap-2 bg-background/50 px-2.5 py-2 text-xs text-muted-foreground">
+                <Icon name="clock" size={14} className="shrink-0" />
+                <span>This action is immediate and cannot be undone.</span>
+              </div>
+            </div>
+          </DialogBody>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button type="button" variant="outline" disabled={status === "pending"}>
+                Cancel
+              </Button>
+            </DialogClose>
+            <Button
+              type="button"
+              variant="destructive"
+              loading={status === "pending"}
+              disabled={status === "pending"}
+              onClick={() => void runCleanUp()}
+            >
+              Empty Trash
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

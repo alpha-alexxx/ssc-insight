@@ -15,6 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { StorageMeterCard } from "@/features/storage/client/storage-meter-card";
 import { api } from "@/platform/http/browser-api-client";
 import { FILES_KEY, librarySummaryQuery } from "@/features/storage/queries";
+import { trashKeys } from "@/features/recovery/queries";
 import { invalidateWorkspaceSummary } from "@/features/workspace/summary-queries";
 import type { LibrarySummary } from "@/features/storage/file-view";
 import { toast } from "@/components/ui/toast-stack";
@@ -45,6 +46,7 @@ export function StorageUsageDialog({
       await api("/api/trash/purge", { method: "POST" });
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: FILES_KEY }),
+        queryClient.invalidateQueries({ queryKey: trashKeys.all }),
         invalidateWorkspaceSummary(queryClient),
       ]);
       toast("Trash emptied", {

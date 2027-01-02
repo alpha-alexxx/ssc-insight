@@ -31,13 +31,14 @@ export function TaskStatusButton({
   className?: string;
 }) {
   const display = statusOf(task, today) as PersonalTaskDisplayStatus;
-  const next = nextStatus(display) as TaskStatus;
+  /* Transitions come from the stored status; overdue only decorates it. */
+  const next = nextStatus(task.status) as TaskStatus;
   return (
     <button
       type="button"
       disabled={pending}
       onClick={() => onCycle(next)}
-      aria-label={`Status: ${STATUS_META[display].label}. Activate to mark ${STATUS_META[next].label.toLowerCase()}.`}
+      aria-label={`${task.title} — status: ${STATUS_META[display].label}. Activate to mark ${STATUS_META[next].label.toLowerCase()}.`}
       title={`Status: ${STATUS_META[display].label} — click for ${STATUS_META[next].label}`}
       className={cn(
         "relative flex size-7 shrink-0 items-center justify-center rounded-full transition-transform after:absolute after:-inset-2 after:content-[''] hover:scale-110 motion-reduce:transition-none motion-reduce:hover:scale-100",

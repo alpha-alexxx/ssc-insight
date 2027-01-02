@@ -190,8 +190,8 @@ export function Glass({ open }: { open: boolean }) {
       menu.style.clipPath = spreadDone ? "none" : clip;
       menu.style.transform = transform;
       menu.style.opacity = String(clamp(glass));
-      menu.style.visibility = p > 0.001 ? "visible" : "hidden";
-      menu.style.pointerEvents = open && p > 0.62 ? "auto" : "none";
+      menu.style.visibility = open || p > 0.001 ? "visible" : "hidden";
+      menu.style.pointerEvents = open ? "auto" : "none";
       menu.style.setProperty("--unfold", String(p));
       menu.style.setProperty("-webkit-backdrop-filter", settled ? "" : "none");
       menu.style.setProperty("backdrop-filter", settled ? "" : "none");
@@ -362,7 +362,7 @@ export function Glass({ open }: { open: boolean }) {
     }
     direction.current = mode;
     const start = progress.current;
-    const duration = (mode === "open" ? 940 : 820) * Math.abs(target - start);
+    const duration = (mode === "open" ? 250 : 200) * Math.abs(target - start);
     const started = performance.now();
     let frame = 0;
     draw(start, mode);

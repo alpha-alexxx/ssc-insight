@@ -16,7 +16,8 @@ import { Dropzone, type DropzoneHandle } from "@/components/ui/dropzone";
 import { BACKUP_MAX_BYTES } from "@/features/backup/backup-plan";
 import { useBackupImport } from "./use-backup-import";
 import { SettingsView } from "./settings-view";
-import type { SettingsSection } from "./sections";
+import type { ExportKind, ExportState } from "./data-panel";
+import { toast } from "@/components/ui/toast-stack";
 
 /**
  * Client shell for `/settings`.
@@ -27,25 +28,16 @@ import type { SettingsSection } from "./sections";
  * which used to live in the workspace shell because the hidden file input was
  * rendered there.
  */
-export function SettingsRoute({
-  userName,
-  userEmail,
-  initialSection,
-}: {
-  userName: string;
-  userEmail: string;
-  /**
-   * The tab named by `?section=`, resolved on the server. Passing it down is
-   * what keeps the first paint and the hydrated tree on the same tab.
-   */
-  initialSection?: SettingsSection;
-}) {
+export function SettingsRoute({ userName, userEmail }: { userName: string; userEmail: string }) {
   const fileRef = useRef<DropzoneHandle>(null);
   const [busy, setBusy] = useState(false);
+  const [exportState, setExportState] = useState<ExportState>({ status: "idle" });
   const resetFile = useCallback(() => fileRef.current?.clear(), []);
 
   const download = useCallback(
-    async (format: "json" | "csv", includeJournal = false): Promise<boolean> => {
+    async (kind: ExportKind, includeJournal = false): Promise<boolean> => {
+      const format = kind === "csv" ? "csv" : "json";
+      setExportState({ status: "pending", kind });
       try {
         const response = await fetch(
           `/api/backup?format=${format}&includeJournal=${includeJournal}`,
@@ -71,9 +63,19 @@ export function SettingsRoute({
         anchor.download =
           format === "json" ? `ssc-insight-backup-${date}.json` : `ssc-insight-export-${date}.csv`;
         anchor.click();
-        URL.revokeObjectURL(url);
+        // Some browsers start reading the blob only after the click has returned.
+        window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+        setExportState({ status: "idle" });
         return true;
-      } catch {
+      } catch (error) {
+        setExportState({
+          status: "error",
+          kind,
+          message:
+            error instanceof Error && error.message && !(error instanceof TypeError)
+              ? error.message
+              : "The server couldn't be reached. Check your connection.",
+        });
         return false;
       }
     },
@@ -85,25 +87,33 @@ export function SettingsRoute({
     window.location.reload();
   }, []);
 
+  const downloadSafetyCopy = useCallback(() => download("safety"), [download]);
+  const exportCopy = useCallback(
+    async (format: "json" | "csv", includeJournal?: boolean) => {
+      if (!(await download(format, includeJournal))) return;
+      toast.success(format === "json" ? "JSON backup downloaded" : "CSV downloaded", {
+        description: "Look in your browser's downloads.",
+      });
+    },
+    [download],
+  );
+
   const backup = useBackupImport({
-    download,
+    downloadSafetyCopy,
     refresh: reloadSettings,
     onTargetApplied: () => void reloadSettings(),
     setBusy,
     resetFile,
   });
 
-  const saveTarget = useCallback(async () => true, []);
-
   return (
     <>
       <SettingsView
         userName={userName}
         userEmail={userEmail}
-        initialSectionOverride={initialSection}
-        saveTarget={saveTarget}
         busy={busy}
-        onDownload={(format, includeJournal) => void download(format, includeJournal)}
+        exportState={exportState}
+        onDownload={(format, includeJournal) => void exportCopy(format, includeJournal)}
         fileInput={
           <Dropzone
             ref={fileRef}

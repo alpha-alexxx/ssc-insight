@@ -7,6 +7,8 @@ import { cn } from "@/components/ui/class-names";
 import { useIconDrive } from "@/components/ui/icon-drive";
 import { TextMorph } from "@/components/ui/text-morph";
 import {
+  DUR,
+  DUR_MS,
   EASE_OUT,
   INTERACTION_PRESS,
   interactionIcon,
@@ -25,7 +27,10 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   size?: ButtonSize;
   loading?: boolean;
   status?: ActionStatus;
-  /** Custom labels for each state when using status/async flows. */
+  /**
+   * Custom labels for each state when using status/async flows. Without a `pending` label the
+   * button keeps its own children while it works.
+   */
   statusLabels?: Partial<Record<ActionStatus, string>>;
   /** Automatically reset back to idle after success/error (ms). Default 1800ms. */
   resetAfter?: number;
@@ -86,15 +91,27 @@ const useReducedMotion = () =>
     () => false,
   );
 
-const DEFAULT_LABELS: Record<ActionStatus, string> = {
-  idle: "Save",
-  pending: "Saving",
-  success: "Saved",
+/**
+ * Outcome words that are true of any action. There is no pending word here on purpose: the
+ * button cannot know whether it is saving, deleting or retrying, so without
+ * `statusLabels.pending` it keeps the caller's own label beside the spinner.
+ */
+const DEFAULT_LABELS: Partial<Record<ActionStatus, string>> = {
+  success: "Done",
   error: "Try again",
 };
 
+/** The words inside a label, for the live region. */
+function textOf(node: React.ReactNode): string {
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(textOf).join("");
+  if (React.isValidElement<{ children?: React.ReactNode }>(node))
+    return textOf(node.props.children);
+  return "";
+}
+
 /**
- * Hairline Button: high-craft tactile action primitive with rounded-xl pill geometry,
+ * Hairline Button: high-craft tactile action primitive on the shared control radius,
  * StatusButton visual parity, self-drawing checkmark morphs, TextMorph label transitions,
  * and error shake physics.
  */
@@ -125,15 +142,14 @@ export function Button({
   const currentStatus: ActionStatus = status ?? (loading ? "pending" : "idle");
   const isAsyncFlow = status !== undefined || loading;
 
-  // Resolve current text label
-  const idleLabel = typeof children === "string" ? children : DEFAULT_LABELS.idle;
-  const labels: Record<ActionStatus, string> = {
-    idle: statusLabels?.idle ?? idleLabel,
-    pending: statusLabels?.pending ?? DEFAULT_LABELS.pending,
-    success: statusLabels?.success ?? DEFAULT_LABELS.success,
-    error: statusLabels?.error ?? DEFAULT_LABELS.error,
-  };
-  const activeLabel = labels[currentStatus];
+  // A status may bring its own words; otherwise the caller's label stays.
+  const statusLabel = isAsyncFlow
+    ? (statusLabels?.[currentStatus] ?? DEFAULT_LABELS[currentStatus])
+    : undefined;
+  const announcement =
+    currentStatus === "idle"
+      ? ""
+      : (statusLabel ?? [textOf(children), "in progress"].filter(Boolean).join(", "));
 
   // Auto-reset timer for success or error states
   React.useEffect(() => {
@@ -153,7 +169,7 @@ export function Button({
         { transform: "translateX(-0.15em)" },
         { transform: "none" },
       ],
-      { duration: 380, easing: "ease-out" },
+      { duration: DUR_MS.view, easing: "ease-out" },
     );
   }, [currentStatus, reduced]);
 
@@ -241,7 +257,7 @@ export function Button({
                 marginInlineEnd: showLeadingSlot ? "var(--button-icon-gap)" : 0,
                 transition: reduced
                   ? "none"
-                  : `inline-size 360ms ${EASE_OUT}, margin-inline-end 360ms ${EASE_OUT}`,
+                  : `inline-size ${DUR.view} ${EASE_OUT}, margin-inline-end ${DUR.view} ${EASE_OUT}`,
               }}
             >
               {(Object.keys(icons) as ActionStatus[]).map((st) => (
@@ -274,15 +290,17 @@ export function Button({
           {/* Text Label: uses TextMorph for silky label transitions */}
           {size !== "icon" && (
             <span className="inline-flex items-center whitespace-nowrap">
-              {compactLabel && currentStatus === "idle" ? (
+              {statusLabel !== undefined ? (
+                <TextMorph>{statusLabel}</TextMorph>
+              ) : compactLabel ? (
                 <>
                   <span className="sm:hidden">{compactLabel}</span>
                   <span className="hidden sm:inline">
                     {typeof children === "string" ? <TextMorph>{children}</TextMorph> : children}
                   </span>
                 </>
-              ) : typeof children === "string" || isAsyncFlow ? (
-                <TextMorph>{activeLabel}</TextMorph>
+              ) : typeof children === "string" ? (
+                <TextMorph>{children}</TextMorph>
               ) : (
                 children
               )}
@@ -305,7 +323,7 @@ export function Button({
       {/* Screen Reader live region outside button */}
       {isAsyncFlow && (
         <span role="status" aria-live="polite" className="sr-only">
-          {currentStatus === "idle" ? "" : activeLabel}
+          {announcement}
         </span>
       )}
     </>

@@ -17,6 +17,7 @@ import {
   type TokenEnter,
   type TokenSnapshot,
 } from "@/components/ui/hooks/use-token-flip";
+import { DUR } from "@/components/ui/ui-interaction-motion";
 
 /* ─────────────────────────────────────────────────────────
  * TAG INPUT: the To field, the invite field, the labels field
@@ -194,20 +195,17 @@ const useReducedMotion = () =>
 const swap = (on: boolean, reduced: boolean): React.CSSProperties => ({
   opacity: on ? 1 : 0,
   transform: on ? "none" : "scale(0.6)",
-  filter: on ? "none" : "blur(3px)",
-  transition: reduced
-    ? "none"
-    : `opacity 240ms ${EASE}, transform 380ms ${EASE}, filter 240ms ${EASE}`,
+  transition: reduced ? "none" : `opacity ${DUR.quick} ${EASE}, transform ${DUR.view} ${EASE}`,
 });
 
 const shellStyle = (error: boolean, selected: boolean): React.CSSProperties => ({
   background: error
-    ? "color-mix(in oklab, #ef4444 7%, var(--background))"
+    ? "color-mix(in oklab, var(--destructive) 7%, var(--background))"
     : selected
       ? "var(--accent)"
       : "var(--background)",
   boxShadow: error
-    ? `inset 0 0 0 1px color-mix(in oklab, #ef4444 ${selected ? 75 : 45}%, transparent)`
+    ? `inset 0 0 0 1px color-mix(in oklab, var(--destructive) ${selected ? 75 : 45}%, transparent)`
     : selected
       ? "inset 0 0 0 1px color-mix(in oklab, var(--ring) 70%, transparent)"
       : "inset 0 0 0 1px var(--border)",
@@ -349,8 +347,8 @@ function GhostChip({ ghost, onDone }: { ghost: Ghost; onDone: (ghost: Ghost) => 
     <span
       ref={ref}
       aria-hidden="true"
-      className={`pointer-events-none absolute flex items-center whitespace-nowrap will-change-transform ${carry ? "text-[13.5px]" : "rounded-full px-2.5 text-[13px]"} ${
-        ghost.error ? "text-red-600 dark:text-red-400" : "text-foreground"
+      className={`pointer-events-none absolute flex items-center whitespace-nowrap will-change-transform ${carry ? "text-body" : "rounded-full px-2.5 text-[13px]"} ${
+        ghost.error ? "text-destructive" : "text-foreground"
       }`}
       style={{
         left: ghost.box.x,
@@ -1122,9 +1120,9 @@ export function TagInput({
   const hidden = new Set(cut?.hidden ?? []);
   const tone =
     line?.tone === "error"
-      ? "text-red-600 dark:text-red-400"
+      ? "text-destructive"
       : line?.tone === "warn"
-        ? "text-amber-700 dark:text-amber-400"
+        ? "text-warning"
         : "text-muted-foreground";
 
   return (
@@ -1160,9 +1158,7 @@ export function TagInput({
           }}
           className={`cursor-text rounded-[var(--radius-2xl)] border bg-background transition-[border-color,opacity] duration-200 ${disabled ? "cursor-default opacity-60" : ""}`}
           style={{
-            borderColor: inputFocus
-              ? "color-mix(in oklab, var(--ring) 55%, var(--border))"
-              : "var(--border)",
+            borderColor: inputFocus ? "var(--ring)" : "var(--input)",
           }}
         >
           {/* clip, not hidden: a hidden box can still be scrolled, and focusing the input would scroll the chips away. */}
@@ -1199,7 +1195,7 @@ export function TagInput({
                           edit(t.id);
                       }}
                       className={`relative inline-flex h-7 max-w-full shrink-0 cursor-default select-none items-center rounded-full text-[13px] outline-none will-change-transform ${
-                        t.error ? "text-red-600 dark:text-red-400" : "text-foreground"
+                        t.error ? "text-destructive" : "text-foreground"
                       }`}
                       style={{
                         opacity: gone ? 0 : 1,
@@ -1332,7 +1328,7 @@ export function TagInput({
                   e.preventDefault();
                   inputRef.current?.focus();
                 }}
-                className="absolute left-0 top-0 inline-flex h-7 cursor-pointer items-center rounded-full px-2.5 text-[12.5px] tabular-nums text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)]"
+                className="absolute left-0 top-0 inline-flex h-7 cursor-pointer items-center rounded-full px-2.5 text-dense tabular-nums text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)]"
                 style={{
                   transform: `translate(${cut?.x ?? PAD}px, ${cut?.y ?? PAD}px)`,
                   opacity: cut ? 1 : 0,
@@ -1403,7 +1399,7 @@ export function TagInput({
                   )
                 )}
                 <span className="flex min-w-0 flex-col">
-                  <span className="truncate text-[13.5px] leading-tight">
+                  <span className="truncate text-body leading-tight">
                     <span data-option-label="">{display(row)}</span>
                   </span>
                   {!row.create && (row.description || (row.label && row.label !== row.value)) && (
@@ -1424,10 +1420,7 @@ export function TagInput({
         style={{ gridTemplateRows: line ? "1fr" : "0fr", transitionTimingFunction: EASE }}
       >
         <div className="min-w-0 overflow-hidden">
-          <p
-            id={lineId}
-            className={`pl-1 pt-2 text-[12.5px] transition-colors duration-300 ${tone}`}
-          >
+          <p id={lineId} className={`pl-1 pt-2 text-dense transition-colors duration-300 ${tone}`}>
             <Line text={line?.text ?? ""} reduced={reduced} />
           </p>
         </div>

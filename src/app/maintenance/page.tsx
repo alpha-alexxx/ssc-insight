@@ -25,7 +25,9 @@ export default async function MaintenancePage({
   searchParams: Promise<{ retryAfter?: string }>;
 }) {
   const { retryAfter } = await searchParams;
-  const seconds = Math.max(0, Number(retryAfter ?? "") || 3600);
+  const parsed =
+    retryAfter !== undefined && retryAfter.trim() !== "" ? Number(retryAfter) : Number.NaN;
+  const seconds = Number.isFinite(parsed) && parsed >= 0 ? parsed : 3600;
   const minutes = Math.round(seconds / 60);
   const backIn = seconds >= 90 ? `about ${minutes} minutes` : "less than a minute";
 
@@ -54,19 +56,18 @@ export default async function MaintenancePage({
           </Alert>
         </div>
         <p className="mt-3 text-sm leading-6 text-muted-foreground">
-          This page will return automatically. The work is expected to finish in {backIn}; you can
-          head back and retry whenever you like.
+          The work is expected to finish in {backIn}. Refresh or try again shortly.
         </p>
 
         <div className="mt-7 flex flex-wrap items-center gap-3">
           <Link
             href="/"
-            className="inline-flex items-center justify-center rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+            className="inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             Try again
           </Link>
           <Badge tone="warning" dot="pulse">
-            {`Usually back within ${backIn}`}
+            Upkeep in progress
           </Badge>
         </div>
       </div>

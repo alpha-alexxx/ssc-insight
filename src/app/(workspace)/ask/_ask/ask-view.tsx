@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   PromptComposer,
-  type ComposerStatus,
   type PromptComposerCommand,
   type PromptComposerContextChip,
 } from "@/features/ai/client/prompt-composer";
@@ -26,6 +25,7 @@ import {
 import { usageLimitRows } from "@/features/ai/usage-display";
 import { ApprovalCard } from "@/components/ui/approval-card";
 import { AttachmentChip } from "@/components/ui/attachment-chip";
+import { ImageViewer } from "@/components/ui/image-viewer";
 import { Plan } from "@/components/ui/plan";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
@@ -65,6 +65,7 @@ import {
 } from "@/features/storage/chat-attachment-policy";
 import type { CloudFileView } from "@/features/storage/file-view";
 const CANONICAL_CLOUD_IMAGE_MIME_TYPES = ["image/png", "image/jpeg", "image/webp"];
+import type { AiScreenContext } from "@/features/ai/client-types";
 import { useCloudUploads, useUploadSurface } from "@/features/storage/client/cloud-upload-provider";
 import { MAX_TODO_PROMPT_CHARS } from "@/features/ai/client-types";
 import { MAX_EXTRACT_CHARS } from "@/features/ai/extraction";
@@ -163,7 +164,7 @@ const MODES = [
   {
     id: "chat",
     label: "Chat",
-    maxLength: 4000,
+    maxLength: 12_000,
   },
   {
     id: "todos",
@@ -366,7 +367,10 @@ export function AskView({
   /** The host's half of Stop: aborting here aborts the tool's fetch. */
   const toolAbort = React.useRef<AbortController | null>(null);
 
-  const screen = React.useMemo(() => ({ view: "ask" as const, date: istTodayIso() }), []);
+  const [screen, setScreen] = React.useState<AiScreenContext>(() => ({
+    view: "ask" as const,
+    date: istTodayIso(),
+  }));
 
   const messages = ai.chat.messages;
   const lastMessage = messages[messages.length - 1];
@@ -374,6 +378,57 @@ export function AskView({
 
   const enabled = Boolean(ai.aiStatus?.enabled);
   const streaming = ai.chat.streaming;
+  const restoredErrorRef = React.useRef<string | null>(null);
+  const failedTurn =
+    messages.at(-1)?.role === "assistant" && messages.at(-1)?.error ? messages.at(-2) : undefined;
+  const failedUserId = failedTurn?.role === "user" ? failedTurn.id : undefined;
+  const recoverFailedTurn = ai.chat.recoverLastSubmission;
+  React.useEffect(() => {
+    if (!ai.chat.error || !failedUserId || mode !== "chat") {
+      restoredErrorRef.current = null;
+      return;
+    }
+    if (restoredErrorRef.current === failedUserId) return;
+    restoredErrorRef.current = failedUserId;
+    if (text.trim() || attachments.length || streaming) return;
+    const original = recoverFailedTurn();
+    if (original) {
+      setScreen(original.screen ?? screen);
+      setText(original.text);
+      const previews = original.displayImages ?? original.images ?? [];
+      setAttachments([
+        ...(original.imageIds?.length ? original.imageIds : (original.images ?? [])).map(
+          (image, index) => ({
+            id: crypto.randomUUID(),
+            name: original.imageNames?.[index] ?? `Sent image ${index + 1}`,
+            type: "image/*",
+            size: 0,
+            ...(original.imageIds?.length
+              ? { cloudId: image, previewUrl: previews[index] }
+              : { dataUrl: image, previewUrl: image }),
+            status: "ready" as const,
+          }),
+        ),
+        ...(original.documentIds ?? []).map((cloudId, index) => ({
+          id: crypto.randomUUID(),
+          name: original.documentNames?.[index] ?? `Cloud document ${index + 1}`,
+          type: "application/octet-stream",
+          size: 0,
+          cloudId,
+          status: "ready" as const,
+        })),
+      ]);
+    }
+  }, [
+    ai.chat.error,
+    failedUserId,
+    mode,
+    text,
+    attachments.length,
+    streaming,
+    recoverFailedTurn,
+    screen,
+  ]);
   const usage = ai.aiStatus?.usage;
   const personalKey = ai.aiStatus?.source === "user";
 
@@ -383,11 +438,6 @@ export function AskView({
     : lastMessageAt
       ? Date.parse(lastMessageAt)
       : undefined;
-
-  // One send button for every mode: a tool run and a chat answer share it, so
-  // either one being in flight puts the composer in its busy state.
-  const status: ComposerStatus =
-    streaming || toolBusy ? "streaming" : ai.chat.phase === "connecting" ? "submitted" : "ready";
 
   const contextWindow: ContextWindowStatus = ai.aiStatus?.contextWindow ?? {
     limit: DEFAULT_CONTEXT_WINDOW,
@@ -413,7 +463,7 @@ export function AskView({
 
   const planLimits: PlanLimit[] = React.useMemo(
     () =>
-      usageLimitRows(usage).map((row) => ({
+      (personalKey ? [] : usageLimitRows(usage)).map((row) => ({
         id: row.id,
         label: row.label,
         used: row.used,
@@ -421,7 +471,7 @@ export function AskView({
         unit: row.unit,
         ...(row.resetsAt ? { resetsAt: row.resetsAt } : {}),
       })),
-    [usage],
+    [personalKey, usage],
   );
 
   // Honest token estimate from the active thread
@@ -571,6 +621,9 @@ export function AskView({
   const readyImages = preparedForSend.inlineImages;
   const readyImageIds = preparedForSend.imageIds;
   const readyCloudDocumentIds = preparedForSend.documentIds;
+  const readyCloudDocumentNames = attachments
+    .filter((item) => item.cloudId && readyCloudDocumentIds.includes(item.cloudId))
+    .map((item) => item.name);
   const readyDisplayImages = preparedForSend.displayImages;
   const imageBytes = attachments.reduce(
     (sum, item) =>
@@ -717,6 +770,12 @@ export function AskView({
         readyImageIds.length ? readyImageIds : undefined,
         readyDisplayImages.length ? readyDisplayImages : undefined,
         readyCloudDocumentIds,
+        readyDisplayImages.length
+          ? attachments
+              .filter((item) => item.cloudId && readyImageIds.includes(item.cloudId))
+              .map((item) => item.name)
+          : attachments.filter((item) => item.dataUrl).map((item) => item.name),
+        readyCloudDocumentNames,
       );
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -727,7 +786,7 @@ export function AskView({
       readyImageIds,
       readyDisplayImages,
       readyCloudDocumentIds,
-      mode,
+      readyCloudDocumentNames,
       todoWindow,
       mockDefaults,
       analysisWindow,
@@ -1399,7 +1458,7 @@ export function AskView({
     setAttachments((current) => current.filter((item) => item.id !== id));
   };
 
-  const attachmentsSlot = attachments.length ? (
+  const composerAttachments = attachments.length ? (
     <>
       <div
         role="group"
@@ -1488,6 +1547,10 @@ export function AskView({
    * model still picks each todo's priority, every new todo starts as "to do",
    * and Mock adds nothing at all — its screenshots come from the paperclip.
    */
+  // Keep the attachment previews behind the existing composer seam.
+  const attachmentsSlot = composerAttachments ? (
+    <ImageViewer key="attachment-previews">{composerAttachments}</ImageViewer>
+  ) : null;
   const composerRightAction =
     mode === "todos" ? (
       <TodoSchedulePicker
@@ -1750,6 +1813,10 @@ export function AskView({
         data-ask-main
         className="@container flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
       >
+        {/* A stable region survives every chat/run transition without moving focus. */}
+        <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+          {ai.chat.announcement}
+        </p>
         <PageHeader
           key="ask-header"
           density="ask"
@@ -1823,6 +1890,9 @@ export function AskView({
                     message={{
                       id: message.id,
                       role: message.role,
+                      images: message.images,
+                      imageNames: message.displayNames,
+                      error: message.error,
                       content: message.content,
                       at: message.at,
                       reasoning: hasReasoning ? trimmedReasoning : undefined,
@@ -2033,16 +2103,19 @@ export function AskView({
               placement={hasConversation ? "docked" : "center"}
               value={text}
               onValueChange={setText}
-              status={status}
+              contextChip={contextChip}
               onSubmit={(value) => void send(value)}
-              onStop={toolBusy ? () => toolAbort.current?.abort() : ai.chat.stop}
+              onStop={
+                toolBusy ? () => toolAbort.current?.abort() : streaming ? ai.chat.stop : undefined
+              }
               placeholder={ASK_COMPOSER_PLACEHOLDER}
               disabled={
                 !enabled ||
                 limitHit ||
-                attachments.some(
-                  (item) => item.status === "uploading" || item.status === "processing",
-                ) ||
+                (mode !== "chat" &&
+                  attachments.some(
+                    (item) => item.status === "uploading" || item.status === "processing",
+                  )) ||
                 (!visionEnabled && readyImages.length + readyImageIds.length > 0)
               }
               disabledReason={
@@ -2051,7 +2124,7 @@ export function AskView({
                   : attachments.some(
                         (item) => item.status === "uploading" || item.status === "processing",
                       )
-                    ? "Wait for your files to finish preparing."
+                    ? "Preparing attachments… You can keep writing; they will ride with this message."
                     : !visionEnabled && readyImages.length + readyImageIds.length > 0
                       ? "Image input is off. Turn it on in Settings → AI provider."
                       : undefined
@@ -2084,7 +2157,6 @@ export function AskView({
                   />
                 )
               }
-              contextChip={contextChip}
               onFilesSelected={
                 mode === "todos" || mode === "analyse"
                   ? undefined

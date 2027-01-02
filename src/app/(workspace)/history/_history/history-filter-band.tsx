@@ -85,6 +85,8 @@ export function HistoryFilterBand({
           // The workspace already owns "F" for search and other shortcuts; a
           // global hotkey here would hijack typing elsewhere on the page.
           hotkey={null}
+          // HistoryFilterBand provides the unified Clear all (chips + search).
+          hideClear
           noun={["result", "results"]}
           count={count}
           total={total}
@@ -103,7 +105,7 @@ export function HistoryFilterBand({
             <button
               type="button"
               onClick={onClearAll}
-              className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+              className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:px-3"
             >
               <PlainIcon name="close" size={10} className="size-2.5" />
               Clear all

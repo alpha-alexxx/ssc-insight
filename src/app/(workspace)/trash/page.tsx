@@ -55,7 +55,7 @@ export default async function TrashPage({
     <HydrationBoundary state={dehydrate(queryClient)}>
       <PageHeader
         title="Trash"
-        description="Deleted mocks, tasks, custom exams and groups stay recoverable here for 15 days."
+        description="Deleted mocks, tasks, custom exams, groups, cloud files, journal entries, and letters stay recoverable here for 15 days."
       />
       <TrashView />
     </HydrationBoundary>

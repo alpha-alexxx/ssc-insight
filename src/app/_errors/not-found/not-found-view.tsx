@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
 import { Fetch, type FetchHandle } from "./fetch-dog";
 import { Input } from "@/components/ui/input";
@@ -34,8 +35,8 @@ export interface NotFoundResult {
 }
 
 export interface NotFoundProps {
-  /** Find pages for a query; aborted when a newer one starts. */
-  search: (query: string, signal: AbortSignal) => Promise<NotFoundResult[]>;
+  /** Find pages for a query; aborted when a newer one starts. Omit for anonymous public 404. */
+  search?: (query: string, signal: AbortSignal) => Promise<NotFoundResult[]>;
   /** Shown before anyone searches, and when nothing is found. */
   links?: NotFoundResult[];
   /** The address that wasn't found, shown under the title. */
@@ -100,7 +101,7 @@ export function NotFound({
     window.clearTimeout(run.current.timer);
     run.current.ctrl?.abort();
     const q = next.trim();
-    if (!q) {
+    if (!q || !searchRef.current) {
       setPhase("idle");
       dog.current?.back("sit");
       return;
@@ -108,12 +109,14 @@ export function NotFound({
     setPhase("typing");
     dog.current?.sniff();
     run.current.timer = window.setTimeout(async () => {
+      const runSearch = searchRef.current;
+      if (!runSearch) return;
       const ctrl = new AbortController();
       run.current.ctrl = ctrl;
       setPhase("fetching");
       dog.current?.go();
       try {
-        const found = await searchRef.current(q, ctrl.signal);
+        const found = await runSearch(q, ctrl.signal);
         if (ctrl.signal.aborted) return;
         setResults(found);
         setShown((n) => n + 1);
@@ -188,37 +191,39 @@ export function NotFound({
               style={{ top: 152, background: mix(PF, 18) }}
             />
           </Fetch>
-          <p className="absolute left-3.5 top-3 z-10 text-[12.5px] font-medium text-primary-foreground/85">
+          <p className="absolute left-3.5 top-3 z-10 text-xs font-medium text-primary-foreground/85">
             <TextMorph>{mood}</TextMorph>
           </p>
         </div>
 
         <div className="px-3 pb-2 pt-3">
-          <h2 id={`${baseId}-title`} className="text-[15px] font-medium tracking-[-0.01em]">
+          <h1 id={`${baseId}-title`} className="text-base font-medium tracking-[-0.01em]">
             Page not found
-          </h2>
-          <p className="mt-0.5 text-[12.5px] text-muted-foreground">
+          </h1>
+          <p className="mt-0.5 text-sm text-muted-foreground">
             {path ? (
               <>
-                Nothing lives at{" "}
-                <span className="font-mono text-[12px] text-foreground">{path}</span>.{" "}
+                Nothing lives at <span className="font-mono text-xs text-foreground">{path}</span>
+                .{" "}
               </>
             ) : (
-              "This page moved or never existed. "
+              "This page moved or never existed."
             )}
-            Ask {name} to find it.
+            {search ? ` Ask ${name} to find it.` : null}
           </p>
-          <Input
-            className="mt-3"
-            aria-label="Search the site"
-            placeholder="Search pages"
-            leading={<Icon name="search" size={16} />}
-            clearable
-            value={query}
-            onValueChange={change}
-            autoComplete="off"
-            spellCheck={false}
-          />
+          {search ? (
+            <Input
+              className="mt-3"
+              aria-label="Search the site"
+              placeholder="Search pages"
+              leading={<Icon name="search" size={16} />}
+              clearable
+              value={query}
+              onValueChange={change}
+              autoComplete="off"
+              spellCheck={false}
+            />
+          ) : null}
 
           {list.length > 0 && (
             <div className="mt-3">
@@ -235,12 +240,12 @@ export function NotFound({
                         : { animation: `ui-fade-up 360ms ${EASE_OUT} ${i * 50}ms backwards` }
                     }
                   >
-                    <a
+                    <Link
                       href={r.href}
-                      className="group flex min-h-10 items-center gap-2 rounded-[var(--radius-control)] px-2 py-1.5 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/40"
+                      className="group flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] px-2 py-2 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                     >
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[13px] font-medium">{r.title}</span>
+                        <span className="block truncate text-sm font-medium">{r.title}</span>
                         {r.hint && (
                           <span className="block truncate text-xs text-muted-foreground">
                             {r.hint}
@@ -252,19 +257,19 @@ export function NotFound({
                         size={14}
                         className="size-3.5 shrink-0 text-muted-foreground transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
                       />
-                    </a>
+                    </Link>
                   </li>
                 ))}
               </ul>
             </div>
           )}
 
-          <a
+          <Link
             href={homeHref}
-            className="mt-2 inline-block px-1 text-[12.5px] text-muted-foreground underline decoration-border underline-offset-2 hover:text-foreground"
+            className="mt-2 inline-flex min-h-11 items-center rounded-[var(--radius-control)] px-2 text-sm text-muted-foreground underline decoration-border underline-offset-4 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             Take me home
-          </a>
+          </Link>
         </div>
       </div>
     </section>

@@ -103,24 +103,27 @@ function assertDeclarations(block: string, declarations: readonly RegExp[]) {
 
 test("auth CTAs inherit Button height while preserving width, states, and labels", () => {
   for (const [name, component, expectedButtons] of [
-    ["sign in", signInSource, 5],
+    ["sign in", signInSource, 6],
     ["sign up", signUpSource, 2],
     ["forgot password", forgotSource, 3],
   ] as const) {
     assert.doesNotMatch(component, /\bh-11\b/, `${name} retains h-11`);
     assert.equal(
       component.match(
-        /className="oz-action(?: oz-return)?"|<GoogleSignInButton [^>]*className="w-full"/g,
+        /className="oz-action(?: oz-return)?"|<GoogleSignInButton[^>]*className="w-full"/g,
       )?.length,
       expectedButtons,
       `${name} full-width CTA count`,
     );
   }
 
+  // Competing methods share one attempt coordinator, so pending state now
+  // disables every entry point rather than only the submitting form.
   for (const fragment of [
-    "disabled={form.formState.isSubmitting}",
-    "disabled={requestForm.formState.isSubmitting}",
-    'disabled={code.length !== 6 || status === "verifying"}',
+    "disabled={attempt.pending}",
+    "loading={form.formState.isSubmitting}",
+    "loading={requestForm.formState.isSubmitting}",
+    "disabled={codeProps.code.length !== 6 || attempt.pending}",
     "Signing in…",
     "Sending…",
     "Verifying…",
@@ -137,14 +140,13 @@ test("auth CTAs inherit Button height while preserving width, states, and labels
     assert.ok(signUpSource.includes(fragment), `sign-up contract lost: ${fragment}`);
   }
   for (const fragment of [
-    "disabled={busy}",
+    "disabled={auth.pending}",
     "Sending…",
     "Saving…",
     "Email me a reset code",
     "Set new password",
-    '<Link href="/sign-in" className="oz-action oz-return">',
+    '<Link href="/sign-in" className="oz-action oz-return" autoFocus>',
     "Go to sign in",
-    "onClick={onBack}",
   ]) {
     assert.ok(forgotSource.includes(fragment), `forgot contract lost: ${fragment}`);
   }
@@ -367,12 +369,17 @@ test("Task 5C1 Calendar controls consume shared target and field contracts", () 
      house Sheet with one edge per breakpoint. */
   assert.match(
     calendarHeatmapSource,
-    /tabIndex=\{d\.idx === tabIdx \? 0 : -1\}/,
+    /tabIndex=\{interactive \? \(d\.idx === tabIdx \? 0 : -1\) : undefined\}/,
     "heatmap cells are not focusable controls",
   );
   assert.match(
     calendarHeatmapSource,
-    /onClick=\{\(\) => !future && onCellSelect\?\.\(dateIso\)\}/,
+    /role=\{interactive \? "button" : undefined\}/,
+    "heatmap cells must expose button semantics when interactive",
+  );
+  assert.match(
+    calendarHeatmapSource,
+    /onClick=\{\(\) => interactive && !future && onCellSelect\?\.\(dateIso\)\}/,
     "heatmap cells are missing the shared activation target",
   );
   assert.match(
@@ -456,7 +463,7 @@ test("Task 5C1 presentation edits preserve Calendar callbacks, labels, and selec
   for (const fragment of [
     "heatmapValues(index)",
     "onCellSelect?.(dateIso)",
-    "tabIndex={d.idx === tabIdx ? 0 : -1}",
+    "tabIndex={interactive ? (d.idx === tabIdx ? 0 : -1) : undefined}",
   ]) {
     assert.ok(calendarHeatmapSource.includes(fragment), `heatmap contract lost: ${fragment}`);
   }
@@ -663,7 +670,11 @@ test("Task 5D1 footers use their audited stacked and wrapping roles", () => {
     rescheduleFooter,
     /<Button[\s\S]*?variant="ghost"[\s\S]*?disabled=\{busy\}[\s\S]*?Cancel/,
   );
-  assert.match(rescheduleFooter, /<Button disabled=\{busy \|\| !newDate\}>Reschedule<\/Button>/);
+  assert.match(
+    rescheduleFooter,
+    /<Button[^>]*type="submit"[^>]*disabled=\{busy \|\| !newDate\}[^>]*>\s*Reschedule\s*<\/Button>/,
+    "Reschedule must submit its form (the date picker owns validity gating)",
+  );
 
   /* The AI dialog's discard guard turns the dialog into its own confirm step:
      the header asks and the footer answers — never a nested modal. */
@@ -794,7 +805,6 @@ test("Task 5E every KPI surface renders the shared metric card", () => {
     ["my-tasks kpi strip", kpiStripSource],
     ["calendar metrics", calendarMetricsSource],
     ["performance score band", scoreMetricsSource],
-    ["today's plan sections", planSectionsSource],
     ["compare head cards", compareViewSource],
     ["history stats", historyPanelSource],
     ["plans overview", plansOverviewSource],
@@ -832,7 +842,11 @@ test("Task 5E every KPI surface renders the shared metric card", () => {
   assert.match(kpiStripSource, /aria-label="Task overview"/);
   assert.match(calendarMetricsSource, /aria-label="Calendar overview"/);
   assert.match(scoreMetricsSource, /aria-label="Score summary"/);
-  assert.match(planSectionsSource, /MetricGrid cols=\{3\}/);
+  // Nested KPI cards inside the pipeline card were replaced with a quiet ruled
+  // stat strip, so the plan section no longer renders MetricCard.
+  assert.match(planSectionsSource, /<dl\s+aria-label="Study plan progress summary"/);
+  assert.doesNotMatch(planSectionsSource, /metric-card"/);
+  assert.doesNotMatch(planSectionsSource, /<MetricCard/);
 
   // The dashboard preview is one trend with quiet readings, never a KPI card.
   assert.match(previewBandSource, /Sparkline/);

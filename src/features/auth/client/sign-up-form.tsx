@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { AccountLink } from "@/features/auth/client/auth-shell";
-import { useInteractionReducedMotion } from "@/components/ui/ui-interaction-motion";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -20,8 +19,7 @@ import { withAuthTimeout } from "@/features/auth/client/with-auth-timeout";
 import { StepHeading } from "@/features/auth/client/step-heading";
 import { PlainIcon } from "@/components/ui/icon";
 
-/** The same beat sign-in uses: let the light cross the card, then redirect. */
-const SUCCESS_HOLD_MS = 1100;
+/** Navigate without waiting for the decorative Afterglow timeline. */
 
 /**
  * Registration with Google or email.
@@ -37,7 +35,6 @@ const SUCCESS_HOLD_MS = 1100;
  */
 export function SignUpForm() {
   const router = useRouter();
-  const reduced = useInteractionReducedMotion();
   // The Afterglow handle is state, not a ref: the submit handlers are
   // closures React compiles, and reading a ref inside one is exactly what
   // the refs rule forbids. A callback ref keeps the handle in render state.
@@ -52,13 +49,8 @@ export function SignUpForm() {
   const [formError, setFormError] = useState("");
 
   useEffect(() => {
-    if (!done) return;
-    const timer = window.setTimeout(
-      () => router.replace("/dashboard?welcome=1"),
-      reduced ? 0 : SUCCESS_HOLD_MS,
-    );
-    return () => window.clearTimeout(timer);
-  }, [done, reduced, router]);
+    if (done) router.replace("/dashboard?welcome=1");
+  }, [done, router]);
 
   function succeed(email: string) {
     form.reset();
@@ -100,7 +92,12 @@ export function SignUpForm() {
                 }
               })}
             >
-              <GoogleSignInButton label="Continue with Google" className="w-full" />
+              <GoogleSignInButton
+                label="Continue with Google"
+                className="w-full"
+                disabled={form.formState.isSubmitting}
+                onError={setFormError}
+              />
               <div className="oz-divider">or with email</div>
               <Input
                 id="signup-name"
@@ -128,6 +125,8 @@ export function SignUpForm() {
                 label="Password"
                 placeholder="At least 8 characters"
                 error={form.formState.errors.password?.message}
+                hint="Use 8–128 characters."
+                maxLength={128}
                 {...form.register("password")}
               />
               <AuthFieldError>{formError}</AuthFieldError>

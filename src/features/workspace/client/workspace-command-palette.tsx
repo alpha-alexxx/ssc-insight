@@ -2,9 +2,13 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { guardedPush } from "@/platform/navigation-guard";
+import { pushWithIntent } from "@/features/workspace/client/navigation-intent";
 import { useUiStore } from "@/stores/ui-store";
-import { CommandPalette, type CommandItem } from "@/features/workspace/client/command-palette";
+import {
+  CommandPalette,
+  rankCommands,
+  type CommandItem,
+} from "@/features/workspace/client/command-palette";
 import { Kbd } from "@/components/ui/kbd";
 import { PlainIcon } from "@/components/ui/icon";
 import {
@@ -17,9 +21,11 @@ import { useDebouncedValue } from "@/components/ui/hooks/use-debounced-value";
 import {
   AI_COACH_ITEM,
   NAV_GROUPS,
+  VIEW_HREF,
   VIEW_META,
   planHref,
 } from "@/features/workspace-shell/navigation";
+import { SETTINGS_SECTIONS, settingsHref } from "@/features/workspace-shell/settings-sections";
 import { cn } from "@/components/ui/class-names";
 
 /**
@@ -144,24 +150,33 @@ export function WorkspaceCommandPalette({
   // request in the UI store. The view consumes the request whenever it is
   // (or becomes) mounted, so no timing dance is needed for navigation.
   const newTask = () => {
-    if (!window.location.pathname.startsWith("/my-tasks")) guardedPush(router, "/my-tasks");
+    if (!window.location.pathname.startsWith("/my-tasks")) pushWithIntent(router, "/my-tasks");
     useUiStore.getState().requestQuickAdd();
   };
 
   // The static half: every page, then the quick actions. Grouped in the order
   // they first appear, which is the order Hairline draws the headings in.
   const staticItems = useMemo<CommandItem[]>(() => {
-    const rows: CommandItem[] = [];
-    // The pinned coach row is not part of NAV_GROUPS, so it is added here —
-    // otherwise the one destination promoted to the top of the sidebar would
-    // be the only page missing from the palette.
+    // Dashboard and the coach are pinned above NAV_GROUPS in the sidebar, and
+    // Settings lives in the account menu, so all three are added here —
+    // otherwise they would be the only pages missing from the palette.
+    const rows: CommandItem[] = [
+      {
+        id: "page:dashboard",
+        label: VIEW_META.dashboard.label,
+        group: "Go to",
+        icon: <Icon name={VIEW_META.dashboard.icon} />,
+        keywords: ["home", "overview"],
+        onSelect: () => pushWithIntent(router, VIEW_HREF.dashboard),
+      },
+    ];
     rows.push({
       id: `page:${AI_COACH_ITEM.view}:${AI_COACH_ITEM.label}`,
       label: AI_COACH_ITEM.label,
       group: "Go to",
       icon: <Icon name={VIEW_META[AI_COACH_ITEM.view].icon} />,
       keywords: [AI_COACH_ITEM.label, "Coach", "AI workspace", "ask ai"],
-      onSelect: () => guardedPush(router, AI_COACH_ITEM.href),
+      onSelect: () => pushWithIntent(router, AI_COACH_ITEM.href),
     });
     for (const group of NAV_GROUPS) {
       for (const item of group.items) {
@@ -183,10 +198,18 @@ export function WorkspaceCommandPalette({
             ...(item.view === "storage" ? ["cloud storage", "cloud", "files"] : []),
           ],
           onSelect: () =>
-            guardedPush(router, typeof item.href === "function" ? item.href() : item.href),
+            pushWithIntent(router, typeof item.href === "function" ? item.href() : item.href),
         });
       }
     }
+    rows.push({
+      id: "page:settings",
+      label: VIEW_META.settings.label,
+      group: "Go to",
+      icon: <Icon name={VIEW_META.settings.icon} />,
+      keywords: ["preferences", "options"],
+      onSelect: () => pushWithIntent(router, VIEW_HREF.settings),
+    });
     rows.push(
       {
         id: "action:add-mock",
@@ -219,10 +242,27 @@ export function WorkspaceCommandPalette({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- static nav data; router stable
   }, [aiEnabled, onAddMock, onOpenAi, router]);
 
+  // Every settings section by name. They wait for a query: nine more rows would
+  // bury the pages on an empty field.
+  const settingsItems = useMemo<CommandItem[]>(
+    () =>
+      SETTINGS_SECTIONS.map((section) => ({
+        id: `settings:${section.id}`,
+        label: section.label,
+        group: "Settings",
+        icon: <Icon name={section.icon} />,
+        description: "Settings",
+        keywords: [...section.keywords],
+        onSelect: () => pushWithIntent(router, settingsHref(section.id)),
+      })),
+    [router],
+  );
+
   // Recent searches lead the first page — rows that refill the field instead of
   // navigating. The palette clears its own field on open, so these only show
   // while it is empty, which is exactly when they are useful.
   const items = useMemo<CommandItem[]>(() => {
+    if (raw.trim()) return [...staticItems, ...settingsItems];
     if (recent.length === 0) return staticItems;
     const recents: CommandItem[] = recent.map((entry) => ({
       id: `recent:${entry}`,
@@ -242,7 +282,7 @@ export function WorkspaceCommandPalette({
       },
     ];
     return [...withClear, ...staticItems];
-  }, [recent, staticItems]);
+  }, [raw, recent, settingsItems, staticItems]);
 
   // The async half. Only while the query is real: before that the static list
   // is the whole answer, and the debounce has not asked the server yet.
@@ -257,12 +297,13 @@ export function WorkspaceCommandPalette({
         group: "Mock history",
         icon: <Icon name="history" />,
         description: item.subtitle ?? undefined,
+        matched: true,
         onSelect: () => {
           remember(query);
           // The URL param is the handoff: /history seeds its filter state from
           // the address bar on mount, so ?search=… restores the filter and the
           // mirror keeps it shareable.
-          guardedPush(router, `/history?search=${encodeURIComponent(item.title)}`);
+          pushWithIntent(router, `/history?search=${encodeURIComponent(item.title)}`);
         },
       });
     }
@@ -273,9 +314,10 @@ export function WorkspaceCommandPalette({
         group: "Your tasks",
         icon: <Icon name="check" />,
         description: item.subtitle ?? undefined,
+        matched: true,
         onSelect: () => {
           remember(query);
-          guardedPush(router, "/my-tasks");
+          pushWithIntent(router, "/my-tasks");
         },
       });
     }
@@ -286,9 +328,10 @@ export function WorkspaceCommandPalette({
         group: "Task groups",
         icon: <Icon name="layers" />,
         description: item.subtitle ?? undefined,
+        matched: true,
         onSelect: () => {
           remember(query);
-          guardedPush(router, "/my-tasks");
+          pushWithIntent(router, "/my-tasks");
         },
       });
     }
@@ -299,9 +342,10 @@ export function WorkspaceCommandPalette({
         group: "Study plan",
         icon: <Icon name="calendar" />,
         description: item.subtitle ?? undefined,
+        matched: true,
         onSelect: () => {
           remember(query);
-          if (item.date) guardedPush(router, planHref(item.date));
+          if (item.date) pushWithIntent(router, planHref(item.date));
         },
       });
     }
@@ -314,6 +358,7 @@ export function WorkspaceCommandPalette({
         group: "More",
         icon: <Icon name="chevronDown" />,
         keepOpen: true,
+        matched: true,
         onSelect: () => search.fetchNextPage(),
       });
     }
@@ -322,13 +367,12 @@ export function WorkspaceCommandPalette({
 
   const allItems = useMemo(() => [...items, ...searchItems], [items, searchItems]);
 
-  const placeholder = searching
-    ? `Searching ${resultCount} ${resultCount === 1 ? "result" : "results"}…`
-    : "Search mocks, tasks, plan days…";
-
   const loadingFirstPage = searching && search.isPending && !search.data;
   const searchFailed = searching && search.isError;
   const nothingFound = searching && !loadingFirstPage && !searchFailed && resultCount === 0;
+  const pageMatches = useMemo(() => rankCommands(items, raw).length, [items, raw]);
+  // The field is ahead of the debounced query, or a page is still on its way.
+  const settling = normalizeForSearch(raw) !== query || (searching && search.isFetching);
 
   return (
     <CommandPalette
@@ -338,7 +382,8 @@ export function WorkspaceCommandPalette({
       // ⌘K stays owned by `use-keyboard-shortcuts`; a second listener here
       // would toggle twice and land back on the state it started in.
       hotkey=""
-      placeholder={placeholder}
+      placeholder="Search mocks, tasks, plan days…"
+      busy={settling}
       query={raw}
       onQueryChange={setRaw}
       // The pill is drawn in the app header and cloned here, so the palette can
@@ -358,18 +403,18 @@ export function WorkspaceCommandPalette({
           <button
             type="button"
             onClick={() => void search.refetch()}
-            className="mt-3 inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium text-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+            className="mt-3 inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium text-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <PlainIcon name="refresh" size={13} /> Retry
           </button>
         </div>
       )}
       {nothingFound && (
-        <div role="status" className="px-3 py-5">
-          <p className="font-serif text-[15px] text-foreground">No matches for “{query}”.</p>
+        <div className="px-3 py-5">
+          <p className="font-serif text-[15px] text-foreground">No records match “{query}”.</p>
           <p className="mt-1 max-w-xs text-[12px] leading-relaxed text-muted-foreground">
-            {allItems.length > 0
-              ? `Nothing in your records matches — the ${allItems.length} ${allItems.length === 1 ? "page above" : "pages above"} did.`
+            {pageMatches > 0
+              ? `${pageMatches} ${pageMatches === 1 ? "page or action matches" : "pages and actions match"} above.`
               : "Try a mock name, a task title, a group, or a plan day."}
           </p>
         </div>
@@ -411,7 +456,7 @@ export function CommandPaletteTrigger({
       type="button"
       aria-label="Search"
       className={cn(
-        "inline-flex h-9 w-full min-w-0 items-center gap-2 whitespace-nowrap rounded-full bg-background pl-3 pr-1.5 text-[13px] text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-[box-shadow,color] duration-300 hover:text-foreground hover:shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--foreground)_22%,transparent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 sm:w-auto sm:shrink-0",
+        "inline-flex h-9 w-full min-w-0 items-center gap-2 whitespace-nowrap rounded-full bg-background pl-3 pr-1.5 text-[13px] text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-[box-shadow,color] duration-300 hover:text-foreground hover:shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--foreground)_22%,transparent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-auto sm:shrink-0",
         className,
       )}
     >

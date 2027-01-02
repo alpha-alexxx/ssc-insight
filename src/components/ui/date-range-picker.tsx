@@ -123,6 +123,24 @@ export const DATE_RANGE_PRESETS: DateRangePreset[] = [
   { label: "This year", range: (t) => ({ start: new Date(t.getFullYear(), 0, 1), end: t }) },
 ];
 
+const todayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+let cachedTodayKey = "";
+let cachedToday = day(new Date());
+const todaySnapshot = () => {
+  const now = day(new Date());
+  const key = todayKey(now);
+  if (key !== cachedTodayKey) {
+    cachedTodayKey = key;
+    cachedToday = now;
+  }
+  return cachedToday;
+};
+const serverToday = day(new Date());
+const subscribeToday = (onChange: () => void) => {
+  const timer = window.setInterval(onChange, 60_000);
+  return () => window.clearInterval(timer);
+};
+
 const reducedQuery = "(prefers-reduced-motion: reduce)";
 const subscribeReduced = (onChange: () => void) => {
   const query = window.matchMedia(reducedQuery);
@@ -243,7 +261,8 @@ export function DateRangePicker({
 }: DateRangePickerProps) {
   const reduced = useReducedMotion();
   const id = React.useId();
-  const [today] = React.useState(() => day(new Date()));
+  /* Follow the real day boundary instead of freezing "today" at mount. */
+  const today = React.useSyncExternalStore(subscribeToday, todaySnapshot, () => serverToday);
   const [own, setOwn] = React.useState<DateRange | null>(defaultValue);
   const committed = value === undefined ? own : value;
   const [phase, setPhase] = React.useState<"closed" | "opening" | "open" | "closing">(() =>
@@ -531,7 +550,9 @@ export function DateRangePicker({
       });
   }, [presetIndex, mounted, phase, reduced]);
 
-  const tabDay = weeks.some((w) => w.some((d) => same(d, focusDay))) ? focusDay : month;
+  const tabDay = weeks.some((w) => w.some((d) => same(d, focusDay) && !blocked(d)))
+    ? focusDay
+    : (weeks.flat().find((d) => !blocked(d)) ?? month);
   const onGridKey = (e: React.KeyboardEvent) => {
     const col = (focusDay.getDay() - weekStartsOn + 7) % 7;
     const moves: Record<string, () => Date> = {
@@ -639,8 +660,8 @@ export function DateRangePicker({
                 : `absolute top-full mt-2 ${align === "end" ? "right-0" : "left-0"}`
             } ${
               presets.length
-                ? "w-[min(25rem,calc(100vw-1.5rem))]"
-                : "w-[min(18.25rem,calc(100vw-1.5rem))]"
+                ? "w-[min(25rem,calc(100vw-1.5rem))] [@media(pointer:coarse)]:w-[min(28rem,calc(100vw-1.5rem))]"
+                : "w-[min(18.25rem,calc(100vw-1.5rem))] [@media(pointer:coarse)]:w-[min(21rem,calc(100vw-1.5rem))]"
             }`}
             style={
               portal
@@ -675,9 +696,9 @@ export function DateRangePicker({
               <DateRangePanel render={renderPanel} draft={draft} close={() => request(false)} />
             ) : null}
             <div
-              className={`grid p-2 [--cell:min(2.5rem,calc((100cqw_-_1.625rem)/7))] [--dot:calc(var(--cell)_-_0.375rem)] ${
+              className={`grid p-2 [--cell:min(2.5rem,calc((100cqw_-_1.625rem)/7))] [--dot:calc(var(--cell)_-_0.375rem)] [@media(pointer:coarse)]:[--cell:min(2.75rem,calc((100cqw_-_1.625rem)/7))] [@media(pointer:coarse)]:[--dot:calc(var(--cell)_-_0.375rem)] ${
                 presets.length
-                  ? "@min-[24.375rem]:grid-cols-[7rem_1fr] @min-[24.375rem]:[--cell:2.25rem]"
+                  ? "@min-[24.375rem]:grid-cols-[7rem_1fr] @min-[24.375rem]:[--cell:2.25rem] @min-[24.375rem]:[@media(pointer:coarse)]:[--cell:2.75rem]"
                   : ""
               }`}
             >
@@ -722,13 +743,13 @@ export function DateRangePicker({
               )}
 
               <div className="mx-auto" style={{ width: "calc(var(--cell) * 7)" }}>
-                <div className="flex h-9 items-center justify-between">
+                <div className="flex h-9 items-center justify-between [@media(pointer:coarse)]:h-11">
                   <button
                     type="button"
                     aria-label="Previous month"
                     disabled={prevOff}
                     onClick={() => step(-1)}
-                    className={`cursor-pointer disabled:cursor-default -ml-1 flex size-8 items-center justify-center rounded-full text-foreground transition-opacity hover:bg-secondary disabled:pointer-events-none disabled:opacity-30 ${FOCUS}`}
+                    className={`cursor-pointer disabled:cursor-default -ml-1 flex size-8 items-center justify-center rounded-full text-foreground transition-opacity hover:bg-secondary disabled:pointer-events-none disabled:opacity-30 [@media(pointer:coarse)]:size-11 ${FOCUS}`}
                   >
                     <Icon name="chevronLeft" size={16} className="size-4" />
                   </button>
@@ -740,7 +761,7 @@ export function DateRangePicker({
                     aria-label="Next month"
                     disabled={nextOff}
                     onClick={() => step(1)}
-                    className={`cursor-pointer disabled:cursor-default -mr-1 flex size-8 items-center justify-center rounded-full text-foreground transition-opacity hover:bg-secondary disabled:pointer-events-none disabled:opacity-30 ${FOCUS}`}
+                    className={`cursor-pointer disabled:cursor-default -mr-1 flex size-8 items-center justify-center rounded-full text-foreground transition-opacity hover:bg-secondary disabled:pointer-events-none disabled:opacity-30 [@media(pointer:coarse)]:size-11 ${FOCUS}`}
                   >
                     <Icon name="chevronRight" size={16} className="size-4" />
                   </button>

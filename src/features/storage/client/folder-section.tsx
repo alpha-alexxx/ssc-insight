@@ -180,7 +180,7 @@ export function FolderSection({
           type="button"
           aria-expanded={expanded}
           onClick={() => setExpanded(!expanded)}
-          className="mt-2 cursor-pointer text-xs font-medium text-primary hover:text-foreground"
+          className="mt-2 inline-flex min-h-8 cursor-pointer items-center rounded-md px-1.5 text-xs font-medium text-primary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11"
         >
           {expanded ? "Show less" : "Show all folders (" + folders.length + ")"}
         </button>

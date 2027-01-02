@@ -1,5 +1,7 @@
 "use client";
 
+import * as React from "react";
+
 import {
   StreamingText,
   AnswerActions,
@@ -10,6 +12,7 @@ import { parseTaskSuggestions, type TaskSuggestion } from "@/features/ai/task-su
 import { ResponseVersions } from "@/features/ai/client/response-versions";
 import { SelectionActions, type SelectionRequest } from "@/components/ui/selection-actions";
 import { Button } from "@/components/ui/button";
+import { ImageViewer } from "@/components/ui/image-viewer";
 import { ThinkingTrace } from "@/features/ai/client/thinking-trace";
 import { ThinkingIndicator } from "@/features/ai/client/thinking-indicator";
 import { MessageEdit } from "@/components/ui/message-edit";
@@ -36,7 +39,13 @@ interface AIChat {
     screen?: AiScreenContext | null,
     retry?: boolean,
     images?: string[],
-  ) => Promise<void>;
+    preserveVersions?: boolean,
+    imageIds?: string[],
+    displayImages?: string[],
+    documentIds?: string[],
+    imageNames?: string[],
+  ) => Promise<true | undefined>;
+  announcement: string;
 }
 
 export interface AskMessageProps {
@@ -56,6 +65,8 @@ export interface AskMessageProps {
     sources?: AnswerSource[];
     followUps?: string[];
     toolCalls?: ChatToolCall[];
+    images?: string[];
+    imageNames?: string[];
   };
   ai: { chat: AIChat };
   onRetry: () => void;
@@ -97,21 +108,49 @@ function UserTurn({
   text,
   onSubmit,
   disabled,
+  images,
+  imageNames,
 }: {
   text: string;
   onSubmit: (t: string) => void;
   disabled: boolean;
+  images?: string[];
+  imageNames?: string[];
 }) {
   return (
-    <MessageEdit
-      text={text}
-      onSubmit={onSubmit}
-      disabled={disabled}
-      disabledReason="Wait for the answer to finish"
-      className="ml-auto max-w-[94%] sm:max-w-[80%]"
-    >
-      {text}
-    </MessageEdit>
+    <ImageViewer className="ml-auto flex max-w-[94%] flex-col items-end sm:max-w-[80%]">
+      {images?.length ? (
+        <div
+          role="group"
+          aria-label="Sent image attachments"
+          className="mb-2 flex max-w-full flex-wrap justify-end gap-2"
+        >
+          {images.map((image, index) => (
+            // The turn carries signed cloud or data URLs, not static imports.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              key={`${image.slice(-32)}-${index}`}
+              src={image}
+              role="button"
+              tabIndex={0}
+              aria-label={`Enlarge ${imageNames?.[index] ?? `sent image ${index + 1}`}`}
+              alt={imageNames?.[index] ?? `Sent image ${index + 1}`}
+              className="size-24 shrink-0 cursor-zoom-in rounded-lg border border-border bg-card object-cover outline-none focus-visible:ring-2 focus-visible:ring-ring sm:size-32"
+            />
+          ))}
+        </div>
+      ) : null}
+      <MessageEdit
+        text={text}
+        maxLength={12_000}
+        onSubmit={onSubmit}
+        disabled={disabled}
+        disabledReason="Wait for the answer to finish"
+        className="ml-auto max-w-full"
+      >
+        {text}
+      </MessageEdit>
+    </ImageViewer>
   );
 }
 
@@ -162,6 +201,46 @@ function AssistantTurn({
   const proseOnly = !/(^|\n)\s*(#{1,6}\s|```|\|)/.test(parsed.text);
   const versionCount = (message.versions?.length ?? 0) + 1;
   const versionIndex = ai.chat.versionIndexes[message.id] ?? versionCount - 1;
+  const settledToolCalls = toolCalls.filter((call) => call.status === "done");
+  const activeToolCalls = toolCalls.filter((call) => call.status !== "done");
+  const [instruction, setInstruction] = React.useState("");
+  const [rewriteBusy, setRewriteBusy] = React.useState(false);
+  const [rewriteError, setRewriteError] = React.useState("");
+  const rewriteAbort = React.useRef<AbortController | null>(null);
+  React.useEffect(() => () => rewriteAbort.current?.abort(), []);
+
+  async function rewriteWholeAnswer(event: React.FormEvent) {
+    event.preventDefault();
+    const controller = new AbortController();
+    rewriteAbort.current?.abort();
+    rewriteAbort.current = controller;
+    setRewriteBusy(true);
+    setRewriteError("");
+    try {
+      let next = "";
+      for await (const delta of rewritePassage({
+        id: "custom",
+        text: plain,
+        instruction: instruction.trim() || "Improve this answer without changing its meaning.",
+        before: "",
+        after: "",
+        signal: controller.signal,
+      }))
+        next += delta;
+      if (!controller.signal.aborted) {
+        ai.chat.updateAnswer(message.id, next);
+        setInstruction("");
+      }
+    } catch (error) {
+      if (!controller.signal.aborted)
+        setRewriteError(error instanceof Error ? error.message : "Could not rewrite the answer.");
+    } finally {
+      if (rewriteAbort.current === controller) {
+        rewriteAbort.current = null;
+        setRewriteBusy(false);
+      }
+    }
+  }
 
   const answerBody = (
     <>
@@ -242,7 +321,15 @@ function AssistantTurn({
     </>
   );
 
-  if (!hasAnswer && !live && !message.reasoning && toolCalls.length === 0) return null;
+  if (
+    !hasAnswer &&
+    !live &&
+    !message.reasoning &&
+    toolCalls.length === 0 &&
+    !message.error &&
+    !message.stopped
+  )
+    return null;
 
   return (
     <article aria-label="Coach reply" className="group/turn flex w-full flex-col pt-0.5">
@@ -252,7 +339,7 @@ function AssistantTurn({
           Study coach
         </span>
         {time ? (
-          <span className="ml-attached text-ask tabular-nums leading-none text-muted-foreground/75">
+          <span className="ml-attached text-ask tabular-nums leading-none text-muted-foreground">
             {time}
           </span>
         ) : null}
@@ -267,19 +354,6 @@ function AssistantTurn({
           steps={steps}
           className="mb-1.5 text-ask [&_button]:text-ask [&_li]:text-ask [&_span]:text-ask [&_svg]:size-3.5"
         />
-      ) : null}
-
-      {toolCalls.length ? (
-        <div className="mb-2 flex flex-col gap-1.5">
-          {toolCalls.map((call) => (
-            <ToolInvocationCard
-              key={call.id}
-              call={call}
-              live={live}
-              onReviewTodos={onReviewToolTodos}
-            />
-          ))}
-        </div>
       ) : null}
 
       {live && !hasAnswer && !message.reasoning && toolCalls.length === 0 ? (
@@ -300,6 +374,21 @@ function AssistantTurn({
         ) : (
           answerBody
         )
+      ) : message.error || message.stopped ? (
+        <p className="mt-2.5 text-ask leading-5 text-warning">
+          {message.stopped
+            ? "Stopped before completion."
+            : hasAnswer
+              ? "Recovered partial answer. Resume or retry."
+              : "Response interrupted. Retry the original request."}{" "}
+          <button
+            type="button"
+            onClick={onRetry}
+            className="min-h-10 cursor-pointer font-medium text-foreground underline underline-offset-4"
+          >
+            Retry
+          </button>
+        </p>
       ) : null}
 
       {message.truncated && !live ? (
@@ -313,6 +402,84 @@ function AssistantTurn({
             Try again
           </button>
         </p>
+      ) : null}
+      {toolCalls.length ? (
+        <div className="mt-2 flex flex-col gap-1.5" aria-label="Workspace tool activity">
+          {activeToolCalls.map((call) => (
+            <ToolInvocationCard
+              key={call.id}
+              call={
+                message.stopped && call.status === "running"
+                  ? {
+                      ...call,
+                      message: "Stopped before this tool returned a result.",
+                    }
+                  : call
+              }
+              live={live}
+              onReviewTodos={onReviewToolTodos}
+            />
+          ))}
+          {settledToolCalls.length ? (
+            <details className="rounded-xl bg-muted/40 px-3 py-2.5 text-xs shadow-[inset_0_0_0_1px_var(--border)]">
+              <summary className="-m-1 inline-flex min-h-10 w-fit cursor-pointer items-center p-1 font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                Used {settledToolCalls.length} {settledToolCalls.length === 1 ? "tool" : "tools"} ·{" "}
+                {settledToolCalls.length} {settledToolCalls.length === 1 ? "result" : "results"}
+              </summary>
+              <div className="mt-2 flex flex-col gap-1.5">
+                {settledToolCalls.map((call) => (
+                  <ToolInvocationCard
+                    key={call.id}
+                    call={call}
+                    live={false}
+                    onReviewTodos={onReviewToolTodos}
+                    summaryOnly
+                  />
+                ))}
+              </div>
+            </details>
+          ) : null}
+        </div>
+      ) : null}
+      {hasAnswer && !live ? (
+        <details className="mt-related">
+          <summary className="cursor-pointer text-ask font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+            Rewrite answer
+          </summary>
+          <form
+            onSubmit={(event) => void rewriteWholeAnswer(event)}
+            className="mt-2 flex flex-col gap-2"
+          >
+            <label htmlFor={`rewrite-${message.id}`} className="text-xs text-muted-foreground">
+              How should the answer change?
+            </label>
+            <textarea
+              id={`rewrite-${message.id}`}
+              value={instruction}
+              onChange={(event) => setInstruction(event.target.value)}
+              maxLength={500}
+              disabled={rewriteBusy || ai.chat.streaming}
+              placeholder="For example: make this shorter and keep the exam dates"
+              className="min-h-20 resize-y rounded-[var(--radius-control)] bg-muted/40 p-3 text-ask text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            />
+            <div className="flex items-center gap-3">
+              <Button
+                type="submit"
+                size="sm"
+                variant="outline"
+                disabled={rewriteBusy || ai.chat.streaming}
+              >
+                {rewriteBusy ? "Rewriting…" : "Apply rewrite"}
+              </Button>
+              <p role="status" className="text-xs text-muted-foreground">
+                {rewriteError ||
+                  (rewriteBusy
+                    ? "Drafting a replacement…"
+                    : "Reviews the complete answer before replacing it.")}
+              </p>
+            </div>
+          </form>
+        </details>
       ) : null}
       {hasAnswer && !live && message.sources?.length ? (
         <details className="mt-2 border-t border-border pt-2 text-xs leading-relaxed text-muted-foreground">
@@ -338,6 +505,14 @@ function AssistantTurn({
             ))}
           </ul>
         </details>
+      ) : null}
+      {message.stopped && !live ? (
+        <p className="mt-2 text-ask text-foreground">Stopped. The partial answer above was kept.</p>
+      ) : null}
+      {message.error ? (
+        <p role="status" className="mt-2 text-ask text-foreground">
+          {message.error}
+        </p>
       ) : null}
       {hasAnswer && !live ? (
         <div
@@ -370,10 +545,10 @@ export function AskMessage({
   waitingSince,
 }: AskMessageProps) {
   if (message.role === "user") {
-    const text = typeof message.content === "string" ? message.content : "";
     return (
       <UserTurn
-        text={text}
+        text={typeof message.content === "string" ? message.content : ""}
+        images={message.images}
         disabled={ai.chat.streaming}
         onSubmit={(next) => ai.chat.editResend(message.id, next)}
       />

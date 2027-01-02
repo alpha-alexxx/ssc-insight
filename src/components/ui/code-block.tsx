@@ -43,9 +43,9 @@ export interface CodeBlockProps extends React.HTMLAttributes<HTMLDivElement> {
 const LINE = 21;
 const PAD = 12;
 const EASE = "cubic-bezier(0.23,1,0.32,1)";
-const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
+const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const COPY_LABELS = { idle: "Copy", success: "Copied", error: "Couldn’t copy" };
-const ACTION = `cursor-pointer inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-3.5 ${FOCUS}`;
+const ACTION = `cursor-pointer hit-area-y relative inline-flex h-7 items-center gap-1.5 rounded-[var(--radius-control)] px-2.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-3.5 ${FOCUS}`;
 
 // A GitHub-like palette for light and dark themes.
 const TONE = {
@@ -283,7 +283,7 @@ export function CodeBlock({
           }}
         >
           <pre
-            className={`py-3 font-mono text-[12.5px] leading-[21px] text-foreground/90 [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin] ${wrap ? "whitespace-pre-wrap break-words" : "overflow-x-auto"}`}
+            className={`py-3 font-mono text-dense leading-[21px] text-foreground/90 [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin] ${wrap ? "whitespace-pre-wrap break-words" : "overflow-x-auto"}`}
             tabIndex={wrap ? undefined : 0}
             aria-label={`${language ?? "Code"}${filename ? `, ${filename}` : ""}`}
           >

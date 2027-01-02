@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "@/components/ui/toast-stack";
 
 type ErrorCopy = { title: string; detail: string };
@@ -46,11 +46,13 @@ function copyForErrorCode(errorCode: string): ErrorCopy {
  */
 export function AuthErrorAnnouncer({ errorCode }: { errorCode?: string }) {
   const announced = useRef(false);
+  const [inlineCopy, setInlineCopy] = useState<ErrorCopy | null>(null);
 
   useEffect(() => {
     if (announced.current || !errorCode) return;
     announced.current = true;
     const copy = copyForErrorCode(errorCode);
+    setInlineCopy(copy);
     toast.error(copy.title, { description: copy.detail });
     const url = new URL(window.location.href);
     url.searchParams.delete("error");
@@ -58,5 +60,11 @@ export function AuthErrorAnnouncer({ errorCode }: { errorCode?: string }) {
     window.history.replaceState(null, "", `${url.pathname}${url.search}`);
   }, [errorCode]);
 
-  return null;
+  // The toast announces once; this safe allowlisted copy remains available after it times out.
+  return inlineCopy ? (
+    <div role="note" aria-label="Sign-in error" className="mb-grouped">
+      <p className="oz-error-inline text-sm font-medium">{inlineCopy.title}</p>
+      <p className="mt-attached text-sm text-muted-foreground">{inlineCopy.detail}</p>
+    </div>
+  ) : null;
 }

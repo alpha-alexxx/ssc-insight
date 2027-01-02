@@ -274,6 +274,13 @@ export async function resetPasswordWithOtp(input: {
   );
 }
 
+/** Complete two-factor-intercepted password sign-in with a single-use backup code. */
+export async function verifyBackupCode(code: string): Promise<void> {
+  await callAuth<unknown>((fetchOptions) =>
+    authClient.twoFactor.verifyBackupCode({ code, fetchOptions }),
+  );
+}
+
 /** Complete a two-factor-intercepted password sign-in with a TOTP code. */
 export async function verifyTotpSignIn(code: string): Promise<void> {
   await callAuth<unknown>((fetchOptions) =>

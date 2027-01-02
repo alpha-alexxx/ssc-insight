@@ -64,6 +64,9 @@ export function Workspace({ children }: { children: ReactNode }) {
 export function Questions() {
   return (
     <section className="wrap questions" id="faq">
+      <noscript>
+        <style>{".orbit-zone .faq-interactive{display:none}"}</style>
+      </noscript>
       <h2 className="display" data-scene="0">
         Questions
         <br />
@@ -73,7 +76,9 @@ export function Questions() {
         {groups.map(({ title, items }) => (
           <div className="grouped" key={title}>
             <h3>{title}</h3>
-            <FaqAccordion items={items} />
+            <div className="faq-interactive">
+              <FaqAccordion items={items} />
+            </div>
             <noscript>
               <dl>
                 {items.map(({ question, answer }) => (

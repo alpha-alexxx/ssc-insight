@@ -64,9 +64,9 @@ export interface LiquidTabsProps {
 const SIZES = {
   sm: {
     row: "h-8 p-[3px]",
-    tab: "px-3 text-[12.5px] gap-1.5 [&_svg]:size-3.5",
+    tab: "px-3 text-dense gap-1.5 [&_svg]:size-3.5",
   },
-  md: { row: "h-10 p-1", tab: "px-4 text-[13.5px] gap-2 [&_svg]:size-4" },
+  md: { row: "h-10 p-1", tab: "px-4 text-body gap-2 [&_svg]:size-4" },
   lg: {
     row: "h-12 p-[5px]",
     tab: "px-5 text-[15px] gap-2 [&_svg]:size-[18px]",

@@ -8,12 +8,14 @@ import {
   themeVars,
   useDismiss,
   useFloating,
+  useFloatingPortal,
   usePresence,
 } from "@/components/ui/floating";
 import { Icon } from "@/components/ui/icon";
 import { NumberRoll } from "@/components/ui/number-roll";
 import { TextMorph } from "@/components/ui/text-morph";
 import {
+  DUR,
   EASE_OUT,
   INTERACTION_FOCUS,
   INTERACTION_PRESS,
@@ -66,7 +68,7 @@ export interface MultiSelectProps {
 function Tick({ on }: { on: boolean }) {
   return (
     <span
-      className={`relative flex size-4 shrink-0 items-center justify-center rounded-[var(--radius-sm)] transition-[background-color,box-shadow] duration-200 ${on ? "bg-primary text-primary-foreground" : "bg-background shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--foreground)_22%,var(--border))]"}`}
+      className={`relative flex size-4 shrink-0 items-center justify-center rounded-[var(--radius-sm)] transition-[background-color,box-shadow] duration-[var(--dur-quick)] ${on ? "bg-primary text-primary-foreground" : "bg-background shadow-[inset_0_0_0_1px_var(--input)]"}`}
     >
       {on && <Icon name="check" size={12} className="size-3" active animateOnHover={false} />}
     </span>
@@ -102,8 +104,9 @@ export function MultiSelect({
   const surface = React.useRef<HTMLDivElement>(null);
   const list = React.useRef<HTMLDivElement>(null);
   const { mounted, shown } = usePresence(open, 180);
+  const portal = useFloatingPortal(mounted, anchor);
   const place = useFloating({
-    open: mounted,
+    open: mounted && !!portal,
     anchor,
     floating: surface,
     side: "bottom",
@@ -202,7 +205,10 @@ export function MultiSelect({
         <button
           id={ids.id}
           type="button"
+          role="combobox"
           disabled={disabled}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? ids.error : hint ? ids.hint : undefined}
           aria-haspopup="listbox"
           aria-expanded={open}
           aria-controls={open ? listId : undefined}
@@ -215,16 +221,16 @@ export function MultiSelect({
               setOpen(true);
             }
           }}
-          className={`flex h-9 w-full items-center gap-2 rounded-full bg-background pl-4 pr-3 text-left text-[13.5px] cursor-pointer shadow-[inset_0_0_0_1px_var(--border)] transition-[box-shadow,background-color] duration-200 hover:bg-accent/40 disabled:cursor-default disabled:opacity-50 ${
+          className={`flex h-[var(--field-height)] w-full items-center gap-2 rounded-[var(--radius-control)] bg-background px-control-x text-left text-body cursor-pointer transition-[box-shadow,background-color] duration-[var(--dur-quick)] hover:bg-accent/40 disabled:cursor-default disabled:opacity-50 ${
             error
-              ? "shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-red-500)_55%,transparent)]"
+              ? "shadow-[inset_0_0_0_1px_var(--destructive-text)]"
               : open
                 ? "shadow-[inset_0_0_0_1px_var(--ring),0_0_0_3px_color-mix(in_oklab,var(--ring)_16%,transparent)]"
-                : ""
+                : "shadow-[inset_0_0_0_1px_var(--input)]"
           } ${INTERACTION_FOCUS}`}
         >
           <span
-            className={`min-w-0 flex-1 truncate ${names.length ? "text-foreground" : "text-muted-foreground/70"}`}
+            className={`min-w-0 flex-1 truncate ${names.length ? "text-foreground" : "text-muted-foreground"}`}
           >
             <TextMorph>{names.length ? summary : placeholder}</TextMorph>
           </span>
@@ -235,7 +241,7 @@ export function MultiSelect({
               opacity: extra ? 1 : 0,
               transition: reduced
                 ? "none"
-                : `grid-template-columns 320ms ${EASE_OUT}, opacity 200ms ${EASE_OUT}`,
+                : `grid-template-columns ${DUR.view} ${EASE_OUT}, opacity ${DUR.quick} ${EASE_OUT}`,
             }}
           >
             <span className="min-w-0 overflow-hidden">
@@ -252,17 +258,18 @@ export function MultiSelect({
             className="size-3.5 shrink-0 text-muted-foreground"
             style={{
               transform: open ? "rotate(180deg)" : "none",
-              transition: reduced ? "none" : `transform 380ms ${EASE_OUT}`,
+              transition: reduced ? "none" : `transform ${DUR.view} ${EASE_OUT}`,
             }}
           />
         </button>
       </div>
       {mounted &&
+        portal &&
         createPortal(
           <div
             ref={surface}
             onKeyDown={onKeyDown}
-            className="fixed left-0 top-0 z-[55] flex max-h-[min(360px,70svh)] flex-col overflow-hidden rounded-[var(--radius-floating)] bg-popover text-popover-foreground shadow-[0_0_0_1px_var(--border)]"
+            className="fixed left-0 top-0 z-[var(--z-popover)] flex max-h-[min(360px,70svh)] flex-col overflow-hidden rounded-[var(--radius-floating)] bg-popover text-popover-foreground shadow-[0_0_0_1px_var(--border)]"
             style={{
               ...vars,
               width,
@@ -283,7 +290,7 @@ export function MultiSelect({
                   placeholder="Filter"
                   aria-label={`Filter ${label}`}
                   aria-controls={listId}
-                  className="h-8 w-full rounded-full bg-muted/60 px-3 text-[16px] outline-none sm:text-[13px] placeholder:text-muted-foreground/70"
+                  className="h-8 w-full rounded-[var(--radius-control)] bg-muted/60 px-3 text-[16px] outline-none sm:text-[13px] placeholder:text-muted-foreground"
                 />
               </div>
             )}
@@ -307,7 +314,7 @@ export function MultiSelect({
                   opacity: mark ? 1 : 0,
                   transition: reduced
                     ? "opacity 120ms"
-                    : `transform 220ms ${EASE_OUT}, height 220ms ${EASE_OUT}, opacity 160ms ${EASE_OUT}`,
+                    : `transform ${DUR.quick} ${EASE_OUT}, height ${DUR.quick} ${EASE_OUT}, opacity ${DUR.quick} ${EASE_OUT}`,
                 }}
               />
               {visible.map((o) => {
@@ -322,7 +329,7 @@ export function MultiSelect({
                     aria-disabled={o.disabled || undefined}
                     onPointerMove={() => !o.disabled && active !== o.value && setActive(o.value)}
                     onClick={() => !o.disabled && flip(o.value)}
-                    className={`relative flex min-h-8 select-none items-center gap-2.5 rounded-[var(--radius-control)] px-2.5 py-1.5 text-[13px] ${o.disabled ? "cursor-default opacity-40" : "cursor-pointer"}`}
+                    className={`relative flex min-h-8 pointer-coarse:min-h-11 select-none items-center gap-2.5 rounded-[var(--radius-control)] px-2.5 py-1.5 text-[13px] ${o.disabled ? "cursor-default opacity-40" : "cursor-pointer"}`}
                   >
                     <Tick on={on} />
                     <span className="flex min-w-0 flex-1 flex-col">
@@ -359,21 +366,21 @@ export function MultiSelect({
                         : [...new Set([...chosen, ...pickable.map((o) => o.value)])],
                     )
                   }
-                  className={`h-7 rounded-full px-2.5 text-[12.5px] font-medium text-foreground cursor-pointer hover:bg-accent ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
+                  className={`hit-area-y relative h-7 rounded-[var(--radius-control)] px-2.5 text-dense font-medium text-foreground cursor-pointer hover:bg-accent ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
                 >
                   <TextMorph>{allOn ? "Select none" : "Select all"}</TextMorph>
                 </button>
                 <button
                   type="button"
                   onClick={() => close(true)}
-                  className={`h-7 rounded-full bg-primary px-3 text-[12.5px] font-medium text-primary-foreground cursor-pointer hover:bg-primary/90 ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
+                  className={`hit-area-y relative h-7 rounded-[var(--radius-control)] bg-primary px-3 text-dense font-medium text-primary-foreground cursor-pointer hover:bg-primary/90 ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
                 >
                   Done
                 </button>
               </span>
             </div>
           </div>,
-          document.body,
+          portal,
         )}
     </Field>
   );

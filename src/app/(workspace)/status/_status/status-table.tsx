@@ -110,9 +110,7 @@ function Detail({ row }: { row: StatusRow }) {
   return (
     <div className="grid gap-4 pb-1 @2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div className="min-w-0">
-        <h4 className="text-xs font-medium tracking-[0.14em] text-muted-foreground uppercase">
-          Why it scores {row.score}
-        </h4>
+        <h3 className="text-xs font-medium text-muted-foreground">Why it scores {row.score}</h3>
         {breakdown.length > 0 ? (
           <dl className="mt-2 space-y-1.5">
             {breakdown.map((entry) => (
@@ -137,15 +135,11 @@ function Detail({ row }: { row: StatusRow }) {
 
       <div className="min-w-0 space-y-2">
         <div>
-          <h4 className="text-xs font-medium tracking-[0.14em] text-muted-foreground uppercase">
-            What it does
-          </h4>
+          <h3 className="text-xs font-medium text-muted-foreground">What it does</h3>
           <p className="mt-1 text-[12.5px] leading-relaxed text-foreground">{row.purpose}</p>
         </div>
         <div>
-          <h4 className="text-xs font-medium tracking-[0.14em] text-muted-foreground uppercase">
-            How it was checked
-          </h4>
+          <h3 className="text-xs font-medium text-muted-foreground">How it was checked</h3>
           <p className="mt-1 text-[12.5px] leading-relaxed text-muted-foreground">
             {PROBE_MEANING[row.probe] ?? row.probe}
           </p>

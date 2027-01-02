@@ -5,6 +5,8 @@ import { cn } from "@/components/ui/class-names";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { IconDriveButton } from "@/components/ui/icon-drive";
 import {
+  DUR,
+  DUR_MS,
   EASE_OUT,
   INTERACTION_FOCUS,
   INTERACTION_PRESS,
@@ -82,7 +84,7 @@ export function Alert({
 
   React.useEffect(() => {
     if (!dismissed) return;
-    const timer = window.setTimeout(() => onDismiss?.(), reduced ? 0 : 380);
+    const timer = window.setTimeout(() => onDismiss?.(), reduced ? 0 : DUR_MS.view);
     return () => window.clearTimeout(timer);
   }, [dismissed, onDismiss, reduced]);
 
@@ -93,7 +95,7 @@ export function Alert({
       inert={hidden || undefined}
       style={{
         gridTemplateRows: hidden ? "0fr" : "1fr",
-        transition: reduced ? "none" : `grid-template-rows 380ms ${EASE_OUT} ${hidden ? 80 : 0}ms`,
+        transition: reduced ? "none" : `grid-template-rows ${DUR.view} ${EASE_OUT}`,
       }}
     >
       <div className="min-h-0 overflow-hidden [clip-path:inset(-2px)]">
@@ -102,7 +104,7 @@ export function Alert({
           data-slot="alert"
           data-tone={tone}
           className={cn(
-            "@container flex items-start gap-grouped rounded-xl p-region transition-[background-color,box-shadow] duration-300",
+            "@container flex items-start gap-grouped rounded-xl p-region transition-[background-color,box-shadow] duration-[var(--dur-view)]",
             TONE[tone],
             className,
           )}
@@ -112,11 +114,11 @@ export function Alert({
             scale: hidden && !reduced ? "0.98" : "1",
             transition: reduced
               ? "none"
-              : `opacity 220ms ${EASE_OUT}, translate 320ms ${EASE_OUT}, scale 320ms ${EASE_OUT}, background-color 300ms, box-shadow 300ms`,
+              : `opacity ${DUR.quick} ${EASE_OUT}, translate ${DUR.view} ${EASE_OUT}, scale ${DUR.view} ${EASE_OUT}, background-color ${DUR.view}, box-shadow ${DUR.view}`,
           }}
         >
           <span
-            className={`relative mt-px size-4 shrink-0 transition-colors duration-300 ${ICON_TONE[tone]}`}
+            className={`relative mt-px size-4 shrink-0 transition-colors duration-[var(--dur-view)] ${ICON_TONE[tone]}`}
             aria-hidden="true"
           >
             {icon
@@ -139,7 +141,7 @@ export function Alert({
           </span>
           <div className="flex min-w-0 flex-1 flex-col gap-grouped @md:flex-row @md:items-start @md:justify-between">
             <div className="flex min-w-0 flex-col gap-attached">
-              <p className="text-[13.5px] font-medium leading-5">{title}</p>
+              <p className="text-body font-medium leading-5">{title}</p>
               {children && (
                 <div className="text-[13px] leading-relaxed text-muted-foreground">{children}</div>
               )}
@@ -151,7 +153,7 @@ export function Alert({
               type="button"
               aria-label="Dismiss"
               onClick={() => setDismissed(true)}
-              className={`-mr-1 -mt-1 flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground cursor-pointer hover:bg-accent hover:text-foreground ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
+              className={`hit-area relative -mr-1 -mt-1 flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground cursor-pointer hover:bg-accent hover:text-foreground ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
             >
               <Icon name="close" size={14} className="size-3.5" />
             </IconDriveButton>

@@ -63,6 +63,26 @@ export function viewForPathname(pathname: string): AppView {
   return PATH_VIEW[pathname] ?? "dashboard";
 }
 
+/**
+ * Views that stay open to an account with no exam tier enabled. Everything else
+ * is scoped to a paper, so the shell asks for one first. These are not: Settings
+ * is where the scope is chosen, Journal and Storage hold the account's own
+ * content, and Trash, Error log and API status are account-level recovery and
+ * diagnostics.
+ */
+const SCOPE_FREE_VIEWS: ReadonlySet<AppView> = new Set<AppView>([
+  "journal",
+  "storage",
+  "settings",
+  "trash",
+  "errorLog",
+  "status",
+]);
+
+export function viewNeedsExamScope(view: AppView): boolean {
+  return !SCOPE_FREE_VIEWS.has(view);
+}
+
 /** Plan-day route for "today" (IST) — computed per render, not at module load. */
 export function planHref(dateIso?: string): `/${string}` {
   return `/plan/${dateIso ?? istTodayIso()}`;

@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { ApiError } from "@/platform/http/browser-api-client";
-import { errorSeverityTone, errorSourceLabel } from "./error-log-model";
+import { errorSeverityLabel, errorSeverityTone, errorSourceLabel } from "./error-log-model";
 import { Accordion } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -119,13 +119,13 @@ export function ErrorDetailDialog({
             <div className="space-y-5">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge tone={errorSeverityTone(row.severity)} size="sm">
-                  {row.severity.charAt(0).toUpperCase() + row.severity.slice(1)}
+                  {errorSeverityLabel(row.severity)}
                 </Badge>
                 <Badge tone="neutral" outline size="sm">
                   {errorSourceLabel(row.type)}
                 </Badge>
                 <Badge tone={row.resolved ? "success" : "warning"} size="sm">
-                  {row.resolved ? "Resolved" : "Open"}
+                  {row.resolved ? "Resolved" : "Unresolved"}
                 </Badge>
                 {row.code ? (
                   <Badge tone="neutral" outline size="sm">

@@ -28,7 +28,7 @@ import {
   type PlanDraftItem,
 } from "@/features/ai/plan-extraction";
 import type { AiStatus } from "@/features/ai/client-types";
-import { timeOfDayShort } from "@/platform/format";
+import { istTodayIso, timeOfDayShort } from "@/platform/format";
 import { PLAN_KIND_META, partitionNewItems, type PlanView } from "@/features/plans/domain";
 import type { PlanCreateRequest, PlanItemCreateInput } from "@/features/plans/queries";
 import { formatBytes } from "@/features/storage/file-view";
@@ -56,7 +56,45 @@ const MAX_BYTES = 3 * 1024 * 1024;
 
 type Step = "choose" | "review";
 
-type DraftRow = PlanDraftItem;
+/** A review row plus the user's own include/exclude choice. Manual exclusions
+ * stay excluded even after a later edit resolves the row's blockers. */
+type DraftRow = PlanDraftItem & { manualExclude?: boolean };
+type RowFieldErrors = { date?: string; time?: string };
+
+const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+/** null = explicit clear, "invalid" = malformed/nonexistent date. */
+function readIsoDate(value: string): string | null | "invalid" {
+  const text = value.trim();
+  if (!text) return null;
+  const match = ISO_DATE.exec(text);
+  if (!match) return "invalid";
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  )
+    return "invalid";
+  return `${match[1]}-${match[2]}-${match[3]}`;
+}
+/** null = explicit clear (all-day row), "invalid" = outside 00:00–23:59. */
+function readClockTime(value: string): number | null | "invalid" {
+  const text = value.trim();
+  if (!text) return null;
+  const match = /^(\d{1,2}):(\d{2})$/.exec(text);
+  if (!match) return "invalid";
+  const hour = Number(match[1]);
+  const minute = Number(match[2]);
+  if (hour > 23 || minute > 59) return "invalid";
+  return hour * 60 + minute;
+}
+function clockText(minute: number | null): string {
+  if (minute == null) return "";
+  return `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
+}
 
 export function PlanImportDialog({
   open,
@@ -81,7 +119,7 @@ export function PlanImportDialog({
   const [step, setStep] = useState<Step>("choose");
   const [ai, setAi] = useState<AiStatus | null>(null);
   const [file, setFile] = useState<File | null>(null);
-  const [planStartDate, setPlanStartDate] = useState<string | null>(() => todayIso());
+  const [planStartDate, setPlanStartDate] = useState<string | null>(() => istTodayIso());
   const [reading, setReading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [title, setTitle] = useState("");
@@ -97,6 +135,7 @@ export function PlanImportDialog({
     source: File;
   } | null>(null);
   const [rows, setRows] = useState<DraftRow[]>([]);
+  const [rowErrors, setRowErrors] = useState<Record<string, RowFieldErrors>>({});
   const [draft, setDraft] = useState<PlanDraft | null>(null);
   const uploads = useCloudUploads();
   useUploadSurface(open);
@@ -254,10 +293,22 @@ export function PlanImportDialog({
         return {
           ...merged,
           issues,
-          include: Boolean(merged.date) && !blocked,
+          include:
+            merged.manualExclude === true
+              ? false
+              : Boolean(merged.date) && Boolean(merged.title.trim()) && !blocked,
         };
       }),
     );
+  }, []);
+  const setRowError = useCallback((id: string, key: keyof RowFieldErrors, message: string) => {
+    setRowErrors((current) => {
+      const existing = current[id];
+      if (!existing && !message) return current;
+      if ((existing?.[key] ?? "") === message) return current;
+      const next = { ...current, [id]: { ...existing, [key]: message || undefined } };
+      return next;
+    });
   }, []);
 
   const columns: DataTableColumn<DraftRow>[] = useMemo(
@@ -493,26 +544,74 @@ export function PlanImportDialog({
                 onSelectedChange={(ids) => {
                   const set = new Set(ids);
                   setRows((current) =>
-                    current.map((row) => ({ ...row, include: set.has(row.id) })),
+                    current.map((row) => ({
+                      ...row,
+                      include: set.has(row.id),
+                      manualExclude: !set.has(row.id),
+                    })),
                   );
                 }}
                 pageSize={50}
                 onEdit={(row, key, value) => {
                   if (key === "date") {
-                    const date = /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : row.date;
+                    const date = readIsoDate(value);
+                    if (date === "invalid") {
+                      setRowError(row.id, "date", "Enter a real date as YYYY-MM-DD.");
+                      return;
+                    }
+                    setRowError(row.id, "date", "");
                     patchRow(row.id, { date });
                     return;
                   }
                   if (key === "startMinute") {
-                    const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
-                    const minute = match ? Number(match[1]) * 60 + Number(match[2]) : null;
+                    const minute = readClockTime(value);
+                    if (minute === "invalid") {
+                      setRowError(row.id, "time", "Enter a time between 00:00 and 23:59.");
+                      return;
+                    }
+                    setRowError(row.id, "time", "");
                     patchRow(row.id, { startMinute: minute });
                     return;
                   }
                   if (key === "title") patchRow(row.id, { title: value.slice(0, 200) });
                 }}
                 renderDetail={(row) => (
-                  <div className="flex flex-col gap-1 py-2 text-[12px]">
+                  <div className="flex flex-col gap-3 py-2 text-[12px]">
+                    <div className="flex flex-col gap-3 rounded-xl bg-muted/30 p-3 shadow-[inset_0_0_0_1px_var(--border)]">
+                      <p className="text-xs font-medium text-foreground">Edit row</p>
+                      <div className="grid gap-3 sm:grid-cols-3">
+                        <DatePicker
+                          label="Date"
+                          value={row.date}
+                          error={rowErrors[row.id]?.date}
+                          hint="YYYY-MM-DD"
+                          onValidityChange={(valid) => {
+                            if (valid) setRowError(row.id, "date", "");
+                          }}
+                          onValueChange={(value) => {
+                            setRowError(row.id, "date", "");
+                            patchRow(row.id, { date: value });
+                          }}
+                        />
+                        <CorrectionTimeField
+                          value={row.startMinute}
+                          error={rowErrors[row.id]?.time}
+                          onCommit={(minute) => {
+                            setRowError(row.id, "time", "");
+                            patchRow(row.id, { startMinute: minute });
+                          }}
+                          onInvalid={(message) => setRowError(row.id, "time", message)}
+                        />
+                        <Input
+                          label="Title"
+                          value={row.title}
+                          placeholder="What this row is"
+                          onValueChange={(value) =>
+                            patchRow(row.id, { title: value.slice(0, 200) })
+                          }
+                        />
+                      </div>
+                    </div>
                     {row.issues.length === 0 ? (
                       <p className="text-muted-foreground">Nothing to check on this row.</p>
                     ) : (
@@ -586,15 +685,51 @@ export function PlanImportDialog({
   );
 }
 
-function todayIso(): string {
-  const now = new Date();
-  const ist = new Date(now.getTime() + 5.5 * 60 * 60 * 1000);
-  return ist.toISOString().slice(0, 10);
-}
-
 function stripExtension(name: string): string {
   return name
     .replace(/\.[a-z0-9]+$/i, "")
     .replace(/[_-]+/g, " ")
     .trim();
+}
+
+/** Time correction field: keeps the raw text while it is invalid instead of
+ * silently erasing the row's time. */
+function CorrectionTimeField({
+  value,
+  error,
+  onCommit,
+  onInvalid,
+}: {
+  value: number | null;
+  error?: string;
+  onCommit: (minute: number | null) => void;
+  onInvalid: (message: string) => void;
+}) {
+  const [text, setText] = useState(() => clockText(value));
+  const last = useRef(value);
+  useEffect(() => {
+    if (last.current !== value) {
+      last.current = value;
+      setText(clockText(value));
+    }
+  }, [value]);
+  return (
+    <Input
+      label="Time"
+      value={text}
+      placeholder="HH:MM"
+      hint="24-hour, 00:00–23:59. Clear for an all-day row."
+      error={error}
+      onValueChange={(next) => {
+        setText(next);
+        const parsed = readClockTime(next);
+        if (parsed === "invalid") {
+          onInvalid("Enter a time between 00:00 and 23:59.");
+          return;
+        }
+        last.current = parsed;
+        onCommit(parsed);
+      }}
+    />
+  );
 }

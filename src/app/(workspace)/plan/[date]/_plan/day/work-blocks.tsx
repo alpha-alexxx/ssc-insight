@@ -293,7 +293,13 @@ export function TodoBlock({
           disabled={adding}
           onChange={(event) => setTitle(event.target.value)}
         />
-        <Button size="sm" variant="outline" disabled={adding || !title.trim()} className="shrink-0">
+        <Button
+          type="submit"
+          size="sm"
+          variant="outline"
+          disabled={adding || !title.trim()}
+          className="shrink-0"
+        >
           Add
         </Button>
       </form>

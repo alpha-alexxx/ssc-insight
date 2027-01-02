@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Field, fieldSurface, useFieldIds, useShake } from "@/components/ui/field";
 import { NumberRoll } from "@/components/ui/number-roll";
-import { EASE_OUT, useInteractionReducedMotion } from "@/components/ui/ui-interaction-motion";
+import { DUR, EASE_OUT, useInteractionReducedMotion } from "@/components/ui/ui-interaction-motion";
 
 /* ─────────────────────────────────────────────────────────
  * TEXTAREA: grows with what you write
@@ -49,7 +49,7 @@ export interface TextareaProps extends Omit<
   textareaClassName?: string;
 }
 
-const TYPE = "px-region py-related text-[16px] leading-[1.5] sm:text-[13.5px] sm:leading-[1.55]";
+const TYPE = "px-region py-related text-[16px] leading-[1.5] sm:text-body sm:leading-[1.55]";
 const FADE = 16;
 
 const subscribeNoop = () => () => {};
@@ -177,7 +177,7 @@ export function Textarea({
         maxLength && showCount ? (
           <span
             className={full ? "text-destructive" : near ? "text-warning" : ""}
-            style={{ transition: "color 200ms" }}
+            style={{ transition: `color ${DUR.quick}` }}
           >
             <NumberRoll value={count} /> / {maxLength}
           </span>
@@ -239,9 +239,9 @@ export function Textarea({
             style={{
               height: height ?? undefined,
               overflowY: overflows ? "auto" : "hidden",
-              transition: reduced ? "none" : `height 260ms ${EASE_OUT}`,
+              transition: reduced ? "none" : `height ${DUR.view} ${EASE_OUT}`,
             }}
-            className={`block w-full resize-none bg-transparent outline-none placeholder:text-muted-foreground/70 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${overflows ? "pr-6" : ""} ${TYPE} ${textareaClassName}`}
+            className={`block w-full resize-none bg-transparent outline-none placeholder:text-muted-foreground [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${overflows ? "pr-6" : ""} ${TYPE} ${textareaClassName}`}
             {...props}
           />
           {/* Our scroll thumb: 3px, inside the padding, shown while scrolling; a wider strip takes the drag. */}
@@ -295,10 +295,7 @@ export function Textarea({
                 className="hidden shrink-0 font-mono text-xs text-muted-foreground sm:inline"
                 style={{
                   opacity: canSend ? 1 : 0,
-                  filter: canSend || reduced ? "none" : "blur(3px)",
-                  transition: reduced
-                    ? "none"
-                    : `opacity 200ms ${EASE_OUT}, filter 200ms ${EASE_OUT}`,
+                  transition: reduced ? "none" : `opacity ${DUR.quick} ${EASE_OUT}`,
                 }}
               >
                 {mac ? "⌘↵" : "Ctrl ↵"} to send

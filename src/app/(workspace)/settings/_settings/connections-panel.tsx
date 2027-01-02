@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { toast } from "@/components/ui/toast-stack";
 import {
   connectionKeys,
@@ -24,7 +25,6 @@ import {
   type McpTokenDto,
 } from "@/features/ai/connection-queries";
 import { CONFIRM_PHRASE } from "@/features/mcp/phrase";
-import { cn } from "@/components/ui/class-names";
 import { PanelCard } from "./_lib/panel";
 
 /* ──────────────────────────────────────────────────────────────────
@@ -47,12 +47,22 @@ const SCOPE_LABEL: Record<McpTokenDto["scope"], string> = {
   write: "Read + Write",
 };
 
+const SCOPE_OPTIONS = [
+  { value: "read", label: SCOPE_LABEL.read },
+  { value: "write", label: SCOPE_LABEL.write },
+];
+
 const EXPIRY_OPTIONS = [
-  { value: "never" as const, label: "Never" },
-  { value: "30" as const, label: "30 d" },
-  { value: "90" as const, label: "90 d" },
-  { value: "365" as const, label: "1 yr" },
-] as const;
+  { value: "30", label: "30 days" },
+  { value: "90", label: "90 days" },
+  { value: "365", label: "1 year" },
+  { value: "never", label: "Never" },
+];
+const DEFAULT_EXPIRY = "90";
+
+function tokenActivity(token: McpTokenDto): string {
+  return token.lastUsedAt ? `Used ${formatDate(token.lastUsedAt)}` : "Never used";
+}
 
 const subscribeToNothing = () => () => {};
 
@@ -71,10 +81,7 @@ function EndpointBar({
 }) {
   return (
     <section aria-labelledby="ep-heading" className="space-y-2">
-      <h3
-        id="ep-heading"
-        className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
-      >
+      <h3 id="ep-heading" className="text-sm font-semibold text-foreground">
         Endpoint
       </h3>
 
@@ -131,44 +138,44 @@ function EndpointBar({
 }
 
 /* ──────────────────────────────────────────────────────────────────
-   Token row — single aligned row, not a stacked card
+   Token row — everything needed to tell two tokens apart, at every width
    ────────────────────────────────────────────────────────────────── */
 
 function TokenRow({ token, onRevoke }: { token: McpTokenDto; onRevoke: (t: McpTokenDto) => void }) {
   return (
-    <div className="group grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 border-b border-border/50 py-3 last:border-b-0 sm:grid-cols-[1fr_120px_160px_auto]">
-      {/* Name + scope */}
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-3">
       <div className="min-w-0">
-        <span className="truncate text-[13px] font-medium text-foreground">{token.name}</span>
-        <Badge size="sm" tone={token.scope === "write" ? "warning" : "neutral"} className="ml-2">
-          {SCOPE_LABEL[token.scope]}
-        </Badge>
+        <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="min-w-0 truncate text-sm font-medium text-foreground">{token.name}</span>
+          <Badge size="sm" tone={token.scope === "write" ? "warning" : "neutral"}>
+            {SCOPE_LABEL[token.scope]}
+          </Badge>
+        </p>
+        <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+          <span className="font-mono">…{token.hint}</span>
+          <span>{tokenActivity(token)}</span>
+          <span>Created {formatDate(token.createdAt)}</span>
+          <span>
+            {token.expiresAt ? `Expires ${formatDate(token.expiresAt)}` : "Does not expire"}
+          </span>
+        </p>
       </div>
 
-      {/* Hint */}
-      <span className="hidden font-mono text-xs text-muted-foreground sm:block">…{token.hint}</span>
-
-      {/* Dates */}
-      <span className="hidden text-xs text-muted-foreground sm:block">
-        {formatDate(token.createdAt)}
-        {token.lastUsedAt ? ` · used ${formatDate(token.lastUsedAt)}` : ""}
-      </span>
-
-      {/* Revoke */}
       <Button
         size="sm"
         variant="ghost"
-        className="justify-self-end text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:text-destructive"
+        className="hover:text-destructive"
+        aria-label={`Revoke ${token.name}`}
         onClick={() => onRevoke(token)}
       >
         Revoke
       </Button>
-    </div>
+    </li>
   );
 }
 
 /* ──────────────────────────────────────────────────────────────────
-   Token list — table header + rows, or actionable empty state
+   Token list — rows, or actionable empty state
    ────────────────────────────────────────────────────────────────── */
 
 function TokenList({
@@ -199,7 +206,10 @@ function TokenList({
 
   if (isError) {
     return (
-      <div className="flex items-center gap-3 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3">
+      <div
+        role="alert"
+        className="flex items-center gap-3 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3"
+      >
         <p className="flex-1 text-[13px] text-destructive">
           {error?.message ?? "Could not load tokens."}
         </p>
@@ -227,19 +237,11 @@ function TokenList({
   }
 
   return (
-    <div>
-      {/* Table header */}
-      <div className="hidden grid-cols-[1fr_120px_160px_auto] gap-x-4 border-b border-border pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground sm:grid">
-        <span>Name</span>
-        <span>Key</span>
-        <span>Activity</span>
-        <span />
-      </div>
-
+    <ul className="divide-y divide-border">
       {tokens.map((t) => (
         <TokenRow key={t.id} token={t} onRevoke={onRevoke} />
       ))}
-    </div>
+    </ul>
   );
 }
 
@@ -262,12 +264,12 @@ function CreateTokenDialog({
 }) {
   const [name, setName] = useState("");
   const [scope, setScope] = useState<McpTokenDto["scope"]>("read");
-  const [expiry, setExpiry] = useState<string>("never");
+  const [expiry, setExpiry] = useState<string>(DEFAULT_EXPIRY);
 
   const reset = useCallback(() => {
     setName("");
     setScope("read");
-    setExpiry("never");
+    setExpiry(DEFAULT_EXPIRY);
   }, []);
 
   const handleClose = useCallback(() => {
@@ -307,55 +309,48 @@ function CreateTokenDialog({
               }}
             />
 
-            {/* Scope toggle */}
-            <fieldset className="space-y-1.5">
-              <legend className="text-[12px] font-medium text-foreground">Access</legend>
-              <div className="inline-flex rounded-lg border border-border/70 p-0.5">
-                {(["read", "write"] as const).map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    className={cn(
-                      "rounded-md px-4 py-1.5 text-[12.5px] font-medium transition-colors",
-                      scope === s
-                        ? "bg-background text-foreground shadow-sm"
-                        : "text-muted-foreground hover:text-foreground",
-                    )}
-                    onClick={() => setScope(s)}
-                  >
-                    {SCOPE_LABEL[s]}
-                  </button>
-                ))}
-              </div>
-              {scope === "write" && (
-                <p className="text-xs text-muted-foreground">
-                  Adds six confirmed writes. Every write still requires{" "}
-                  <code className="font-mono text-xs">{CONFIRM_PHRASE}</code>.
-                </p>
-              )}
-            </fieldset>
+            <div className="space-y-1.5">
+              <p aria-hidden="true" className="text-xs font-medium text-foreground">
+                Access
+              </p>
+              <SegmentedControl
+                block
+                size="lg"
+                label="Access"
+                value={scope}
+                options={SCOPE_OPTIONS}
+                onValueChange={(next) => setScope(next === "write" ? "write" : "read")}
+              />
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                {scope === "write" ? (
+                  <>
+                    Adds six confirmed writes. Every write still requires{" "}
+                    <code className="font-mono text-xs">{CONFIRM_PHRASE}</code>.
+                  </>
+                ) : (
+                  "The client can look at your study record but not change it."
+                )}
+              </p>
+            </div>
 
-            {/* Expiry pills */}
-            <fieldset className="space-y-1.5">
-              <legend className="text-[12px] font-medium text-foreground">Expiry</legend>
-              <div className="flex gap-1.5">
-                {EXPIRY_OPTIONS.map((o) => (
-                  <button
-                    key={o.value}
-                    type="button"
-                    className={cn(
-                      "rounded-lg border px-3 py-1.5 text-[12px] font-medium transition-colors",
-                      expiry === o.value
-                        ? "border-primary/40 bg-primary/5 text-foreground"
-                        : "border-border/60 text-muted-foreground hover:border-border hover:text-foreground",
-                    )}
-                    onClick={() => setExpiry(o.value)}
-                  >
-                    {o.label}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
+            <div className="space-y-1.5">
+              <p aria-hidden="true" className="text-xs font-medium text-foreground">
+                Expires after
+              </p>
+              <SegmentedControl
+                block
+                size="lg"
+                label="Expires after"
+                value={expiry}
+                options={EXPIRY_OPTIONS}
+                onValueChange={setExpiry}
+              />
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                {expiry === "never"
+                  ? "This token works until you revoke it. If it leaks, it stays usable."
+                  : "The client stops working then, and needs a new token."}
+              </p>
+            </div>
           </div>
         </DialogBody>
         <DialogFooter>
@@ -376,19 +371,29 @@ function CreateTokenDialog({
    ────────────────────────────────────────────────────────────────── */
 
 function SecretDialog({
+  open,
   secret,
   hint,
   onCopy,
   onDismiss,
 }: {
+  open: boolean;
   secret: string;
   hint: string;
   onCopy: (text: string, label: string) => void;
   onDismiss: () => void;
 }) {
   return (
-    <Dialog open onOpenChange={(o) => !o && onDismiss()}>
-      <DialogContent size="sm" dismissible={false}>
+    <Dialog open={open} onOpenChange={() => undefined}>
+      <DialogContent
+        size="sm"
+        dismissible={false}
+        showClose={false}
+        onKeyDown={(event) => {
+          // The secret exists nowhere else, so only the button below lets it go.
+          if (event.key === "Escape") event.preventDefault();
+        }}
+      >
         <DialogHeader>
           <DialogTitle>Token created</DialogTitle>
           <DialogDescription>Copy it now. It will never be shown again.</DialogDescription>
@@ -508,6 +513,19 @@ export function ConnectionsPanel() {
     secret: string;
     token: McpTokenDto;
   } | null>(null);
+  // The dialog stays mounted through its exit, then the secret leaves memory and
+  // focus goes to the button that started it: the create dialog is long gone.
+  const [secretOpen, setSecretOpen] = useState(false);
+  const newTokenButton = useRef<HTMLButtonElement>(null);
+  const secretTimer = useRef(0);
+  useEffect(() => () => window.clearTimeout(secretTimer.current), []);
+  const dismissSecret = useCallback(() => {
+    setSecretOpen(false);
+    secretTimer.current = window.setTimeout(() => {
+      setCreated(null);
+      newTokenButton.current?.focus({ preventScroll: true });
+    }, 300);
+  }, []);
   const [pendingRevoke, setPendingRevoke] = useState<McpTokenDto | null>(null);
   const [revoking, setRevoking] = useState(false);
 
@@ -529,7 +547,9 @@ export function ConnectionsPanel() {
         const result = await createConnectionRequest(opts);
         await queryClient.invalidateQueries({ queryKey: connectionKeys.all });
         setCreateOpen(false);
+        window.clearTimeout(secretTimer.current);
         setCreated(result);
+        setSecretOpen(true);
       } catch (e) {
         setCreateError(e instanceof Error ? e.message : "Could not create the token.");
       } finally {
@@ -561,10 +581,11 @@ export function ConnectionsPanel() {
     <>
       <PanelCard
         icon="key"
-        title="Connections"
-        description="Give an MCP client access to this account with a personal bearer token."
+        title="MCP access"
+        description="One personal bearer token per client."
         action={
           <Button
+            ref={newTokenButton}
             size="sm"
             icon={<Icon name="plus" size={14} />}
             onClick={() => setCreateOpen(true)}
@@ -578,10 +599,7 @@ export function ConnectionsPanel() {
 
           <section aria-labelledby="tokens-heading">
             <div className="mb-2 flex items-baseline gap-2">
-              <h3
-                id="tokens-heading"
-                className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
-              >
+              <h3 id="tokens-heading" className="text-sm font-semibold text-foreground">
                 Tokens
               </h3>
               {tokens.length > 0 && (
@@ -613,14 +631,13 @@ export function ConnectionsPanel() {
         error={createError}
       />
 
-      {created && (
-        <SecretDialog
-          secret={created.secret}
-          hint={created.token.hint}
-          onCopy={copy}
-          onDismiss={() => setCreated(null)}
-        />
-      )}
+      <SecretDialog
+        open={secretOpen}
+        secret={created?.secret ?? ""}
+        hint={created?.token.hint ?? ""}
+        onCopy={copy}
+        onDismiss={dismissSecret}
+      />
 
       <RevokeDialog
         token={pendingRevoke}

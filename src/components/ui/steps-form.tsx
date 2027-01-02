@@ -5,6 +5,7 @@ import { Icon } from "@/components/ui/icon";
 import { NumberRoll } from "@/components/ui/number-roll";
 import { StatusButton, type ActionStatus } from "@/components/ui/status-button";
 import { TextMorph } from "@/components/ui/text-morph";
+import { DUR, DUR_MS } from "@/components/ui/ui-interaction-motion";
 
 /* ─────────────────────────────────────────────────────────
  * STEPS FORM: one card that walks you through, and changes shape
@@ -45,7 +46,7 @@ export interface StepsFormProps {
 }
 
 const EASE = "cubic-bezier(0.16,1,0.3,1)";
-const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
+const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 const reducedQuery = "(prefers-reduced-motion: reduce)";
 const subscribeReduced = (onChange: () => void) => {
@@ -100,10 +101,10 @@ function Panel({
     if (reduced) return;
     innerRef.current?.animate(
       [
-        { opacity: 0, transform: `translateX(${dir * 28}px)`, filter: "blur(4px)" },
-        { opacity: 1, transform: "none", filter: "blur(0px)" },
+        { opacity: 0, transform: `translateX(${dir * 0.75}rem)` },
+        { opacity: 1, transform: "none" },
       ],
-      { duration: 420, delay: 60, easing: EASE, fill: "backwards" },
+      { duration: DUR_MS.view, easing: EASE, fill: "backwards" },
     );
   }, [id, children, dir, reduced]);
 
@@ -112,7 +113,7 @@ function Panel({
       className="relative overflow-hidden"
       style={{
         height: height ?? undefined,
-        transition: reduced || height === null ? "none" : `height 440ms ${EASE}`,
+        transition: reduced || height === null ? "none" : `height ${DUR.view} ${EASE}`,
       }}
     >
       {ghost && (
@@ -126,10 +127,10 @@ function Panel({
             el.dataset.out = "1";
             const a = el.animate(
               [
-                { opacity: 1, transform: "none", filter: "blur(0px)" },
-                { opacity: 0, transform: `translateX(${ghost.dir * -28}px)`, filter: "blur(4px)" },
+                { opacity: 1, transform: "none" },
+                { opacity: 0, transform: `translateX(${ghost.dir * -0.75}rem)` },
               ],
-              { duration: 260, easing: EASE, fill: "forwards" },
+              { duration: DUR_MS.exit, easing: EASE, fill: "forwards" },
             );
             a.onfinish = () => setGhost((g) => (g?.id === ghost.id ? null : g));
           }}
@@ -231,15 +232,16 @@ export function StepsForm({
       ref={formRef}
       aria-labelledby={`${id}-title`}
       onSubmit={handleSubmit}
-      onInput={() => error && status !== "error" && setError(null)}
-      onChange={() => error && status !== "error" && setError(null)}
+      // The message answers the last press; once an answer changes it no longer applies.
+      onInput={() => error && !working && setError(null)}
+      onChange={() => error && !working && setError(null)}
       className={`@container w-full rounded-[var(--radius-2xl)] border border-border bg-card text-card-foreground ${className}`}
     >
       <div
         className="grid"
         style={{
           gridTemplateRows: finished ? "0fr" : "1fr",
-          transition: reduced ? "none" : `grid-template-rows 420ms ${EASE}`,
+          transition: reduced ? "none" : `grid-template-rows ${DUR.view} ${EASE}`,
         }}
       >
         <div className="overflow-hidden">
@@ -257,9 +259,7 @@ export function StepsForm({
                     className="block h-full origin-left rounded-full bg-primary"
                     style={{
                       transform: `scaleX(${i <= index || finished ? 1 : 0})`,
-                      transition: reduced
-                        ? "none"
-                        : `transform 520ms ${EASE} ${i === index && dir > 0 ? 80 : 0}ms`,
+                      transition: reduced ? "none" : `transform ${DUR.view} ${EASE}`,
                     }}
                   />
                 </span>
@@ -296,13 +296,13 @@ export function StepsForm({
         className="grid"
         style={{
           gridTemplateRows: error && !finished ? "1fr" : "0fr",
-          transition: reduced ? "none" : `grid-template-rows 300ms ${EASE}`,
+          transition: reduced ? "none" : `grid-template-rows ${DUR.view} ${EASE}`,
         }}
       >
         <div className="overflow-hidden">
           <div
             role="alert"
-            className="flex items-start gap-1.5 pt-2.5 text-[12.5px] leading-snug text-red-600 dark:text-red-400"
+            className="flex items-start gap-1.5 px-4 pt-2.5 @md:px-5 text-dense leading-snug text-destructive"
           >
             {error && <Icon name="warning" size={14} className="mt-px size-3.5 shrink-0" />}
             {error}
@@ -314,7 +314,7 @@ export function StepsForm({
         className="grid"
         style={{
           gridTemplateRows: finished ? "0fr" : "1fr",
-          transition: reduced ? "none" : `grid-template-rows 420ms ${EASE}`,
+          transition: reduced ? "none" : `grid-template-rows ${DUR.view} ${EASE}`,
         }}
       >
         <div className="overflow-hidden">
@@ -323,7 +323,7 @@ export function StepsForm({
               className="grid"
               style={{
                 gridTemplateColumns: index > 0 ? "1fr" : "0fr",
-                transition: reduced ? "none" : `grid-template-columns 360ms ${EASE}`,
+                transition: reduced ? "none" : `grid-template-columns ${DUR.view} ${EASE}`,
               }}
             >
               <div className="overflow-hidden">
@@ -333,7 +333,7 @@ export function StepsForm({
                   aria-hidden={index === 0}
                   disabled={working}
                   onClick={() => go(index - 1)}
-                  className={`cursor-pointer disabled:cursor-default h-9 whitespace-nowrap rounded-full px-3.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50 ${FOCUS}`}
+                  className={`cursor-pointer disabled:cursor-default hit-area-y relative h-[var(--field-height)] whitespace-nowrap rounded-[var(--radius-control)] px-3.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50 ${FOCUS}`}
                 >
                   Back
                 </button>

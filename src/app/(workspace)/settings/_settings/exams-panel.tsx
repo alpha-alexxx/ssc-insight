@@ -181,15 +181,11 @@ export function ExamsPanel() {
 
   if (!exams) {
     return (
-      <PanelCard
-        icon="layers"
-        title="Exams & tiers"
-        description={scope.failed ? "Your exam list could not be loaded." : "Loading your exams…"}
-      >
+      <PanelCard>
         {scope.failed ? (
           <div className="flex items-center gap-3">
-            <p role="alert" className="text-xs text-destructive">
-              Check your connection, then try again.
+            <p role="alert" className="text-sm text-destructive">
+              Your exam list could not be loaded. Check your connection, then try again.
             </p>
             <Button
               size="sm"
@@ -224,11 +220,7 @@ export function ExamsPanel() {
 
   return (
     <div className="flex flex-col gap-4">
-      <PanelCard
-        icon="layers"
-        title="Exams & tiers"
-        description="Enable the tiers you are preparing for, then pick which one the workspace follows."
-      >
+      <PanelCard>
         <Reveal>
           {exams.enabledTiers.length === 0 && !formState.isDirty && (
             <RevealItem>

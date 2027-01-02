@@ -138,18 +138,21 @@ test("the code rail is one real field, status-driven, with no invented channels"
   assert.match(signIn, /resend=\{null\}/);
 });
 
-test("the success beat is bounded, and reduced motion does not wait", () => {
+test("success navigates promptly and never waits for the decorative light", () => {
   for (const [name, text] of [
     ["sign-in", signIn],
     ["sign-up", signUp],
   ] as const) {
-    assert.match(text, /SUCCESS_HOLD_MS = 1100/, `${name} lost its bounded hold`);
-    assert.match(text, /reduced \? 0 : SUCCESS_HOLD_MS/, `${name} must skip the wait`);
-    assert.match(text, /router\.replace\("\/dashboard\?welcome=1"\)/, `${name} redirect target`);
-    // The light runs, and the redirect is scheduled off the success state —
-    // never inline after the await (that would throw the light away).
+    // Navigation starts as soon as the success state renders; the optional
+    // light plays opportunistically and never blocks access.
+    assert.match(
+      text,
+      /if \(done\) router\.replace\("\/dashboard\?welcome=1"\)/,
+      `${name} must navigate on success without a decorative hold`,
+    );
+    assert.doesNotMatch(text, /SUCCESS_HOLD_MS/, `${name} must not wait on a hold timer`);
     assert.match(text, /ref=\{setGlow\}/);
-    assert.match(text, /\.play\(update\)/);
+    assert.match(text, /\.play\(/);
     assert.match(text, /useAfterglowColors\(\)/);
   }
   // The reset flow ends on its own panel: no redirect, real next step.
@@ -201,7 +204,10 @@ test("the auth copy stays honest about what the provider does", () => {
   // "Sign-in unavailable" notice.
   assert.match(signIn, /<GoogleSignInButton/);
   assert.match(signUp, /<GoogleSignInButton/);
-  assert.match(signIn, /<PasskeySignInButton onDone=\{onDone\} className="w-full" \/>/);
+  assert.match(
+    signIn,
+    /<PasskeySignInButton onDone=\{onDone\} className="w-full" attempt=\{attempt\} \/>/,
+  );
   for (const [name, text] of [
     ...pages.map((p) => [p.path, p.text] as const),
     ["sign-in-form", signIn],

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { cn } from "@/components/ui/class-names";
 import { Icon } from "@/components/ui/icon";
@@ -13,20 +14,28 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Kbd } from "@/components/ui/kbd";
 import { LiquidNav } from "@/components/ui/liquid-nav";
+import { PageHeader } from "@/components/ui/page-header";
 import { SettingsGuardProvider, useSettingsGuard } from "@/features/settings/client/settings-guard";
-import { WorkspaceAskSidebarContext } from "@/features/workspace/client/workspace-presentation";
+import {
+  WorkspaceAskSidebarContext,
+  type WorkspaceContextSidebarHost,
+} from "@/features/workspace/client/workspace-presentation";
 import { pageEnter, saveBarSpring, tabSwap } from "./_lib/motion-presets";
+import { heldHistoryState, useLeaveGuard, type LeaveGuard } from "./use-leave-guard";
 import {
   SETTINGS_SECTIONS as SETTINGS_SECTION_LIST,
+  DEFAULT_SETTINGS_SECTION,
   isSettingsSection,
+  resolveSettingsSection,
   type SettingsSection as SettingsSectionId,
 } from "./sections";
 import { PanelCard } from "./_lib/panel";
 import { ExamsPanel } from "./exams-panel";
 import { TargetsPanel } from "./targets-panel";
 import { RemindersPanel } from "./reminders-panel";
-import { DataPanel } from "./data-panel";
+import { DataPanel, type ExportState } from "./data-panel";
 import { AboutPanel } from "./about-panel";
 import { SecurityPanel } from "./security-panel";
 import { ConnectionsPanel } from "./connections-panel";
@@ -52,9 +61,8 @@ export interface SettingsViewProps {
   fileInput: React.ReactNode;
   backup: Omit<ReturnType<typeof import("./use-backup-import").useBackupImport>, "busy">;
   onOpenReplace: () => void;
-  saveTarget: () => Promise<boolean>;
   busy: boolean;
-  initialSectionOverride?: SettingsSection;
+  exportState: ExportState;
 }
 
 export function SettingsView({
@@ -64,26 +72,21 @@ export function SettingsView({
   fileInput,
   backup,
   onOpenReplace,
-  saveTarget,
   busy,
-  initialSectionOverride,
+  exportState,
 }: SettingsViewProps) {
-  // The initial tab is decided by the Server Component page from the request's
-  // own query string and passed down. Reading `window.location` here instead
-  // would be a server/client branch — the server has no query string, so it
-  // painted "exams" and the client hydrated "security", a hydration mismatch.
-  const [section, setSection] = useState<SettingsSection>(initialSectionOverride ?? "exams");
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const url = new URL(window.location.href);
-    if (section === "exams") url.searchParams.delete("section");
-    else url.searchParams.set("section", section);
-    window.history.replaceState(null, "", url);
-  }, [section]);
+  // The address is the one source of truth. `useSearchParams` reads the request
+  // on the server and the live URL on the client, so the first paint agrees with
+  // hydration, and a link to another section (the command palette, a prompt
+  // elsewhere) lands on it even when Settings is already open.
+  const section = resolveSettingsSection(useSearchParams().get("section"));
 
   const changeSection = useCallback((next: string) => {
-    if (isSettingsSection(next)) setSection(next);
+    if (!isSettingsSection(next)) return;
+    const url = new URL(window.location.href);
+    if (next === DEFAULT_SETTINGS_SECTION) url.searchParams.delete("section");
+    else url.searchParams.set("section", next);
+    window.history.replaceState(heldHistoryState(), "", url);
   }, []);
 
   return (
@@ -96,10 +99,9 @@ export function SettingsView({
         fileInput={fileInput}
         backup={backup}
         onOpenReplace={onOpenReplace}
-        saveTarget={saveTarget}
         busy={busy}
+        exportState={exportState}
       />
-      <SettingsDiscardDialog />
     </SettingsGuardProvider>
   );
 }
@@ -116,8 +118,8 @@ function SettingsBody({
   fileInput,
   backup,
   onOpenReplace,
-  saveTarget,
   busy,
+  exportState,
 }: {
   section: SettingsSection;
   userName: string;
@@ -126,21 +128,30 @@ function SettingsBody({
   fileInput: React.ReactNode;
   backup: Omit<ReturnType<typeof import("./use-backup-import").useBackupImport>, "busy">;
   onOpenReplace: () => void;
-  saveTarget: () => Promise<boolean>;
   busy: boolean;
+  exportState: ExportState;
 }) {
   const reduce = useReducedMotion();
   const guard = useSettingsGuard();
   const setSidebarPanel = useContext(WorkspaceAskSidebarContext).setPanel;
-  const sidebarNavigation = useMemo(
-    () => (
+  const isDirty = Boolean(guard.activeDraft?.isDirty);
+  const leaving = useLeaveGuard(isDirty);
+  const { requestSection } = guard;
+  const sidebarNavigation = useCallback(
+    ({ variant, close }: WorkspaceContextSidebarHost) => (
       <SettingsNav
         section={section}
-        requestSection={guard.requestSection}
-        isDirty={Boolean(guard.activeDraft?.isDirty)}
+        requestSection={(next) => {
+          // The drawer covers the page it just changed, so it closes either way:
+          // onto the new section, or onto the question about unsaved edits.
+          close();
+          requestSection(next);
+        }}
+        isDirty={isDirty}
+        touch={variant === "mobile"}
       />
     ),
-    [guard.activeDraft?.isDirty, guard.requestSection, section],
+    [isDirty, requestSection, section],
   );
 
   useEffect(() => {
@@ -160,8 +171,9 @@ function SettingsBody({
     >
       {/* ── Content column ── */}
       <div className={cn("min-w-0 max-w-full space-y-4")}>
-        {/* Where-you-are is the app header's universal trail; the save bar
-            below carries the dirty state, so no local pill. */}
+        {/* One header for every section, and the page's only h1. The save bar
+            below carries the dirty state. */}
+        <PageHeader title={activeMeta.label} description={activeMeta.hint} />
 
         {/* Active panel */}
         <AnimatePresence mode="wait" initial={false}>
@@ -171,16 +183,12 @@ function SettingsBody({
             className={cn("min-w-0 max-w-full")}
           >
             {section === "exams" && <ExamsPanel />}
-            {section === "targets" && <TargetsPanel saveTarget={saveTarget} busy={busy} />}
+            {section === "targets" && <TargetsPanel busy={busy} />}
             {section === "reminders" && <RemindersPanel />}
             {section === "appearance" && <AppearancePanel />}
             {section === "ai" && (
               <div className="flex flex-col gap-4">
-                <PanelCard
-                  icon="sparkles"
-                  title="AI provider"
-                  description="Optional. The tracker stays fully usable without it."
-                >
+                <PanelCard icon="sparkles" title="Provider and key">
                   <AiSettingsForm showHeading={false} />
                 </PanelCard>
                 <PanelCard
@@ -201,6 +209,7 @@ function SettingsBody({
                 backup={backup}
                 busy={busy}
                 onOpenReplace={onOpenReplace}
+                exportState={exportState}
               />
             )}
             {section === "about" && <AboutPanel userName={userName} userEmail={userEmail} />}
@@ -209,6 +218,7 @@ function SettingsBody({
 
         <SaveBar activeSectionLabel={activeMeta.label} />
       </div>
+      <SettingsDiscardDialog leaving={leaving} />
     </motion.div>
   );
 }
@@ -233,10 +243,13 @@ function SettingsNav({
   section,
   requestSection,
   isDirty,
+  touch,
 }: {
   section: SettingsSection;
   requestSection: (next: string) => void;
   isDirty: boolean;
+  /** Phone drawer: every row is a full-height touch target. */
+  touch: boolean;
 }) {
   return (
     <LiquidNav
@@ -257,9 +270,10 @@ function SettingsNav({
                   aria-current={active ? "page" : undefined}
                   onClick={() => requestSection(item.id)}
                   className={cn(
-                    "focus-ring group grid h-8 w-full grid-cols-[0.875rem_minmax(0,1fr)_auto] items-center gap-x-2 rounded-[var(--radius-control)] px-2 text-left text-xs transition-[color,background-color] duration-200 motion-reduce:transition-none",
+                    "focus-ring group grid w-full grid-cols-[0.875rem_minmax(0,1fr)_auto] items-center gap-x-2 rounded-[var(--radius-control)] px-2 text-left transition-[color,background-color] duration-200 motion-reduce:transition-none",
+                    touch ? "h-11 text-sm" : "h-8 text-xs",
                     active
-                      ? "bg-accent font-semibold text-accent-foreground"
+                      ? "font-semibold text-accent-foreground"
                       : "font-medium text-muted-foreground hover:bg-primary/[0.06] hover:text-foreground",
                   )}
                 >
@@ -273,10 +287,10 @@ function SettingsNav({
                   </span>
                   <span className="min-w-0 truncate">{item.label}</span>
                   {active && isDirty ? (
-                    <span
-                      aria-label="Unsaved changes"
-                      className="size-1.5 rounded-full bg-warning"
-                    />
+                    <span className="grid place-items-center">
+                      <span aria-hidden="true" className="size-1.5 rounded-full bg-warning" />
+                      <span className="sr-only">Unsaved changes</span>
+                    </span>
                   ) : null}
                 </button>
               </li>
@@ -333,23 +347,13 @@ function SaveBar({ activeSectionLabel }: { activeSectionLabel: string }) {
           className={cn("sticky bottom-4 z-30 mx-auto mt-6 max-w-3xl")}
         >
           <div
-            role="status"
-            aria-live="polite"
             className={cn(
               "flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 rounded-2xl",
-              "border border-border/80 bg-card/90 px-4 py-3 text-card-foreground shadow-lg",
-              "ring-1 ring-black/5 backdrop-blur-xl supports-backdrop-filter:bg-card/80 dark:ring-white/10",
+              "border border-border bg-card px-4 py-3 text-card-foreground",
             )}
           >
-            <div className={cn("flex items-center gap-3")}>
-              <span className={cn("relative flex size-2.5 shrink-0")}>
-                <span
-                  className={cn(
-                    "absolute inline-flex h-full w-full animate-ping rounded-full bg-warning opacity-75",
-                  )}
-                />
-                <span className={cn("relative inline-flex size-2.5 rounded-full bg-warning")} />
-              </span>
+            <div role="status" className={cn("flex items-center gap-3")}>
+              <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full bg-warning")} />
               <div className={cn("text-sm")}>
                 <span className={cn("font-medium text-foreground")}>Unsaved changes</span>
                 <span className={cn("hidden text-muted-foreground sm:inline")}>
@@ -360,14 +364,9 @@ function SaveBar({ activeSectionLabel }: { activeSectionLabel: string }) {
             </div>
 
             <div className={cn("ml-auto flex items-center gap-2")}>
-              <kbd
-                className={cn(
-                  "hidden rounded border border-border bg-muted/60 px-1.5 py-0.5",
-                  "font-mono text-xs font-medium text-muted-foreground sm:inline-block",
-                )}
-              >
-                ⌘S
-              </kbd>
+              <span className="hidden sm:block">
+                <Kbd keys={["mod", "s"]} size="sm" />
+              </span>
               <Button variant="ghost" size="sm" disabled={saving} onClick={() => draft.reset()}>
                 Discard
               </Button>
@@ -375,7 +374,7 @@ function SaveBar({ activeSectionLabel }: { activeSectionLabel: string }) {
                 size="sm"
                 loading={saving}
                 disabled={saving}
-                icon={<Icon name="settings" size={14} />}
+                icon={<Icon name="check" size={14} />}
                 onClick={() => void save()}
               >
                 Save changes
@@ -392,26 +391,42 @@ function SaveBar({ activeSectionLabel }: { activeSectionLabel: string }) {
 /*  Discard confirmation dialog                                       */
 /* ------------------------------------------------------------------ */
 
-function SettingsDiscardDialog() {
+function SettingsDiscardDialog({ leaving }: { leaving: LeaveGuard }) {
   const guard = useSettingsGuard();
-  const label =
-    SETTINGS_SECTIONS.find((s) => s.id === guard.pendingSection)?.label ?? "another section";
+  const destination = leaving.asking
+    ? "Leaving this section"
+    : `Moving to ${SETTINGS_SECTIONS.find((s) => s.id === guard.pendingSection)?.label ?? "another section"}`;
+
+  const keepEditing = () => {
+    if (leaving.asking) leaving.stay();
+    else guard.cancelDiscard();
+  };
+  const discard = () => {
+    // Resets every draft; with no section pending it stays where it is.
+    guard.confirmDiscard();
+    if (leaving.asking) leaving.leave();
+  };
 
   return (
-    <Dialog open={guard.confirming} onOpenChange={(open) => !open && guard.cancelDiscard()}>
+    <Dialog
+      open={guard.confirming || leaving.asking}
+      onOpenChange={(open) => {
+        if (!open) keepEditing();
+      }}
+    >
       <DialogContent size="sm">
         <DialogHeader>
           <DialogTitle>Discard unsaved changes?</DialogTitle>
           <DialogDescription>
-            You have edits in this section that have not been saved. Moving to {label} will discard
+            You have edits in this section that have not been saved. {destination} will discard
             them.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button variant="outline" onClick={guard.cancelDiscard}>
+          <Button variant="outline" onClick={keepEditing}>
             Keep editing
           </Button>
-          <Button variant="destructive" onClick={guard.confirmDiscard}>
+          <Button variant="destructive" onClick={discard}>
             Discard and continue
           </Button>
         </DialogFooter>

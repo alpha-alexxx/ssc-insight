@@ -1,13 +1,14 @@
 "use client";
 
 import * as React from "react";
+import { DUR } from "@/components/ui/ui-interaction-motion";
 
 /* ─────────────────────────────────────────────────────────
  * FAQ ACCORDION: questions that open like they mean it
  *
  *   closed   a question on a hairline, with a plus
  *   opening  the answer eases open to its real height while its
- *            text settles in out of a slight blur; the plus
+ *            text settles in; the plus
  *            turns and folds into a minus
  *   closing  the answer fades first, then the space closes
  *   single   opening one closes the other in the same motion
@@ -27,6 +28,8 @@ export interface FaqAccordionProps extends React.HTMLAttributes<HTMLDivElement> 
   type?: "single" | "multiple";
   /** Questions open at first, by index. */
   defaultOpen?: number[];
+  /** The questions' heading level. Use "h4" when the group already has an h3 title. */
+  headingLevel?: "h3" | "h4";
 }
 
 const EASE = "cubic-bezier(0.16,1,0.3,1)";
@@ -45,7 +48,7 @@ const useReducedMotion = () =>
   );
 
 function PlusMinus({ open, reduced }: { open: boolean; reduced: boolean }) {
-  const t = reduced ? "none" : `transform 420ms ${EASE}, opacity 300ms ${EASE}`;
+  const t = reduced ? "none" : `transform ${DUR.view} ${EASE}, opacity ${DUR.view} ${EASE}`;
   return (
     <span
       aria-hidden="true"
@@ -70,6 +73,7 @@ export function FaqAccordion({
   items,
   type = "single",
   defaultOpen = [],
+  headingLevel: Heading = "h3",
   className = "",
   ...props
 }: FaqAccordionProps) {
@@ -107,7 +111,7 @@ export function FaqAccordion({
         const key = item.id ?? `${id}-${i}`;
         return (
           <div key={key} className="border-t border-border">
-            <h3>
+            <Heading>
               <button
                 ref={(el) => {
                   buttons.current[i] = el;
@@ -118,18 +122,18 @@ export function FaqAccordion({
                 aria-controls={`${key}-a`}
                 onClick={() => toggle(i)}
                 onKeyDown={(e) => onKeyDown(e, i)}
-                className={`cursor-pointer group flex w-full items-center justify-between gap-6 rounded-lg py-4 text-left text-[15px] outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/40 ${
+                className={`cursor-pointer group flex w-full items-center justify-between gap-6 rounded-lg py-4 text-left text-[15px] outline-none transition-colors duration-[var(--dur-quick)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${
                   isOpen ? "text-foreground" : "text-foreground/80 hover:text-foreground"
                 }`}
               >
                 <span className="font-medium tracking-[-0.01em]">{item.question}</span>
                 <span
-                  className={`transition-colors duration-300 ${isOpen ? "text-foreground" : "text-muted-foreground group-hover:text-foreground"}`}
+                  className={`transition-colors duration-[var(--dur-quick)] ${isOpen ? "text-foreground" : "text-muted-foreground group-hover:text-foreground"}`}
                 >
                   <PlusMinus open={isOpen} reduced={reduced} />
                 </span>
               </button>
-            </h3>
+            </Heading>
             <div
               id={`${key}-a`}
               role="region"
@@ -138,7 +142,7 @@ export function FaqAccordion({
               className="grid"
               style={{
                 gridTemplateRows: isOpen ? "1fr" : "0fr",
-                transition: reduced ? "none" : `grid-template-rows 460ms ${EASE}`,
+                transition: reduced ? "none" : `grid-template-rows ${DUR.view} ${EASE}`,
               }}
             >
               <div className="min-h-0 overflow-hidden">
@@ -146,13 +150,12 @@ export function FaqAccordion({
                   className="pb-5 pr-10 text-[14px] leading-relaxed text-muted-foreground"
                   style={{
                     opacity: isOpen ? 1 : 0,
-                    filter: isOpen ? "none" : "blur(4px)",
-                    transform: isOpen ? "none" : "translateY(-6px)",
+                    transform: isOpen ? "none" : "translateY(-0.25rem)",
                     transition: reduced
                       ? "none"
                       : isOpen
-                        ? `opacity 420ms ${EASE} 90ms, filter 420ms ${EASE} 90ms, transform 520ms ${EASE} 60ms`
-                        : `opacity 160ms ease-out, filter 160ms ease-out, transform 240ms ease-out`,
+                        ? `opacity ${DUR.view} ${EASE}, transform ${DUR.view} ${EASE}`
+                        : `opacity ${DUR.exit} ease-out, transform ${DUR.exit} ease-out`,
                   }}
                 >
                   {item.answer}

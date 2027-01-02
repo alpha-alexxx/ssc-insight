@@ -48,6 +48,7 @@ function PrivateWorkspaceGuard({ userId, children }: { userId: string; children:
   const router = useRouter();
   const { data: session, isPending, error, refetch } = authClient.useSession();
   const [blocked, setBlocked] = useState(false);
+  const [reason, setReason] = useState<GuardReason>("unavailable");
   const [checking, setChecking] = useState(false);
   const inFlight = useRef(false);
   const deliberateSignOut = useRef(false);
@@ -65,10 +66,12 @@ function PrivateWorkspaceGuard({ userId, children }: { userId: string; children:
       // `/`; an in-flight check that started earlier must not override it.
       if (deliberateSignOut.current) return;
       if (result.error) {
+        setReason("unavailable");
         setBlocked(true);
         return;
       }
       if (!result.data?.user) {
+        setReason("expired");
         setBlocked(true);
         // Expiry or a sign-out in another tab: also clear the tab-lifetime
         // query cache so the next account cannot inherit it.
@@ -76,6 +79,7 @@ function PrivateWorkspaceGuard({ userId, children }: { userId: string; children:
         return;
       }
       if (result.data.user.id !== userId) {
+        setReason("switched");
         setBlocked(true);
         window.dispatchEvent(new Event("ssc:session-ended"));
         return;
@@ -90,21 +94,29 @@ function PrivateWorkspaceGuard({ userId, children }: { userId: string; children:
       inFlight.current = false;
       setChecking(false);
     }
-  }, [userId, router, refetch]);
+  }, [userId, refetch]);
 
   useEffect(() => {
     const invalidate = (event: Event) => {
       setBlocked(true);
+      // A check that found another account already said so.
+      setReason((current) => (current === "switched" ? current : "expired"));
       // Deliberate sign-out (sidebar) lands on `/`; only an unexpected end
       // should route to the sign-in error surface.
       if (event instanceof CustomEvent && event.detail?.deliberate === true) {
         deliberateSignOut.current = true;
+        setReason("signing-out");
         return;
       }
       router.replace("/sign-in?error=session");
       router.refresh();
     };
-    const unavailable = () => setBlocked(true);
+    const unavailable = () => {
+      // A sign-out already in progress keeps its own message.
+      if (deliberateSignOut.current) return;
+      setReason("unavailable");
+      setBlocked(true);
+    };
     const visible = () => {
       if (document.visibilityState === "visible") void check();
     };
@@ -149,7 +161,13 @@ function PrivateWorkspaceGuard({ userId, children }: { userId: string; children:
   // ---------------------------------------------------------------------------
 
   if (blocked || error || sessionUserChanged) {
-    return <GuardNotice checking={checking} onRetry={check} />;
+    return (
+      <GuardNotice
+        reason={sessionUserChanged ? "switched" : blocked ? reason : "unavailable"}
+        checking={checking}
+        onRetry={check}
+      />
+    );
   }
 
   if (isPending || !session?.user || session.user.id !== userId) {
@@ -164,108 +182,91 @@ function PrivateWorkspaceGuard({ userId, children }: { userId: string; children:
 }
 
 // ---------------------------------------------------------------------------
-// Guard UI — masthead + dotted-leader ledger. No panel chrome, no terminal.
-// The page itself is the sheet; the accent rule is the "laser."
+// Guard UI. One honest sentence per cause: the client knows why it stopped
+// (no answer, no session, another account), and nothing about tokens.
 // ---------------------------------------------------------------------------
 
-type RowState = "ok" | "run" | "fail";
-type GuardRow = {
-  state: RowState;
-  label: string;
-  value: string;
+type GuardReason = "unavailable" | "expired" | "switched" | "signing-out";
+
+const GUARD_COPY: Record<
+  Exclude<GuardReason, "signing-out">,
+  { label: string; headline: string; body: string }
+> = {
+  unavailable: {
+    label: "Can't confirm sign-in",
+    headline: "We couldn't confirm your sign-in.",
+    body: "The sign-in service didn't answer. Your saved work is safe, and it stays hidden until we can confirm it's you. Try again, or sign in from the start.",
+  },
+  expired: {
+    label: "Signed out",
+    headline: "Your session has ended.",
+    body: "Sign in again to get back to your workspace. Your saved work is still there.",
+  },
+  switched: {
+    label: "Account changed",
+    headline: "A different account is signed in.",
+    body: "This tab belonged to another account, so it was closed. Sign in to choose the account you want to use.",
+  },
 };
 
 interface GuardNoticeProps {
+  reason: GuardReason;
   checking?: boolean;
-  onRetry?: () => void;
+  onRetry: () => void;
 }
 
-function GuardNotice({ checking = false, onRetry }: GuardNoticeProps) {
-  const statusLabel = "Access denied";
-  const headline = "This session could not be verified.";
-  const body = "Your data stays hidden until sign-in can be confirmed.";
-  const rows: GuardRow[] = [
-    { state: "ok", label: "Transport encryption", value: "Verified" },
-    { state: "fail", label: "Token signature", value: "Failed" },
-    { state: "fail", label: "Session binding", value: "Failed" },
-  ];
+function GuardNotice({ reason, checking = false, onRetry }: GuardNoticeProps) {
+  if (reason === "signing-out") {
+    return (
+      <main className="grid min-h-svh place-items-center bg-background px-5 py-12">
+        <p role="status" className="text-sm text-muted-foreground">
+          Logging you out…
+        </p>
+      </main>
+    );
+  }
+  const copy = GUARD_COPY[reason];
+  const canRetry = reason === "unavailable";
 
   return (
     <main className="min-h-svh w-full bg-background px-5 py-12 md:py-20">
       <article className="mx-auto w-full max-w-2xl">
-        {/* Masthead — wordmark + tone tag, then a rule. */}
-        <header>
-          <div className="flex items-baseline justify-between border-b border-foreground pb-3">
-            <span className="font-serif text-xl font-semibold tracking-[-0.03em] text-foreground">
-              SSC Insight
-            </span>
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-destructive">
-              <span aria-hidden className="size-1.5 rounded-full bg-destructive" />
-              {statusLabel}
-            </span>
-          </div>
-          <div aria-hidden className="h-[2px] bg-destructive" />
+        <header className="flex items-baseline justify-between gap-region border-b border-foreground pb-3">
+          <span className="font-serif text-xl font-semibold tracking-[-0.03em] text-foreground">
+            SSC Insight
+          </span>
+          <span className="text-xs font-medium text-muted-foreground">{copy.label}</span>
         </header>
 
-        {/* Body */}
         <section className="pt-10 md:pt-14">
           <h1 className="font-serif text-3xl font-semibold text-balance text-foreground">
-            {headline}
+            {copy.headline}
           </h1>
           <p
             role="alert"
             className="mt-4 max-w-prose text-sm leading-relaxed text-muted-foreground"
           >
-            {body}
+            {copy.body}
           </p>
-
-          <ol aria-label="Session checks" className="mt-10 border-t border-border">
-            {rows.map((row, i) => (
-              <GuardLedgerRow key={i} row={row} index={i} />
-            ))}
-          </ol>
-
-          <footer className="mt-8 flex items-center justify-between gap-4 border-t border-border pt-5">
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              Re-verified on focus, on return, and every 60 seconds.
-            </p>
-            {onRetry && (
-              <Button onClick={onRetry} loading={checking}>
-                {checking ? "Retrying" : "Retry"}
+          <div className="mt-8 flex flex-wrap items-center gap-related">
+            {canRetry ? (
+              <Button onClick={onRetry} loading={checking} statusLabels={{ pending: "Checking" }}>
+                Try again
               </Button>
-            )}
-          </footer>
+            ) : null}
+            {/* A full load: the next account must not inherit this tab's memory. */}
+            <Button
+              variant={canRetry ? "outline" : "primary"}
+              onClick={() => {
+                // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- clears this tab's memory
+                window.location.assign("/sign-in");
+              }}
+            >
+              Sign in
+            </Button>
+          </div>
         </section>
       </article>
     </main>
-  );
-}
-
-/**
- * A single ledger row — numbered, hairline-ruled, dotted leader to a
- * state in small caps. The leader is the classic table-of-contents line.
- */
-function GuardLedgerRow({ row, index }: { row: GuardRow; index: number }) {
-  const tone =
-    row.state === "ok"
-      ? "text-success"
-      : row.state === "fail"
-        ? "text-destructive"
-        : "text-primary";
-
-  return (
-    <li className="flex items-baseline gap-3 border-b border-border py-3 last:border-b-0">
-      <span className="w-6 shrink-0 tabular-nums text-xs font-medium text-muted-foreground">
-        {String(index + 1).padStart(2, "0")}
-      </span>
-      <span className="shrink-0 text-sm text-foreground">{row.label}</span>
-      <span
-        aria-hidden
-        className="min-w-4 flex-1 -translate-y-[0.15em] border-b border-dotted border-border"
-      />
-      <span className={`shrink-0 text-xs font-semibold uppercase tracking-[0.14em] ${tone}`}>
-        {row.value}
-      </span>
-    </li>
   );
 }

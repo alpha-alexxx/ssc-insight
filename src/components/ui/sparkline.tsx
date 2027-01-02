@@ -158,6 +158,26 @@ export function Sparkline({
     setHoverIndex(null);
   };
 
+  const scrubs = showScrubber && n >= 2;
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!scrubs) return;
+    const from = hoverIndex ?? n - 1;
+    let next: number;
+    if (e.key === "ArrowLeft") next = from - 1;
+    else if (e.key === "ArrowRight") next = hoverIndex === null ? from : from + 1;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = n - 1;
+    else if (e.key === "Escape" && hoverIndex !== null) {
+      e.stopPropagation();
+      setHoverIndex(null);
+      return;
+    } else return;
+    e.preventDefault();
+    setHoverIndex(Math.max(0, Math.min(n - 1, next)));
+  };
+  const readout = (value: number) =>
+    `${prefix ?? ""}${value.toLocaleString(undefined, format)}${suffix ?? ""}`;
+
   const activeIdx = hoverIndex;
   const activeCoord = activeIdx !== null && coords[activeIdx] ? coords[activeIdx] : null;
   const activePoint = activeIdx !== null && points[activeIdx] ? points[activeIdx] : null;
@@ -166,12 +186,16 @@ export function Sparkline({
   return (
     <div
       ref={containerRef}
-      role="img"
-      aria-label={label}
+      // A chart to scrub is one tab stop: arrows, Home and End walk its points.
+      role={scrubs ? "group" : undefined}
+      aria-label={scrubs ? label : undefined}
+      tabIndex={scrubs ? 0 : undefined}
+      onKeyDown={handleKeyDown}
+      onBlur={handlePointerLeave}
       onPointerDown={handlePointerMove}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
-      className={`relative inline-flex items-center overflow-visible select-none touch-pan-y ${colorClass} ${className}`}
+      className={`relative inline-flex items-center overflow-visible select-none touch-pan-y rounded-[var(--radius-xs)] focus-ring ${colorClass} ${className}`}
       style={{
         width,
         height,
@@ -180,6 +204,8 @@ export function Sparkline({
       {...rest}
     >
       <svg
+        role="img"
+        aria-label={`${label}: start ${readout(values[0] ?? 0)}, end ${readout(values[values.length - 1] ?? 0)}, ${isPositive ? "upward trend" : "downward trend"}.`}
         width={containerWidth}
         height={height}
         className="overflow-visible"
@@ -273,9 +299,11 @@ export function Sparkline({
       {activeCoord && activePoint && showScrubber && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-8 z-30 flex -translate-x-1/2 flex-col items-center whitespace-nowrap rounded-md border border-border bg-popover px-1.5 py-0.5 text-popover-foreground shadow-[var(--elev-pop)] animate-in fade-in-0 zoom-in-95 duration-100"
+          className="pointer-events-none absolute -top-8 z-30 flex flex-col items-center whitespace-nowrap rounded-md border border-border bg-popover px-1.5 py-0.5 text-popover-foreground shadow-[var(--elev-pop)]"
           style={{
             left: `${activeCoord.x}px`,
+            // Slides from left-aligned to right-aligned across the chart, so neither edge cuts it off.
+            transform: `translateX(${-100 * Math.max(0, Math.min(1, activeCoord.x / containerWidth))}%)`,
           }}
         >
           <div className="flex items-center gap-1 font-mono text-xs font-medium leading-none">
@@ -288,17 +316,20 @@ export function Sparkline({
             {suffix && <span>{suffix}</span>}
           </div>
           {activePoint.date && (
-            <span className="mt-0.5 text-[9.5px] text-muted-foreground leading-none">
+            <span className="mt-0.5 text-caption text-muted-foreground leading-none">
               {activePoint.date}
             </span>
           )}
         </div>
       )}
 
-      {/* Screen reader summary */}
-      <span className="sr-only">
-        {label}: start {values[0] ?? 0}, end {values[values.length - 1] ?? 0},{" "}
-        {isPositive ? "upward trend" : "downward trend"}.
+      {/* Each point as it is reached. */}
+      <span className="sr-only" role="status">
+        {activePoint && scrubs
+          ? [activePoint.label ?? activePoint.date, readout(activePoint.val)]
+              .filter(Boolean)
+              .join(": ")
+          : ""}
       </span>
     </div>
   );

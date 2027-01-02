@@ -40,6 +40,7 @@ export interface AttachmentChipProps extends React.HTMLAttributes<HTMLDivElement
   error?: string;
   onRemove?: () => void;
   onRetry?: () => void;
+  onView?: () => void;
 }
 
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
@@ -158,6 +159,7 @@ export function AttachmentChip({
   error,
   onRemove,
   onRetry,
+  onView,
   className = "",
   onMouseEnter,
   onMouseLeave,
@@ -226,9 +228,12 @@ export function AttachmentChip({
             style={swap(!failed, reduced)}
           >
             {thumbnail ? (
+              // Signed cloud/data thumbnails have no static Next image source.
+              // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={thumbnail}
-                alt=""
+                aria-label={`View ${name}`}
+                alt={name}
                 onError={() => setFailedPreview(thumbnail)}
                 className={`size-full object-cover transition-opacity duration-300 ${status === "ready" ? "opacity-100" : "opacity-50"}`}
               />
@@ -304,7 +309,7 @@ export function AttachmentChip({
             )}
           </span>
           {/* Announces each step, never every percent. */}
-          <span role="status" aria-live="polite" className="sr-only">
+          <span className="sr-only" aria-live="polite">
             {spoken}
           </span>
         </span>
@@ -321,6 +326,14 @@ export function AttachmentChip({
             </span>
           </button>
         )}
+        {onView && thumbnail ? (
+          <button
+            type="button"
+            aria-label={`View ${name}`}
+            onClick={onView}
+            className={`absolute inset-y-0 left-0 z-10 cursor-pointer rounded-xl ${onRemove ? "right-11" : "right-0"} ${FOCUS}`}
+          />
+        ) : null}
       </div>
     </Scope>
   );

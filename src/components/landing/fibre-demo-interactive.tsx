@@ -86,7 +86,7 @@ export default function InteractiveDemo({
               aria-current={view === item.value ? "page" : undefined}
               onClick={() => {
                 changeView(item.value);
-                requestAnimationFrame(() => heading.current?.focus());
+                requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }));
               }}
             >
               {item.label}

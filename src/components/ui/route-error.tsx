@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
@@ -22,11 +22,19 @@ export function RouteError({
   retry,
   title,
   description,
+  homeHref = "/dashboard",
+  homeLabel = "Go to dashboard",
+  footnote = "Your saved mocks, plan progress and settings are untouched.",
 }: {
   error: unknown;
   retry: () => void;
   title: string;
   description: string;
+  /** The way out beside "Try again"; public routes point it at a page visitors can open. */
+  homeHref?: string;
+  homeLabel?: string;
+  /** Reassurance under the actions. Pass null where it does not apply. */
+  footnote?: ReactNode;
 }) {
   const { message, digest } = describeError(error);
 
@@ -54,15 +62,13 @@ export function RouteError({
             Try again
           </Button>
           <Link
-            href="/dashboard"
-            className="inline-flex h-10 items-center justify-center rounded-full px-5 text-[14px] font-medium text-foreground transition-colors hover:bg-accent"
+            href={homeHref}
+            className="inline-flex h-10 items-center justify-center rounded-[var(--radius-control)] px-6 text-body font-medium text-foreground transition-colors hover:bg-accent focus-ring"
           >
-            Go to dashboard
+            {homeLabel}
           </Link>
         </div>
-        <p className="mt-6 text-xs text-muted-foreground">
-          Your saved mocks, plan progress and settings are untouched.
-        </p>
+        {footnote ? <p className="mt-6 text-xs text-muted-foreground">{footnote}</p> : null}
       </div>
     </div>
   );

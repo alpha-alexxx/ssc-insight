@@ -9,6 +9,41 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { longDate } from "@/platform/format";
 import type { BackupPreview, ImportMode } from "@/features/backup/backup-plan";
 
+export type ExportKind = "json" | "csv" | "safety";
+
+/** One download at a time: which one is running, or which one failed and why. */
+export type ExportState =
+  | { status: "idle" }
+  | { status: "pending"; kind: ExportKind }
+  | { status: "error"; kind: ExportKind; message: string };
+
+const IDLE: ExportState = { status: "idle" };
+
+/** Sits beside the button that failed, and repeats exactly that download. */
+function ExportError({
+  state,
+  kind,
+  disabled,
+  onRetry,
+}: {
+  state: ExportState;
+  kind: ExportKind;
+  disabled: boolean;
+  onRetry: () => void;
+}) {
+  if (state.status !== "error" || state.kind !== kind) return null;
+  return (
+    <div role="alert" className="flex flex-wrap items-center gap-3">
+      <p className="min-w-0 flex-1 basis-52 text-sm leading-relaxed text-destructive">
+        Nothing was downloaded. {state.message}
+      </p>
+      <Button size="sm" variant="outline" disabled={disabled} onClick={onRetry}>
+        Try again
+      </Button>
+    </div>
+  );
+}
+
 /**
  * Data & backup. The JSON export is the account's whole study record — mocks
  * AND planner work — so moving accounts no longer silently loses completions,
@@ -21,6 +56,7 @@ export function DataPanel({
   backup,
   busy,
   onOpenReplace,
+  exportState = IDLE,
 }: {
   onDownload: (format: "json" | "csv", includeJournal?: boolean) => void;
   fileInput: React.ReactNode;
@@ -40,20 +76,17 @@ export function DataPanel({
   };
   busy: boolean;
   onOpenReplace: () => void;
+  exportState?: ExportState;
 }) {
   const { preview } = backup;
+  const running = exportState.status === "pending" ? exportState.kind : null;
+  const locked = busy || running !== null;
   const [includeJournal, setIncludeJournal] = useState(false);
   const settingsChange =
     preview != null && backup.applyTarget && preview.settings.available && preview.settings.changed;
 
   return (
-    <div className="flex min-w-0 flex-col gap-5">
-      <div className="border-b border-border pb-4">
-        <h1 className="font-serif text-[24px] font-semibold tracking-tight">Data &amp; backup</h1>
-        <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-          Keep a copy of your study record, or bring one into this account.
-        </p>
-      </div>
+    <div className="flex min-w-0 flex-col gap-4">
       <PanelCard
         title="Export"
         description="JSON restores your workspace. CSV is for a spreadsheet."
@@ -69,7 +102,9 @@ export function DataPanel({
               </p>
             </div>
             <Button
-              disabled={busy}
+              disabled={locked}
+              loading={running === "json"}
+              statusLabels={{ pending: "Preparing" }}
               className="max-sm:w-full"
               icon={<PlainIcon name="download" size={15} />}
               onClick={() => onDownload("json", includeJournal)}
@@ -77,7 +112,13 @@ export function DataPanel({
               Download JSON backup
             </Button>
           </div>
-          <div className="rounded-xl bg-muted/60 p-3.5">
+          <ExportError
+            state={exportState}
+            kind="json"
+            disabled={locked}
+            onRetry={() => onDownload("json", includeJournal)}
+          />
+          <div>
             <Checkbox
               checked={includeJournal}
               onCheckedChange={setIncludeJournal}
@@ -93,10 +134,22 @@ export function DataPanel({
                 Mock results only. CSV cannot be imported and excludes planner work.
               </p>
             </div>
-            <Button variant="outline" disabled={busy} onClick={() => onDownload("csv")}>
+            <Button
+              variant="outline"
+              disabled={locked}
+              loading={running === "csv"}
+              statusLabels={{ pending: "Preparing" }}
+              onClick={() => onDownload("csv")}
+            >
               Download CSV
             </Button>
           </div>
+          <ExportError
+            state={exportState}
+            kind="csv"
+            disabled={locked}
+            onRetry={() => onDownload("csv")}
+          />
         </div>
       </PanelCard>
 
@@ -116,7 +169,8 @@ export function DataPanel({
             changeImportMode={backup.changeImportMode}
             applyTarget={backup.applyTarget}
             changeApplyTarget={backup.changeApplyTarget}
-            busy={busy}
+            busy={locked}
+            exportState={exportState}
             safetyDownloaded={backup.safetyDownloaded}
             onDownloadSafety={() => void backup.downloadSafetyBackup()}
             onReset={backup.resetImport}
@@ -131,7 +185,7 @@ export function DataPanel({
 
       <details className="border-t border-border pt-4 text-[13px]">
         <summary className="cursor-pointer font-medium focus-visible:outline-2 focus-visible:outline-ring">
-          Moving to another Google account
+          Moving to another account
         </summary>
         <p className="mt-2 max-w-[70ch] leading-relaxed text-muted-foreground">
           Download a JSON backup, sign out, then sign in with the other account. Import the file
@@ -151,6 +205,7 @@ function BackupPreviewCard({
   applyTarget,
   changeApplyTarget,
   busy,
+  exportState,
   safetyDownloaded,
   onDownloadSafety,
   onReset,
@@ -167,6 +222,7 @@ function BackupPreviewCard({
   applyTarget: boolean;
   changeApplyTarget: (apply: boolean) => void;
   busy: boolean;
+  exportState: ExportState;
   safetyDownloaded: boolean;
   onDownloadSafety: () => void;
   onReset: () => void;
@@ -326,6 +382,8 @@ function BackupPreviewCard({
               size="sm"
               variant="outline"
               disabled={busy}
+              loading={exportState.status === "pending" && exportState.kind === "safety"}
+              statusLabels={{ pending: "Preparing" }}
               onClick={onDownloadSafety}
               icon={<PlainIcon name="download" size={14} />}
             >
@@ -345,6 +403,16 @@ function BackupPreviewCard({
           Cancel
         </Button>
       </div>
+      {importMode === "replace" && (
+        <div className="mt-3">
+          <ExportError
+            state={exportState}
+            kind="safety"
+            disabled={busy}
+            onRetry={onDownloadSafety}
+          />
+        </div>
+      )}
       {importMode === "replace" && safetyDownloaded && (
         <div className="mt-2 flex items-center gap-1.5 text-[13px] text-success">
           <PlainIcon name="check" size={13} tone="success" />

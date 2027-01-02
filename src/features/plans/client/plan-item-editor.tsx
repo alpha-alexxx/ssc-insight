@@ -104,6 +104,8 @@ export function PlanItemEditor({
   );
   const [saving, setSaving] = useState(false);
   const [titleError, setTitleError] = useState("");
+  const [dateError, setDateError] = useState("");
+  const [dateValid, setDateValid] = useState(true);
 
   const destination = item ? item.planId : target;
   const planOptions = useMemo(
@@ -140,8 +142,9 @@ export function PlanItemEditor({
       setTitleError("Give the row a title.");
       return;
     }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.date)) {
-      toast.error("Choose a date for this row");
+    if (!dateValid || !/^\d{4}-\d{2}-\d{2}$/.test(draft.date)) {
+      setDateError("Choose a valid date for this row.");
+      requestAnimationFrame(() => document.getElementById("plan-item-date")?.focus());
       return;
     }
     if (!destination) {
@@ -161,11 +164,11 @@ export function PlanItemEditor({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="md" dismissible={!saving}>
         <DialogHeader>
-          <DialogTitle>{item ? "Edit schedule row" : "Add to a schedule"}</DialogTitle>
+          <DialogTitle>{item ? "Edit schedule row" : "Add schedule row"}</DialogTitle>
           <DialogDescription>
             {item
               ? "A row of your own schedule — separate from the study plan and your personal tasks."
-              : "Schedule rows appear on the calendar under Schedules."}
+              : "Schedule rows appear on the calendar under Custom schedules."}
           </DialogDescription>
         </DialogHeader>
         <DialogBody>
@@ -186,16 +189,28 @@ export function PlanItemEditor({
               label="Title"
               value={draft.title}
               maxLength={PLAN_LIMITS.itemTitle}
-              onValueChange={(value) => setDraft((d) => ({ ...d, title: value }))}
+              onValueChange={(value) => {
+                setDraft((d) => ({ ...d, title: value }));
+                if (titleError) setTitleError("");
+              }}
               error={titleError || undefined}
               placeholder="Reasoning sectional · 30 questions"
             />
 
             <div className="grid gap-3 sm:grid-cols-2">
               <DatePicker
+                id="plan-item-date"
                 label="Date"
-                value={draft.date}
-                onValueChange={(value) => setDraft((d) => ({ ...d, date: value ?? d.date }))}
+                value={draft.date || null}
+                error={dateError || undefined}
+                onValidityChange={(valid) => {
+                  setDateValid(valid);
+                  if (valid) setDateError("");
+                }}
+                onValueChange={(value) => {
+                  setDraft((d) => ({ ...d, date: value ?? "" }));
+                  setDateError("");
+                }}
               />
               <Input
                 label="Start time"
@@ -276,7 +291,8 @@ export function PlanItemEditor({
   );
 }
 
-/** The row's destructive action: it closes the dialog once the row is gone. */
+/** The row's destructive action: a title-specific permanent-delete gate that
+ * closes the dialog only once the row is actually gone. */
 function DeleteRowButton({
   item,
   onDelete,
@@ -287,24 +303,62 @@ function DeleteRowButton({
   disabled: boolean;
 }) {
   const close = useDialogClose();
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  if (!confirming) {
+    return (
+      <Button
+        type="button"
+        variant="ghost"
+        className="text-destructive"
+        disabled={disabled}
+        onClick={() => setConfirming(true)}
+      >
+        Delete row
+      </Button>
+    );
+  }
   return (
-    <Button
-      variant="ghost"
-      className="text-destructive"
-      disabled={disabled}
-      onClick={async () => {
-        try {
-          await onDelete(item.planId, item.id);
-          close();
-        } catch (cause) {
-          toast.error("Couldn't delete the row", {
-            description: cause instanceof Error ? cause.message : undefined,
-          });
-        }
-      }}
+    <div
+      className="flex flex-wrap items-center gap-2"
+      role="group"
+      aria-label="Confirm row deletion"
     >
-      Delete
-    </Button>
+      <span role="status" className="text-xs font-medium text-destructive">
+        Delete “{item.title}” permanently? This cannot be undone.
+      </span>
+      <Button
+        type="button"
+        size="sm"
+        variant="ghost"
+        disabled={busy || disabled}
+        autoFocus
+        onClick={() => setConfirming(false)}
+      >
+        Keep
+      </Button>
+      <Button
+        type="button"
+        size="sm"
+        variant="destructive"
+        loading={busy}
+        disabled={disabled}
+        onClick={async () => {
+          setBusy(true);
+          try {
+            await onDelete(item.planId, item.id);
+            close();
+          } catch (cause) {
+            toast.error("Couldn't delete the row", {
+              description: cause instanceof Error ? cause.message : undefined,
+            });
+            setBusy(false);
+          }
+        }}
+      >
+        Delete permanently
+      </Button>
+    </div>
   );
 }
 

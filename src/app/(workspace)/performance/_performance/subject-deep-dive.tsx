@@ -1,13 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useMemo, useState, type KeyboardEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { EASE } from "@/platform/motion";
 import { formatNumber as n } from "@/features/attempts/domain";
 import { shortDate } from "@/platform/format";
 import type { Analytics } from "@/platform/analytics";
 import type { DeepDiveSubject } from "@/platform/analytics";
-import { Sparkline } from "@/components/ui/sparkline";
+import {
+  areaPath as buildAreaPath,
+  chartCoords,
+  smoothPath as buildSmoothPath,
+} from "@/components/ui/chart-geometry";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Panel, subjectColor, subjectColorClass } from "./panel";
 import { useSize, smoothPath } from "./use-size";
@@ -65,6 +69,59 @@ function spanFor(index: number, count: number): string {
   return `${smSpan} ${xlSpan}`;
 }
 
+/** Decorative, non-interactive preview sparkline safe inside a <button> (pure SVG phrasing content). */
+function PreviewSparkline({
+  values,
+  colorClass,
+}: {
+  values: { date: string; value: number }[];
+  colorClass: string;
+}) {
+  const uid = useId().replace(/:/g, "");
+  const gradId = `deep-dive-spark-${uid}`;
+  const w = 240;
+  const h = 44;
+  const { linePath, areaPath, lastCoord } = useMemo(() => {
+    const coords = chartCoords(values, w, h, 4);
+    const valid = coords.filter((c): c is NonNullable<typeof c> => c != null);
+    if (valid.length < 2) return { linePath: "", areaPath: "", lastCoord: null };
+    return {
+      linePath: buildSmoothPath(coords),
+      areaPath: buildAreaPath(coords, h),
+      lastCoord: valid[valid.length - 1] ?? null,
+    };
+  }, [values]);
+
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox={`0 0 ${w} ${h}`}
+      preserveAspectRatio="none"
+      className={cn("pointer-events-none block h-11 w-full overflow-visible", colorClass)}
+    >
+      <defs>
+        <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="currentColor" stopOpacity="0.18" />
+          <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      {areaPath && <path d={areaPath} fill={`url(#${gradId})`} />}
+      {linePath && (
+        <path
+          d={linePath}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.5}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          vectorEffect="non-scaling-stroke"
+        />
+      )}
+      {lastCoord && <circle cx={lastCoord.x} cy={lastCoord.y} r={2.5} fill="currentColor" />}
+    </svg>
+  );
+}
+
 function DeepDiveCards({ subjects }: { subjects: DeepDiveSubject[] }) {
   const [open, setOpen] = useState<string | null>(null);
 
@@ -74,6 +131,8 @@ function DeepDiveCards({ subjects }: { subjects: DeepDiveSubject[] }) {
         const expandable = subject.trend.length > 0;
         const isOpen = open === subject.id;
         const panelId = `deep-dive-${subject.id}`;
+        const firstPoint = subject.trend[0];
+        const lastPoint = subject.trend[subject.trend.length - 1];
         return (
           <article
             key={subject.id}
@@ -92,7 +151,7 @@ function DeepDiveCards({ subjects }: { subjects: DeepDiveSubject[] }) {
               aria-controls={panelId}
               disabled={!expandable}
               onClick={() => setOpen(isOpen ? null : subject.id)}
-              className="flex w-full items-start gap-3 px-3.5 py-3 text-left disabled:cursor-default"
+              className="flex w-full cursor-pointer items-start gap-3 rounded-xl px-3.5 py-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default"
             >
               <span
                 aria-hidden
@@ -120,19 +179,20 @@ function DeepDiveCards({ subjects }: { subjects: DeepDiveSubject[] }) {
                 </span>
                 <span className="mt-2 block h-11">
                   {subject.trend.length >= 2 ? (
-                    <Sparkline
-                      data={subject.trend.map((point) => ({
-                        value: point.percentage,
-                        date: shortDate(point.date),
-                      }))}
-                      height={44}
-                      color={subjectColorClass(subject.id)}
-                      variant="area"
-                      strokeWidth={1.5}
-                      suffix="%"
-                      label={`${subject.name} score trend`}
-                      className="h-11 w-full"
-                    />
+                    <>
+                      <PreviewSparkline
+                        values={subject.trend.map((point) => ({
+                          value: point.percentage,
+                          date: shortDate(point.date),
+                        }))}
+                        colorClass={subjectColorClass(subject.id)}
+                      />
+                      {firstPoint && lastPoint ? (
+                        <span className="sr-only">
+                          {`${subject.name} score trend: ${subject.trend.length} results from ${n(firstPoint.percentage)}% to ${n(lastPoint.percentage)}%.`}
+                        </span>
+                      ) : null}
+                    </>
                   ) : subject.trend.length === 1 ? (
                     <span className="block text-xs leading-[2.75rem] text-muted-foreground">
                       One result — a trend appears after the second.
@@ -168,6 +228,7 @@ function SubjectLineChart({ subject }: { subject: DeepDiveSubject }) {
   const reduced = useReducedMotion();
   const [ref, width] = useSize<HTMLDivElement>();
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
+  const [keyboard, setKeyboard] = useState(false);
   const points = subject.trend;
 
   const values = points.map((point) => point.percentage);
@@ -178,112 +239,197 @@ function SubjectLineChart({ subject }: { subject: DeepDiveSubject }) {
   const svgWidth = Math.max(100, width);
   const innerW = Math.max(0, svgWidth - PAD.l - PAD.r);
   const innerH = CHART_H - PAD.t - PAD.b;
-  const scale = width / svgWidth;
+  const toViewBox = width > 0 ? svgWidth / width : 1;
+  const toCssPx = svgWidth > 0 ? width / svgWidth : 1;
   const xAt = (i: number) =>
     points.length > 1 ? PAD.l + (i / (points.length - 1)) * innerW : PAD.l + innerW / 2;
   const yAt = (v: number) => PAD.t + innerH * (1 - (v - min) / span);
 
   const stroke = subjectColor(subject.id);
 
+  const indexForClientX = (clientX: number, rect: DOMRect) => {
+    const x = clientX - rect.left;
+    const viewBoxX = x * toViewBox;
+    const inner = Math.min(Math.max(viewBoxX - PAD.l, 0), innerW);
+    return points.length > 1 ? Math.round((inner / innerW) * (points.length - 1)) : 0;
+  };
+
+  const onChartKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!points.length) return;
+    if (event.key === "Escape") {
+      setHoverIndex(null);
+      setKeyboard(false);
+      return;
+    }
+    const at = hoverIndex ?? points.length - 1;
+    const moves: Record<string, number> = {
+      ArrowLeft: at - 1,
+      ArrowRight: at + 1,
+      Home: 0,
+      End: points.length - 1,
+    };
+    if (!(event.key in moves)) return;
+    event.preventDefault();
+    setKeyboard(true);
+    setHoverIndex(
+      Math.min(points.length - 1, Math.max(0, hoverIndex === null ? at : moves[event.key]!)),
+    );
+  };
+
   return (
-    <div ref={ref} className="relative px-2 py-2 min-w-0">
-      {width >= 40 && points.length > 0 ? (
-        <svg
-          viewBox={`0 0 ${svgWidth} ${CHART_H}`}
-          preserveAspectRatio="xMidYMid meet"
-          className="w-full h-auto max-w-full"
-          role="img"
-          aria-label={`${subject.name} score percentage across ${points.length} results`}
-          onPointerMove={(event) => {
-            const rect = event.currentTarget.getBoundingClientRect();
-            const x = event.clientX - rect.left;
-            // Convert clientX to viewBox coordinates
-            const viewBoxX = x * scale;
-            const inner = Math.min(Math.max(viewBoxX - PAD.l, 0), innerW);
-            const index =
-              points.length > 1 ? Math.round((inner / innerW) * (points.length - 1)) : 0;
-            setHoverIndex(index);
-          }}
-          onPointerLeave={() => setHoverIndex(null)}
-        >
-          {[0, 0.5, 1].map((t) => {
-            const value = min + span * t;
-            const y = yAt(value);
-            return (
-              <g key={t}>
-                <line
-                  x1={PAD.l}
-                  x2={svgWidth - PAD.r}
-                  y1={y}
-                  y2={y}
-                  stroke="var(--border)"
-                  strokeWidth={t === 0 ? 1 : 0.5}
-                  vectorEffect="non-scaling-stroke"
-                />
-                <text
-                  x={PAD.l - 6}
-                  y={y + 3}
-                  textAnchor="end"
-                  className="tabular-nums fill-muted-foreground text-xs"
-                >
-                  {Math.round(value)}%
-                </text>
-              </g>
-            );
-          })}
-          <motion.path
-            d={smoothPath(
-              points.map((point, i) => [xAt(i), yAt(point.percentage)] as [number, number]),
-            )}
-            fill="none"
-            stroke={stroke}
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            vectorEffect="non-scaling-stroke"
-            initial={reduced ? undefined : { pathLength: 0 }}
-            animate={{ pathLength: 1 }}
-            transition={{ duration: 0.9, ease: EASE }}
-          />
-          {points.map((point, i) => (
-            <circle
-              key={point.key}
-              cx={xAt(i)}
-              cy={yAt(point.percentage)}
-              r={hoverIndex === i ? 4 : 2.75}
-              fill="var(--background)"
+    <div className="px-2 py-2 min-w-0">
+      <div
+        ref={ref}
+        role="group"
+        tabIndex={0}
+        aria-label={`${subject.name} score percentage across ${points.length} results. Use left and right arrow keys to inspect each result.`}
+        onKeyDown={onChartKeyDown}
+        onBlur={() => {
+          if (keyboard) {
+            setHoverIndex(null);
+            setKeyboard(false);
+          }
+        }}
+        className="relative min-w-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        {width >= 40 && points.length > 0 ? (
+          <svg
+            viewBox={`0 0 ${svgWidth} ${CHART_H}`}
+            preserveAspectRatio="xMidYMid meet"
+            className="w-full h-auto max-w-full"
+            aria-hidden="true"
+            onPointerMove={(event) => {
+              setKeyboard(false);
+              setHoverIndex(
+                indexForClientX(event.clientX, event.currentTarget.getBoundingClientRect()),
+              );
+            }}
+            onPointerDown={(event) => {
+              if (event.pointerType === "mouse") return;
+              setKeyboard(false);
+              setHoverIndex(
+                indexForClientX(event.clientX, event.currentTarget.getBoundingClientRect()),
+              );
+            }}
+            onPointerLeave={(e) => {
+              if (e.pointerType === "mouse") setHoverIndex(null);
+            }}
+          >
+            {[0, 0.5, 1].map((t) => {
+              const value = min + span * t;
+              const y = yAt(value);
+              return (
+                <g key={t}>
+                  <line
+                    x1={PAD.l}
+                    x2={svgWidth - PAD.r}
+                    y1={y}
+                    y2={y}
+                    stroke="var(--border)"
+                    strokeWidth={t === 0 ? 1 : 0.5}
+                    vectorEffect="non-scaling-stroke"
+                  />
+                  <text
+                    x={PAD.l - 6}
+                    y={y + 3}
+                    textAnchor="end"
+                    className="tabular-nums fill-muted-foreground text-xs"
+                  >
+                    {Math.round(value)}%
+                  </text>
+                </g>
+              );
+            })}
+            <motion.path
+              d={smoothPath(
+                points.map((point, i) => [xAt(i), yAt(point.percentage)] as [number, number]),
+              )}
+              fill="none"
               stroke={stroke}
-              strokeWidth="1.75"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
               vectorEffect="non-scaling-stroke"
+              initial={reduced ? undefined : { pathLength: 0 }}
+              animate={{ pathLength: 1 }}
+              transition={{ duration: 0.9, ease: EASE }}
             />
-          ))}
-          <text x={PAD.l} y={CHART_H - 6} className="tabular-nums fill-muted-foreground text-xs">
-            {shortDate(points[0]!.date)}
-          </text>
-          {points.length > 1 ? (
-            <text
-              x={svgWidth - PAD.r}
-              y={CHART_H - 6}
-              textAnchor="end"
-              className="tabular-nums fill-muted-foreground text-xs"
-            >
-              {shortDate(points[points.length - 1]!.date)}
+            {points.map((point, i) => (
+              <circle
+                key={point.key}
+                cx={xAt(i)}
+                cy={yAt(point.percentage)}
+                r={hoverIndex === i ? 4 : 2.75}
+                fill="var(--background)"
+                stroke={stroke}
+                strokeWidth="1.75"
+                vectorEffect="non-scaling-stroke"
+              />
+            ))}
+            <text x={PAD.l} y={CHART_H - 6} className="tabular-nums fill-muted-foreground text-xs">
+              {shortDate(points[0]!.date)}
             </text>
-          ) : null}
-        </svg>
-      ) : null}
-      {hoverIndex != null && points[hoverIndex] ? (
-        <div
-          role="status"
-          className="pointer-events-none absolute left-1/2 top-3 z-10 -translate-x-1/2 rounded-xl bg-popover px-2.5 py-1.5 text-popover-foreground shadow-[0_0_0_1px_var(--border)]"
-        >
-          <p className="truncate text-xs font-medium text-foreground">{points[hoverIndex].name}</p>
-          <p className="tabular-nums text-xs text-muted-foreground">
-            {shortDate(points[hoverIndex].date)} · {n(points[hoverIndex].percentage)}% ·{" "}
-            {n(points[hoverIndex].score)}/{n(points[hoverIndex].maxScore)}
-          </p>
-        </div>
-      ) : null}
+            {points.length > 1 ? (
+              <text
+                x={svgWidth - PAD.r}
+                y={CHART_H - 6}
+                textAnchor="end"
+                className="tabular-nums fill-muted-foreground text-xs"
+              >
+                {shortDate(points[points.length - 1]!.date)}
+              </text>
+            ) : null}
+          </svg>
+        ) : null}
+        {hoverIndex != null && points[hoverIndex] && width >= 40 ? (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-2 z-10 max-w-52 rounded-xl bg-popover px-2.5 py-1.5 text-popover-foreground shadow-[0_0_0_1px_var(--border)]"
+            style={{
+              left: Math.min(Math.max(xAt(hoverIndex) * toCssPx - 90, 4), Math.max(4, width - 196)),
+            }}
+          >
+            <p className="truncate text-xs font-medium text-foreground">
+              {points[hoverIndex].name}
+            </p>
+            <p className="tabular-nums text-xs text-muted-foreground">
+              {shortDate(points[hoverIndex].date)} · {n(points[hoverIndex].percentage)}% ·{" "}
+              {n(points[hoverIndex].score)}/{n(points[hoverIndex].maxScore)}
+            </p>
+          </div>
+        ) : null}
+      </div>
+
+      <p aria-live="polite" className="sr-only">
+        {keyboard && hoverIndex != null && points[hoverIndex]
+          ? `${points[hoverIndex]!.name}, ${shortDate(points[hoverIndex]!.date)}: ${n(points[hoverIndex]!.percentage)}%, ${n(points[hoverIndex]!.score)} of ${n(points[hoverIndex]!.maxScore)}.`
+          : ""}
+      </p>
+      <div className="sr-only">
+        <table>
+          <caption>{subject.name} score history</caption>
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">Mock</th>
+              <th scope="col">Score</th>
+              <th scope="col">Percentage</th>
+            </tr>
+          </thead>
+          <tbody>
+            {points.map((point) => (
+              <tr key={point.key}>
+                <th scope="row">{shortDate(point.date)}</th>
+                <td>{point.name}</td>
+                <td>
+                  {n(point.score)}/{n(point.maxScore)}
+                </td>
+                <td>{n(point.percentage)}%</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

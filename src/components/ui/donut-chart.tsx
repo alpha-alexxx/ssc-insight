@@ -64,13 +64,13 @@ export interface DonutChartProps extends Omit<React.HTMLAttributes<HTMLDivElemen
 }
 
 const EASE = "cubic-bezier(0.16,1,0.3,1)";
-const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
+const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const PALETTE = [
   "var(--chart-1, var(--primary))",
-  "var(--chart-2, #e8743b)",
-  "var(--chart-3, #1baf7a)",
-  "var(--chart-4, #8b6fe8)",
-  "var(--chart-5, #e0a21b)",
+  "var(--chart-2)",
+  "var(--chart-3)",
+  "var(--chart-4)",
+  "var(--chart-5)",
 ];
 const NONE: string[] = [];
 const SIZE = 200;
@@ -255,12 +255,10 @@ export function DonutChart({
             <div className="mb-4 flex items-start justify-between gap-3">
               <div className="min-w-0">
                 {title && (
-                  <p className="text-[13.5px] font-medium text-foreground @md:text-[14px]">
-                    {title}
-                  </p>
+                  <p className="text-body font-medium text-foreground @md:text-[14px]">{title}</p>
                 )}
                 {description && (
-                  <p className="mt-0.5 text-[12px] text-muted-foreground @md:text-[12.5px]">
+                  <p className="mt-0.5 text-[12px] text-muted-foreground @md:text-dense">
                     {description}
                   </p>
                 )}
@@ -392,7 +390,7 @@ export function DonutChart({
                       onPointerLeave={(e) => e.pointerType === "mouse" && point(null)}
                       onFocus={() => point(a.id)}
                       onBlur={() => point(null)}
-                      className={`flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-[var(--radius-card)] px-2 text-left text-[12.5px] transition-[background-color,opacity] duration-200 hover:bg-accent @md:text-[13px] ${FOCUS}`}
+                      className={`flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-[var(--radius-card)] px-2 text-left text-dense transition-[background-color,opacity] duration-200 hover:bg-accent @md:text-[13px] ${FOCUS}`}
                       style={{
                         opacity: a.shown ? (current && current.id !== a.id ? 0.55 : 1) : 0.45,
                       }}

@@ -102,12 +102,7 @@ export function PasskeysCard() {
         {passkeysBusy && passkeys == null ? (
           <div className={cn("space-y-2")} aria-busy="true">
             {[0, 1].map((idx) => (
-              <div
-                key={idx}
-                className={cn(
-                  "flex items-center gap-3 rounded-xl border border-border/50 bg-muted/20 p-3",
-                )}
-              >
+              <div key={idx} className={cn("flex items-center gap-3 py-1")}>
                 <div className={cn("size-8 animate-pulse rounded-lg bg-muted")} />
                 <div className={cn("flex-1 space-y-1.5")}>
                   <div className={cn("h-3 w-32 animate-pulse rounded bg-muted")} />
@@ -117,12 +112,7 @@ export function PasskeysCard() {
             ))}
           </div>
         ) : passkeys == null ? (
-          <div
-            className={cn(
-              "flex flex-wrap items-center justify-between gap-3 rounded-xl",
-              "border border-border/60 bg-muted/20 px-4 py-3",
-            )}
-          >
+          <div className={cn("flex flex-wrap items-center justify-between gap-3")}>
             <p className={cn("text-xs leading-relaxed text-muted-foreground")}>
               The passkey list isn&apos;t available right now.
             </p>
@@ -136,22 +126,12 @@ export function PasskeysCard() {
             </Button>
           </div>
         ) : passkeys.length === 0 ? (
-          <p
-            className={cn(
-              "rounded-xl border border-border/60 bg-muted/20 px-4 py-3",
-              "text-xs leading-relaxed text-muted-foreground",
-            )}
-          >
+          <p className={cn("text-sm leading-relaxed text-muted-foreground")}>
             No passkeys yet. Add one to sign in with your face, fingerprint or screen lock instead
             of a password.
           </p>
         ) : (
-          <ul
-            className={cn(
-              "divide-y divide-border/60 overflow-hidden rounded-xl border border-border/60 bg-muted/15",
-            )}
-            data-testid="passkeys-list"
-          >
+          <ul className={cn("divide-y divide-border")} data-testid="passkeys-list">
             {passkeys.map((passkey) => {
               const label = passkeyDisplayName(passkey);
               return (
@@ -159,21 +139,14 @@ export function PasskeysCard() {
                   key={passkey.id}
                   data-passkey-id={passkey.id}
                   className={cn(
-                    "flex flex-wrap items-center justify-between gap-3 px-3.5 py-3 transition-colors hover:bg-muted/30",
+                    "flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0",
                   )}
                 >
                   <div className={cn("flex min-w-0 items-center gap-3")}>
-                    <span
-                      className={cn(
-                        "flex size-8 shrink-0 items-center justify-center rounded-lg",
-                        "border border-border/70 bg-background text-muted-foreground shadow-2xs",
-                      )}
-                    >
-                      <PlainIcon name="fingerprint" size={15} tone="primary" />
-                    </span>
+                    <PlainIcon name="fingerprint" size={16} tone="muted" />
                     <span className={cn("min-w-0 flex-1")}>
                       <span className={cn("flex flex-wrap items-center gap-2")}>
-                        <span className={cn("truncate text-xs font-semibold text-foreground")}>
+                        <span className={cn("truncate text-sm font-medium text-foreground")}>
                           {label}
                         </span>
                         <Badge tone={passkey.backedUp ? "success" : "neutral"} outline>

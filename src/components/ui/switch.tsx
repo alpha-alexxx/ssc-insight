@@ -2,8 +2,9 @@
 
 import * as React from "react";
 import {
+  DUR,
+  DUR_MS,
   EASE_OUT,
-  EASE_THROW,
   INTERACTION_FOCUS,
   interactionIcon,
   useInteractionReducedMotion,
@@ -13,8 +14,8 @@ import {
  * SWITCH: on and off, with weight
  *
  *   press    the thumb stretches toward the side it will go
- *   flip     it's thrown across with a slight overshoot while the
- *            track fills; the fill and thumb move as one
+ *   flip     it crosses while the track fills; the fill and thumb
+ *            move as one
  *   async    if onCheckedChange returns a promise, the switch
  *            flips at once and the thumb spins until it settles;
  *            a rejection throws it back and shakes the track
@@ -88,7 +89,7 @@ export function Switch({
                 { transform: "translateX(3px)" },
                 { transform: "none" },
               ],
-              { duration: 320, easing: "ease-out" },
+              { duration: DUR_MS.view, easing: "ease-out" },
             );
         },
       );
@@ -109,19 +110,19 @@ export function Switch({
       onPointerUp={() => setPressed(false)}
       onPointerLeave={() => setPressed(false)}
       onBlur={() => setPressed(false)}
-      className={`relative inline-flex shrink-0 rounded-full cursor-pointer disabled:cursor-default disabled:opacity-50 ${INTERACTION_FOCUS}`}
+      className={`hit-area relative inline-flex shrink-0 rounded-full cursor-pointer disabled:cursor-default disabled:opacity-50 ${INTERACTION_FOCUS}`}
       style={{ width: s.w, height: s.h }}
       {...props}
     >
       <span
         ref={track}
-        className="absolute inset-0 overflow-hidden rounded-full bg-[color-mix(in_oklab,var(--foreground)_12%,var(--muted))] shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--foreground)_10%,transparent)]"
+        className="absolute inset-0 overflow-hidden rounded-full bg-[color-mix(in_oklab,var(--foreground)_12%,var(--muted))] shadow-[inset_0_0_0_1px_var(--input)]"
       >
         <span
           className="absolute inset-0 rounded-full bg-primary"
           style={{
             opacity: on ? 1 : 0,
-            transition: reduced ? "none" : `opacity 260ms ${EASE_OUT}`,
+            transition: reduced ? "none" : `opacity ${DUR.quick} ${EASE_OUT}`,
           }}
         />
       </span>
@@ -134,7 +135,9 @@ export function Switch({
           width: thumb + stretch,
           // Stretching toward where it's going: grow from the far edge when on.
           transform: `translateX(${on ? travel - stretch : 0}px)`,
-          transition: reduced ? "none" : `transform 420ms ${EASE_THROW}, width 260ms ${EASE_OUT}`,
+          transition: reduced
+            ? "none"
+            : `transform ${DUR.view} ${EASE_OUT}, width ${DUR.quick} ${EASE_OUT}`,
         }}
       >
         <span
@@ -160,11 +163,9 @@ export function Switch({
         htmlFor={switchId}
         className={`flex min-w-0 flex-col gap-0.5 ${disabled ? "opacity-50" : "cursor-pointer"}`}
       >
-        {label && (
-          <span className="text-[13.5px] font-medium leading-5 text-foreground">{label}</span>
-        )}
+        {label && <span className="text-body font-medium leading-5 text-foreground">{label}</span>}
         {description && (
-          <span className="text-[12.5px] leading-snug text-muted-foreground">{description}</span>
+          <span className="text-dense leading-snug text-muted-foreground">{description}</span>
         )}
       </label>
     </div>

@@ -47,7 +47,7 @@ export const KIND_ICON: Record<CloudFileView["kind"], IconName> = {
   other: "file",
 };
 
-const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
+const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 /** The extension as a short label, or null when the name has nothing useful. */
 export function fileExtension(name: string): string | null {
@@ -222,7 +222,7 @@ export function FileCard({
              meets the minimum a pointer needs. */
           <label
             className={cn(
-              "absolute left-2 top-2 inline-flex cursor-pointer items-center justify-center rounded-md p-0.5",
+              "absolute left-2 top-2 inline-flex cursor-pointer items-center justify-center rounded-md p-0.5 pointer-coarse:size-11 pointer-coarse:p-2",
               "bg-background/85 shadow-sm ring-1 ring-inset ring-border/70 backdrop-blur-sm",
               "transition-opacity duration-150 motion-reduce:transition-none",
               chipVisible,
@@ -247,7 +247,7 @@ export function FileCard({
              never visible at all. Invisible now also means untouchable. */
           <span
             className={cn(
-              "absolute right-1.5 top-1.5 flex items-center gap-0.5 rounded-md bg-background/85 p-0.5",
+              "absolute right-1.5 top-1.5 flex items-center gap-0.5 rounded-md bg-background/85 p-0.5 pointer-coarse:gap-2 pointer-coarse:p-1",
               "shadow-sm ring-1 ring-inset ring-border/70 backdrop-blur-sm transition-opacity duration-150 motion-reduce:transition-none",
               "opacity-0 pointer-events-none",
               "group-hover/file:opacity-100 group-hover/file:pointer-events-auto",
@@ -261,7 +261,7 @@ export function FileCard({
                 onClick={onShare}
                 aria-label={`Share ${file.name}`}
                 className={cn(
-                  "grid size-6 cursor-pointer place-items-center rounded text-muted-foreground hover:bg-accent hover:text-foreground",
+                  "grid size-6 cursor-pointer place-items-center rounded text-muted-foreground hover:bg-accent hover:text-foreground pointer-coarse:size-11",
                   FOCUS,
                 )}
               >
@@ -274,7 +274,7 @@ export function FileCard({
                 onClick={onRename}
                 aria-label={`Rename ${file.name}`}
                 className={cn(
-                  "grid size-6 cursor-pointer place-items-center rounded text-muted-foreground hover:bg-accent hover:text-foreground",
+                  "grid size-6 cursor-pointer place-items-center rounded text-muted-foreground hover:bg-accent hover:text-foreground pointer-coarse:size-11",
                   FOCUS,
                 )}
               >
@@ -291,7 +291,7 @@ export function FileCard({
           onClick={onOpen}
           title={file.name}
           className={cn(
-            "min-w-0 cursor-pointer truncate text-left text-[12.5px] font-medium text-foreground hover:underline",
+            "min-w-0 cursor-pointer truncate text-left text-[12.5px] font-medium text-foreground hover:underline pointer-coarse:flex pointer-coarse:min-h-11 pointer-coarse:items-center",
             FOCUS,
           )}
         >

@@ -28,10 +28,10 @@ export function ShareFilePreview({
         <span className="mb-3 grid size-10 place-items-center rounded-full bg-muted text-muted-foreground">
           <Icon name="cloud" size={16} />
         </span>
-        <p className="text-[13.5px] font-medium text-foreground">Preview unavailable</p>
+        <p className="text-sm font-medium text-foreground">Preview unavailable</p>
         <p className="mt-1 max-w-[36ch] text-xs leading-5 text-muted-foreground">
-          The secure link couldn&apos;t be created. Try the download button, or ask the sender for a
-          fresh link.
+          The secure link couldn&apos;t be created right now. Refresh the page, or ask the sender
+          for a fresh link.
         </p>
       </div>
     );
@@ -53,9 +53,7 @@ export function ShareFilePreview({
   if (mode === "video") {
     return (
       <div className="flex items-center justify-center bg-neutral-950">
-        <video src={url} controls preload="metadata" className="max-h-[62vh] w-full">
-          <track kind="captions" />
-        </video>
+        <video src={url} controls preload="metadata" className="max-h-[62vh] w-full" />
       </div>
     );
   }
@@ -66,10 +64,8 @@ export function ShareFilePreview({
         <span className="grid size-10 place-items-center rounded-full bg-muted text-muted-foreground">
           <Icon name="mic" size={16} />
         </span>
-        <p className="max-w-full truncate text-[13px] font-medium text-foreground">{name}</p>
-        <audio src={url} controls preload="metadata" className="w-full max-w-[400px]">
-          <track kind="captions" />
-        </audio>
+        <p className="max-w-full truncate text-sm font-medium text-foreground">{name}</p>
+        <audio src={url} controls preload="metadata" className="w-full max-w-[400px]" />
       </div>
     );
   }
@@ -86,7 +82,7 @@ export function ShareFilePreview({
       <span className="mb-3 grid size-10 place-items-center rounded-full bg-muted text-muted-foreground">
         <Icon name="fileText" size={16} />
       </span>
-      <p className="text-[13.5px] font-medium text-foreground">No preview for this file type</p>
+      <p className="text-sm font-medium text-foreground">No preview for this file type</p>
       <p className="mt-1 max-w-[36ch] text-xs leading-5 text-muted-foreground">
         {contentType || "This file"} can&apos;t be opened in a browser — download it to view.
       </p>

@@ -4,6 +4,7 @@ import * as React from "react";
 import { Icon } from "@/components/ui/icon";
 import { Input, type InputProps } from "@/components/ui/input";
 import {
+  DUR,
   EASE_OUT,
   interactionIcon,
   useInteractionReducedMotion,
@@ -159,7 +160,7 @@ export function SearchInput({
             className="grid"
             style={{
               gridTemplateColumns: showKey ? "1fr" : "0fr",
-              transition: reduced ? "none" : `grid-template-columns 320ms ${EASE_OUT}`,
+              transition: reduced ? "none" : `grid-template-columns ${DUR.view} ${EASE_OUT}`,
             }}
           >
             <span className="min-w-0 overflow-hidden">
@@ -168,10 +169,7 @@ export function SearchInput({
                 className={`mr-1.5 block whitespace-nowrap rounded-full px-1.5 font-mono text-xs leading-[18px] text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)]`}
                 style={{
                   opacity: showKey ? 1 : 0,
-                  filter: showKey ? "none" : "blur(3px)",
-                  transition: reduced
-                    ? "none"
-                    : `opacity 200ms ${EASE_OUT}, filter 200ms ${EASE_OUT}`,
+                  transition: reduced ? "none" : `opacity ${DUR.quick} ${EASE_OUT}`,
                 }}
               >
                 {keyLabel}

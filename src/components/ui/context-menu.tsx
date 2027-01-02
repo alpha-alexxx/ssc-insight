@@ -7,6 +7,7 @@ import {
   themeVars,
   useDismiss,
   useFloating,
+  useFloatingPortal,
   usePresence,
 } from "@/components/ui/floating";
 import { MenuList, type MenuEntry } from "@/components/ui/menu-list";
@@ -51,6 +52,11 @@ export interface ContextMenuProps {
   /** The area's own keys. The menu's Shift+F10 / ContextMenu key still work. */
   onKeyDown?: (event: React.KeyboardEvent<HTMLDivElement>) => void;
   onOpenChange?: (open: boolean) => void;
+  /**
+   * The area is a tab stop of its own, which is how the keyboard opens the menu. Turn off when
+   * its content already has a focusable control: the menu keys work from there.
+   */
+  focusable?: boolean;
   className?: string;
 }
 
@@ -64,6 +70,7 @@ export function ContextMenu({
   onBeforeOpen,
   onKeyDown,
   onOpenChange,
+  focusable = true,
   className = "",
 }: ContextMenuProps) {
   const reduced = useInteractionReducedMotion();
@@ -75,7 +82,14 @@ export function ContextMenu({
   const press = React.useRef<{ timer: number; x: number; y: number } | null>(null);
   const open = point !== null;
   const { mounted, shown } = usePresence(open, 180);
-  const place = useFloating({ open: mounted, point, floating: surface, side: "bottom", offset: 2 });
+  const portal = useFloatingPortal(mounted, area);
+  const place = useFloating({
+    open: mounted && !!portal,
+    point,
+    floating: surface,
+    side: "bottom",
+    offset: 2,
+  });
   const [vars, setVars] = React.useState<React.CSSProperties>({});
 
   const openAt = (x: number, y: number, keyboard = false) => {
@@ -107,7 +121,10 @@ export function ContextMenu({
         // one being removed.
         const leaving = surface.current?.contains(active) ?? false;
         if (active && active !== document.body && !area_.contains(active) && !leaving) return;
-        area_.focus({ preventScroll: true });
+        const back = focusable
+          ? area_
+          : area_.querySelector<HTMLElement>('a[href], button:not([disabled]), [tabindex="0"]');
+        back?.focus({ preventScroll: true });
       });
     }
   };
@@ -128,7 +145,7 @@ export function ContextMenu({
     <>
       <div
         ref={area}
-        tabIndex={0}
+        tabIndex={focusable ? 0 : undefined}
         role={itemRole}
         aria-label={itemLabel}
         aria-selected={selected}
@@ -166,16 +183,17 @@ export function ContextMenu({
         }}
         onPointerUp={cancelPress}
         onPointerCancel={cancelPress}
-        className={`outline-none transition-[scale,opacity] duration-500 ease-out focus-visible:ring-2 focus-visible:ring-ring/40 ${holding && !reduced ? "scale-[0.985] opacity-80" : ""} ${className}`}
+        className={`outline-none transition-[scale,opacity] duration-[var(--dur-view)] ease-out focus-visible:ring-2 focus-visible:ring-ring ${holding && !reduced ? "scale-[0.985] opacity-80" : ""} ${className}`}
         style={{ WebkitTouchCallout: "none" }}
       >
         {children}
       </div>
       {mounted &&
+        portal &&
         createPortal(
           <div
             ref={surface}
-            className="fixed left-0 top-0 z-[55] min-w-[200px] overflow-hidden rounded-[var(--radius-floating)] bg-popover text-popover-foreground shadow-[0_0_0_1px_var(--border)]"
+            className="fixed left-0 top-0 z-[var(--z-popover)] min-w-[200px] overflow-hidden rounded-[var(--radius-floating)] bg-popover text-popover-foreground shadow-[0_0_0_1px_var(--border)]"
             style={{
               ...vars,
               left: place.x,
@@ -192,7 +210,7 @@ export function ContextMenu({
               onClose={() => close(true)}
             />
           </div>,
-          document.body,
+          portal,
         )}
     </>
   );

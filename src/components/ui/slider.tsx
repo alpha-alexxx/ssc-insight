@@ -1,11 +1,7 @@
 "use client";
 
 import * as React from "react";
-import {
-  EASE_OUT,
-  EASE_THROW,
-  useInteractionReducedMotion,
-} from "@/components/ui/ui-interaction-motion";
+import { DUR, EASE_OUT, useInteractionReducedMotion } from "@/components/ui/ui-interaction-motion";
 
 /* ─────────────────────────────────────────────────────────
  * SLIDER: one value or a range
@@ -154,7 +150,9 @@ export function Slider({
   };
 
   const motion =
-    reduced || mode === "drag" ? "none" : `left 420ms ${EASE_THROW}, right 420ms ${EASE_THROW}`;
+    reduced || mode === "drag"
+      ? "none"
+      : `left ${DUR.view} ${EASE_OUT}, right ${DUR.view} ${EASE_OUT}`;
   const range = values.length > 1;
   const lo = range ? pct(values[0]) : 0;
   const hi = pct(values[values.length - 1]);
@@ -171,9 +169,9 @@ export function Slider({
           onPointerUp={end}
           onPointerCancel={end}
           onLostPointerCapture={end}
-          className={`relative h-5 [touch-action:pan-y] ${disabled ? "" : "cursor-pointer"}`}
+          className={`hit-area-y relative h-5 [touch-action:pan-y] ${disabled ? "" : "cursor-pointer"}`}
         >
-          <div className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 overflow-hidden rounded-full bg-muted shadow-[inset_0_0_0_1px_var(--border)]">
+          <div className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 overflow-hidden rounded-full bg-muted shadow-[inset_0_0_0_1px_var(--input)]">
             <div
               className="absolute inset-y-0 rounded-full bg-primary"
               style={{ left: `${lo}%`, right: `${100 - hi}%`, transition: motion }}
@@ -197,7 +195,7 @@ export function Slider({
             style={{ left: `${pct(v)}%`, transition: motion }}
           >
             <span
-              className={`absolute inset-0 rounded-full bg-background shadow-[0_0_0_1px_color-mix(in_oklab,var(--foreground)_18%,var(--border))] transition-[scale,box-shadow] duration-200 group-focus-visible/thumb:shadow-[0_0_0_1px_var(--ring),0_0_0_4px_color-mix(in_oklab,var(--ring)_20%,transparent)] ${
+              className={`absolute inset-0 rounded-full bg-background shadow-[0_0_0_1px_var(--input)] transition-[scale,box-shadow] duration-[var(--dur-quick)] group-focus-visible/thumb:shadow-[0_0_0_2px_var(--background),0_0_0_4px_var(--ring)] ${
                 active === i && !reduced ? "scale-[1.15]" : ""
               }`}
             />
@@ -207,10 +205,9 @@ export function Slider({
               style={{
                 opacity: bubble === i ? 1 : 0,
                 transform: `translateX(-50%) ${bubble === i ? "none" : "translateY(4px) scale(0.85)"}`,
-                filter: bubble === i ? "none" : "blur(3px)",
                 transition: reduced
                   ? "none"
-                  : `opacity 200ms ${EASE_OUT}, transform 320ms ${EASE_OUT}, filter 200ms ${EASE_OUT}`,
+                  : `opacity ${DUR.quick} ${EASE_OUT}, transform ${DUR.view} ${EASE_OUT}`,
               }}
             >
               {format(v)}

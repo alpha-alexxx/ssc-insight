@@ -2,7 +2,12 @@
 
 import * as React from "react";
 import { playStrip, preloadStrips } from "./cast-sprite";
-import { FETCH_ART as ART, FETCH_FRAMES as F } from "./fetch-art";
+import type { FETCH_ART, FETCH_FRAMES } from "./fetch-art";
+
+type FetchArtModule = {
+  FETCH_ART: typeof FETCH_ART;
+  FETCH_FRAMES: typeof FETCH_FRAMES;
+};
 
 /* ─────────────────────────────────────────────────────────
  * FETCH: the puppy who fetches your search
@@ -32,7 +37,7 @@ export interface FetchHandle {
   back: (carry: FetchCarry) => void;
 }
 
-type Clip = keyof typeof F.clips;
+type Clip = keyof typeof FETCH_FRAMES.clips;
 
 const W = 364;
 const H = 168;
@@ -54,6 +59,9 @@ export class FetchEngine {
   carry: FetchCarry = "sit";
   pending: FetchCarry | null = null;
   clip: Clip | null = null;
+  desiredClip: Clip = "sit";
+  art: FetchArtModule | null = null;
+  mounted = false;
   sniffTimer = 0;
   raf = 0;
   observer: ResizeObserver | null = null;
@@ -64,6 +72,7 @@ export class FetchEngine {
   };
 
   mount(reduced: boolean) {
+    this.mounted = true;
     this.reduced = reduced;
     const host = this.parts.host as HTMLElement | null;
     const scene = this.parts.scene as HTMLElement | null;
@@ -73,27 +82,39 @@ export class FetchEngine {
       this.observer = new ResizeObserver(fit);
       this.observer.observe(host);
     }
-    preloadStrips(Object.values(ART));
-    this.play("sit");
     this.place(HOME, 1);
+    this.desiredClip = "sit";
+    if (this.art) {
+      this.play(this.desiredClip);
+      return;
+    }
+    void import("./fetch-art").then((mod) => {
+      if (!this.mounted) return;
+      this.art = mod;
+      preloadStrips(Object.values(mod.FETCH_ART));
+      this.play(this.desiredClip);
+    });
   }
 
   destroy() {
+    this.mounted = false;
     cancelAnimationFrame(this.raf);
     window.clearTimeout(this.sniffTimer);
     this.raf = 0;
     this.observer?.disconnect();
     this.observer = null;
+    this.clip = null;
     (this.parts.sprite as HTMLElement | null)?.getAnimations().forEach((a) => a.cancel());
   }
 
   play(clip: Clip) {
-    if (this.clip === clip) return;
+    this.desiredClip = clip;
+    if (!this.art || this.clip === clip) return;
     this.clip = clip;
     playStrip(this.parts.sprite as HTMLElement | null, {
-      src: ART[clip],
-      frames: F.clips[clip].frames,
-      fps: F.clips[clip].fps,
+      src: this.art.FETCH_ART[clip],
+      frames: this.art.FETCH_FRAMES.clips[clip].frames,
+      fps: this.art.FETCH_FRAMES.clips[clip].fps,
       size: FRAME,
       reduced: this.reduced,
     });

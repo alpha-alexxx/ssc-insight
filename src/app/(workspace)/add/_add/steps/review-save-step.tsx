@@ -21,7 +21,7 @@ function scoreColor(percentage: number) {
 function ScoreRing({
   score,
   maxScore,
-  size = 40,
+  size = 44,
   strokeWidth = 3,
 }: {
   score: number;
@@ -38,7 +38,7 @@ function ScoreRing({
       width={size}
       height={size}
       viewBox={`0 0 ${size} ${size}`}
-      className="-rotate-90"
+      className="-rotate-90 shrink-0"
       aria-hidden="true"
     >
       <circle
@@ -66,10 +66,9 @@ function ScoreRing({
         y={size / 2}
         textAnchor="middle"
         dominantBaseline="central"
-        fontSize={size * 0.24}
         fontWeight={600}
         fill="currentColor"
-        className="tabular-nums"
+        className="text-xs tabular-nums"
         transform={`rotate(90 ${size / 2} ${size / 2})`}
       >
         {Math.round(percentage * 100)}%
@@ -93,10 +92,14 @@ function SubjectRow({
   const maxScore = subject.questions * marking.correct;
   return (
     <div className="flex items-center gap-3 border border-border bg-background px-3 py-2.5">
-      <span className="w-16 shrink-0 text-sm font-medium text-foreground">
-        {SUBJECTS[subject.subjectId].name}
+      <span
+        className="w-24 shrink-0 truncate text-sm font-medium text-foreground sm:w-44"
+        title={SUBJECTS[subject.subjectId].name}
+      >
+        <span className="sm:hidden">{SUBJECTS[subject.subjectId].short}</span>
+        <span className="hidden sm:inline">{SUBJECTS[subject.subjectId].name}</span>
       </span>
-      <ScoreRing score={score} maxScore={maxScore} size={36} />
+      <ScoreRing score={score} maxScore={maxScore} size={44} />
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium tabular-nums text-foreground">
           {formatScore(score)}{" "}

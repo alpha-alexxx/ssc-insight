@@ -9,6 +9,8 @@ export interface KanbanTask {
   group: string;
   /** Strikethrough treatment for finished work. */
   done?: boolean;
+  /** Distinct selection treatment while bulk-select mode is on. */
+  selected?: boolean;
   /** Leading control between the grip and the title (the status checkbox). */
   leading?: React.ReactNode;
   /** Small chips under the title (group pill, subtask bar, link host). */
@@ -36,7 +38,7 @@ export interface ListKanbanGroupedProps extends Omit<
   groups?: KanbanGroup[];
   tasks?: KanbanTask[];
   defaultTasks?: KanbanTask[];
-  onChange?: (tasks: KanbanTask[]) => void;
+  onChange?: (tasks: KanbanTask[]) => void | boolean;
   accent?: string;
   defaultCollapsed?: string[];
 }
@@ -162,6 +164,10 @@ const css = `
   transition: background 0.18s ease, box-shadow 0.25s ease, opacity 0.2s ease;
 }
 .hb-wi7-row + .hb-wi7-row { box-shadow: inset 0 0.0625rem 0 var(--border); }
+.hb-wi7-row[data-selected="true"] {
+  background: color-mix(in oklab, var(--primary) 10%, var(--card));
+  box-shadow: inset 0.125rem 0 0 var(--primary);
+}
 .hb-wi7-row:hover {
   background: color-mix(in oklab, var(--foreground) 3%, transparent);
 }
@@ -274,6 +280,10 @@ button.hb-wi7-tt:focus-visible { outline: none; box-shadow: 0 0 0 0.125rem var(-
 }
 `;
 
+const sameOrder = (a: KanbanTask[], b: KanbanTask[]) =>
+  a.length === b.length &&
+  a.every((task, index) => task.id === b[index]?.id && task.group === b[index]?.group);
+
 export function ListKanbanGrouped({
   groups = defaultGroups,
   tasks,
@@ -286,13 +296,32 @@ export function ListKanbanGrouped({
   ...rest
 }: ListKanbanGroupedProps) {
   const [inner, setInner] = React.useState(defaultTasks);
-  const list = tasks ?? inner;
+  const baseList = tasks ?? inner;
+  const baseRef = React.useRef(baseList);
+  React.useEffect(() => {
+    baseRef.current = baseList;
+  });
+  /* Pointer and keyboard moves stay a local preview until the one drop. The
+   * controlled list is never mutated mid-gesture, so Escape and pointercancel
+   * restore without a write and a drop produces at most one mutation. */
+  const [preview, setPreviewState] = React.useState<KanbanTask[] | null>(null);
+  const previewRef = React.useRef<KanbanTask[] | null>(null);
+  const setPreview = React.useCallback((next: KanbanTask[] | null) => {
+    previewRef.current = next;
+    setPreviewState(next);
+  }, []);
+  const list = preview ?? baseList;
   const [collapsed, setCollapsed] = React.useState<string[]>(defaultCollapsed);
-  const [drag, setDrag] = React.useState<{
+  const [drag, setDragState] = React.useState<{
     id: string;
     dy: number;
     target: string;
   } | null>(null);
+  const dragRef = React.useRef<{ id: string; dy: number; target: string } | null>(null);
+  const setDrag = React.useCallback((next: { id: string; dy: number; target: string } | null) => {
+    dragRef.current = next;
+    setDragState(next);
+  }, []);
   const [lifted, setLifted] = React.useState<string | null>(null);
   const [message, setMessage] = React.useState("");
   const rowRefs = React.useRef(new Map<string, HTMLLIElement>());
@@ -303,13 +332,15 @@ export function ListKanbanGrouped({
     startY: number;
     startTop: number;
   } | null>(null);
+  const dragOrigin = React.useRef<KanbanTask[] | null>(null);
   const liftOrigin = React.useRef<KanbanTask[] | null>(null);
   const handleRefs = React.useRef(new Map<string, HTMLButtonElement>());
 
-  const commit = React.useCallback(
-    (next: KanbanTask[]) => {
-      if (tasks === undefined) setInner(next);
-      onChange?.(next);
+  const commitPreview = React.useCallback(
+    (next: KanbanTask[]): boolean => {
+      const result = onChange?.(next);
+      if (tasks === undefined && result !== false) setInner(next);
+      return result !== false;
     },
     [tasks, onChange],
   );
@@ -364,26 +395,31 @@ export function ListKanbanGrouped({
     const row = rowRefs.current.get(id);
     if (!row) return;
     e.currentTarget.setPointerCapture(e.pointerId);
+    const source = baseRef.current;
+    dragOrigin.current = source;
     dragInfo.current = { id, startY: e.clientY, startTop: pageTop(row) };
-    const t = list.find((x) => x.id === id);
+    setPreview(source);
+    const t = source.find((x) => x.id === id);
     setDrag({ id, dy: 0, target: t?.group ?? "" });
   };
 
   const onPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
     const info = dragInfo.current;
-    if (!info || !drag) return;
+    const currentDrag = dragRef.current;
+    if (!info || !currentDrag) return;
     const row = rowRefs.current.get(info.id);
     if (!row) return;
-    const naturalTop = pageTop(row) - drag.dy;
+    const currentList = previewRef.current ?? baseRef.current;
+    const naturalTop = pageTop(row) - currentDrag.dy;
     const pointerPage = e.clientY + window.scrollY;
-    let target = drag.target;
+    let target = currentDrag.target;
     let index = -1;
     grpRefs.current.forEach((el, gid) => {
       const r = el.getBoundingClientRect();
       if (e.clientY >= r.top && e.clientY <= r.bottom) target = gid;
     });
     if (!collapsed.includes(target)) {
-      const members = list.filter((t) => t.group === target && t.id !== info.id);
+      const members = currentList.filter((t) => t.group === target && t.id !== info.id);
       index = members.length;
       for (let k = 0; k < members.length; k++) {
         const el = rowRefs.current.get(members[k].id);
@@ -394,43 +430,69 @@ export function ListKanbanGrouped({
           break;
         }
       }
-    } else index = list.filter((t) => t.group === target && t.id !== info.id).length;
-    const current = list.filter((t) => t.group === target && t.id !== info.id);
-    const item = list.find((t) => t.id === info.id);
+    } else index = currentList.filter((t) => t.group === target && t.id !== info.id).length;
+    const current = currentList.filter((t) => t.group === target && t.id !== info.id);
+    const item = currentList.find((t) => t.id === info.id);
     const currentIndex =
-      item && item.group === target ? list.filter((t) => t.group === target).indexOf(item) : -1;
-    let next = list;
+      item && item.group === target
+        ? currentList.filter((t) => t.group === target).indexOf(item)
+        : -1;
     if (item && (item.group !== target || currentIndex !== index) && index <= current.length) {
-      next = move(info.id, target, index);
-      commit(next);
+      setPreview(move(info.id, target, index, currentList));
     }
     const dy = info.startTop + (e.clientY - info.startY) - naturalTop;
     setDrag({ id: info.id, dy, target });
   };
 
-  const endDrag = () => {
-    const info = dragInfo.current;
-    dragInfo.current = null;
-    if (info) {
-      const t = list.find((x) => x.id === info.id);
-      const g = groups.find((x) => x.id === t?.group);
-      if (t && g) setMessage(`${t.title} dropped in ${g.label}`);
-      const row = rowRefs.current.get(info.id);
-      if (row && drag && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        row.animate([{ transform: `translateY(${drag.dy}px)` }, { transform: "translateY(0)" }], {
-          duration: 240,
-          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-        });
+  const finishDrag = React.useCallback(
+    (cancelled: boolean) => {
+      const info = dragInfo.current;
+      dragInfo.current = null;
+      const currentDrag = dragRef.current;
+      const final = previewRef.current;
+      const origin = dragOrigin.current;
+      dragOrigin.current = null;
+      let outcome: "cancelled" | "stayed" | "rejected" | "moved" = "stayed";
+      if (info) {
+        if (cancelled) outcome = "cancelled";
+        else if (!final || !origin || sameOrder(final, origin)) outcome = "stayed";
+        else outcome = commitPreview(final) ? "moved" : "rejected";
       }
-    }
-    setDrag(null);
-  };
+      if (info) {
+        const source = final ?? baseRef.current;
+        const t = source.find((x) => x.id === info.id);
+        const g = groups.find((x) => x.id === t?.group);
+        if (outcome === "cancelled")
+          setMessage(`${t?.title ?? "Task"} move cancelled. No changes saved.`);
+        else if (outcome === "stayed") setMessage(`${t?.title ?? "Task"} stayed in place.`);
+        else if (outcome === "rejected")
+          setMessage(`${t?.title ?? "Task"} could not be moved there. No changes saved.`);
+        else setMessage(`${t?.title ?? "Task"} dropped in ${g?.label ?? t?.group}.`);
+        const row = rowRefs.current.get(info.id);
+        if (
+          !cancelled &&
+          row &&
+          currentDrag &&
+          !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ) {
+          row.animate(
+            [{ transform: `translateY(${currentDrag.dy}px)` }, { transform: "translateY(0)" }],
+            { duration: 240, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+          );
+        }
+      }
+      setDrag(null);
+      setPreview(null);
+    },
+    [commitPreview, groups, setDrag, setPreview],
+  );
 
   const keyMove = (id: string, dir: number) => {
-    const t = list.find((x) => x.id === id);
+    const currentList = previewRef.current ?? baseRef.current;
+    const t = currentList.find((x) => x.id === id);
     if (!t) return;
     const order = groups.map((g) => g.id).filter((g) => !collapsed.includes(g) || g === t.group);
-    const members = list.filter((x) => x.group === t.group);
+    const members = currentList.filter((x) => x.group === t.group);
     const idx = members.indexOf(t);
     let group = t.group;
     let index = idx + dir;
@@ -438,29 +500,42 @@ export function ListKanbanGrouped({
       const gi = order.indexOf(t.group) + dir;
       if (gi < 0 || gi >= order.length) return;
       group = order[gi];
-      index = dir > 0 ? 0 : list.filter((x) => x.group === group).length;
+      index = dir > 0 ? 0 : currentList.filter((x) => x.group === group).length;
     }
-    const next = move(id, group, index);
-    commit(next);
+    const next = move(id, group, index, currentList);
+    setPreview(next);
     const g = groups.find((x) => x.id === group);
     const pos = next.filter((x) => x.group === group).findIndex((x) => x.id === id) + 1;
-    setMessage(`${t.title}, ${g?.label ?? group}, position ${pos}`);
-    requestAnimationFrame(() => handleRefs.current.get(id)?.focus());
+    setMessage(`${t.title}, ${g?.label ?? group}, position ${pos}. Not saved until you drop.`);
   };
 
   const onHandleKey = (e: React.KeyboardEvent, id: string) => {
+    if (dragInfo.current && e.key === "Escape") {
+      e.preventDefault();
+      finishDrag(true);
+      return;
+    }
     const t = list.find((x) => x.id === id);
     if (!t) return;
     if (e.key === " " || e.key === "Enter") {
       e.preventDefault();
       e.stopPropagation();
       if (lifted === id) {
+        const final = previewRef.current;
+        const origin = liftOrigin.current;
+        const moved = Boolean(final && origin && !sameOrder(final, origin));
+        const accepted = moved && final ? commitPreview(final) : false;
         setLifted(null);
         liftOrigin.current = null;
-        setMessage(`${t.title} dropped`);
+        setPreview(null);
+        if (!moved) setMessage(`${t.title} stayed in place.`);
+        else if (!accepted) setMessage(`${t.title} could not be moved there. No changes saved.`);
+        else setMessage(`${t.title} dropped.`);
       } else {
+        const source = baseRef.current;
         setLifted(id);
-        liftOrigin.current = list;
+        liftOrigin.current = source;
+        setPreview(source);
         setMessage(
           `${t.title} lifted. Use the arrow keys to move, Space to drop, Escape to cancel.`,
         );
@@ -470,10 +545,10 @@ export function ListKanbanGrouped({
       keyMove(id, e.key === "ArrowDown" ? 1 : -1);
     } else if (lifted === id && e.key === "Escape") {
       e.preventDefault();
-      if (liftOrigin.current) commit(liftOrigin.current);
       liftOrigin.current = null;
       setLifted(null);
-      setMessage(`Move cancelled`);
+      setPreview(null);
+      setMessage("Move cancelled. No changes saved.");
     }
   };
 
@@ -543,6 +618,7 @@ export function ListKanbanGrouped({
                         data-drag={drag?.id === t.id}
                         data-lifted={lifted === t.id}
                         data-done={g.done === true || t.done === true}
+                        data-selected={t.selected === true}
                         onClick={t.onOpen}
                         ref={(el) => {
                           if (el) rowRefs.current.set(t.id, el);
@@ -561,13 +637,15 @@ export function ListKanbanGrouped({
                           }}
                           onPointerDown={(e) => onPointerDown(e, t.id)}
                           onPointerMove={onPointerMove}
-                          onPointerUp={endDrag}
-                          onPointerCancel={endDrag}
+                          onPointerUp={() => finishDrag(false)}
+                          onPointerCancel={() => finishDrag(true)}
                           onKeyDown={(e) => onHandleKey(e, t.id)}
                           onBlur={() => {
                             if (lifted === t.id) {
                               setLifted(null);
                               liftOrigin.current = null;
+                              setPreview(null);
+                              setMessage("Move cancelled. No changes saved.");
                             }
                           }}
                         >

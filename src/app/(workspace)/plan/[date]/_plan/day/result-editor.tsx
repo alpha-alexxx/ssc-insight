@@ -12,8 +12,6 @@ import type { usePlanData } from "@/features/study-plan/client/use-plan-data";
 import { fillFromAttempt, matchAttemptForTask } from "@/features/study-plan/attempt-match";
 import type { PlanTaskView } from "@/features/study-plan/view-model";
 
-type NumberField = "score" | "wrong" | "unattempted" | "percentile";
-
 /** Hides the browser's number spinners (the old `no-spin` utility). */
 const NO_SPIN =
   "tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none";
@@ -25,9 +23,6 @@ const NO_SPIN =
  * "Save result" call; blanks stay unknown (never zero). When the tracker has
  * a matching attempt for this task, one click prefills the draft from it —
  * nothing writes until Save.
- *
- * Hairline rebuild: the fields are the Hairline Input/Textarea/Checkbox; the
- * save toast is the toast-stack API.
  */
 export function ResultEditor({
   task,
@@ -49,25 +44,52 @@ export function ResultEditor({
   const [rev2, setRev2] = useState(task.rev2);
   const [rev3, setRev3] = useState(task.rev3);
   const [notes, setNotes] = useState(task.notes);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
   const matched = useMemo(() => matchAttemptForTask(task, attempts), [task, attempts]);
 
-  const parse = (raw: string, max?: number): number | null | "invalid" => {
+  const parseNumber = (
+    raw: string,
+    options: { max?: number; integer?: boolean } = {},
+  ): number | null | "invalid" => {
     const trimmed = raw.trim();
     if (trimmed === "") return null;
     const value = Number(trimmed);
-    if (Number.isNaN(value) || value < 0) return "invalid";
-    if (max !== undefined && value > max) return "invalid";
+    if (!Number.isFinite(value) || value < 0) return "invalid";
+    if (options.integer && !Number.isInteger(value)) return "invalid";
+    if (options.max !== undefined && value > options.max) return "invalid";
     return value;
   };
 
   const parsed = {
-    score: parse(score, task.marks),
-    percentile: parse(percentile, 100),
-    wrong: parse(wrong, task.marks),
-    unattempted: parse(unattempted, task.questions),
+    score: parseNumber(score, { max: task.marks }),
+    percentile: parseNumber(percentile, { max: 100 }),
+    wrong: parseNumber(wrong, { max: task.questions, integer: true }),
+    unattempted: parseNumber(unattempted, { max: task.questions, integer: true }),
   };
-  const invalid = Object.values(parsed).some((value) => value === "invalid");
+
+  const fieldErrors: Record<"score" | "wrong" | "unattempted" | "percentile", string> = {
+    score: parsed.score === "invalid" ? `Enter a score between 0 and ${task.marks}.` : "",
+    wrong:
+      parsed.wrong === "invalid" ? `Enter a whole number between 0 and ${task.questions}.` : "",
+    unattempted:
+      parsed.unattempted === "invalid"
+        ? `Enter a whole number between 0 and ${task.questions}.`
+        : "",
+    percentile: parsed.percentile === "invalid" ? "Enter a percentile between 0 and 100." : "",
+  };
+  if (
+    typeof parsed.wrong === "number" &&
+    typeof parsed.unattempted === "number" &&
+    task.questions > 0 &&
+    parsed.wrong + parsed.unattempted > task.questions
+  ) {
+    const message = `Wrong plus unattempted can't exceed the ${task.questions} questions in this test.`;
+    fieldErrors.wrong = message;
+    fieldErrors.unattempted = message;
+  }
+  const invalid = Object.values(fieldErrors).some(Boolean);
 
   const dirty =
     parsed.score !== (task.score ?? null) ||
@@ -86,11 +108,14 @@ export function ResultEditor({
     setWrong(draft.wrong.toString());
     setUnattempted(draft.unattempted.toString());
     if (draft.percentile != null) setPercentile(draft.percentile.toString());
+    setSaveError("");
   }
 
-  function save() {
-    if (invalid || !dirty) return;
-    updateTask(task.key, {
+  async function save() {
+    if (invalid || !dirty || saving) return;
+    setSaving(true);
+    setSaveError("");
+    const ok = await updateTask(task.key, {
       score: parsed.score === "invalid" ? undefined : parsed.score,
       percentile: parsed.percentile === "invalid" ? undefined : parsed.percentile,
       wrong: parsed.wrong === "invalid" ? undefined : parsed.wrong,
@@ -100,12 +125,17 @@ export function ResultEditor({
       rev3,
       notes,
     });
+    setSaving(false);
+    if (!ok) {
+      setSaveError("Couldn't save the result. Your draft is still here — try again.");
+      return;
+    }
     toast.success("Result saved", { description: task.name });
     onClose();
   }
 
   const numberField = (
-    field: NumberField,
+    field: keyof typeof fieldErrors,
     label: string,
     value: string,
     set: (value: string) => void,
@@ -120,8 +150,12 @@ export function ResultEditor({
       step={step}
       value={value}
       placeholder="—"
-      aria-invalid={parse(value, max) === "invalid"}
-      onChange={(e) => set(e.target.value)}
+      error={fieldErrors[field] || undefined}
+      aria-invalid={Boolean(fieldErrors[field])}
+      onChange={(e) => {
+        set(e.target.value);
+        setSaveError("");
+      }}
       inputClassName={NO_SPIN}
     />
   );
@@ -149,7 +183,7 @@ export function ResultEditor({
       <p className="mb-3 text-xs font-medium text-foreground">How did “{task.name}” go?</p>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {numberField("score", "Score", score, setScore, task.marks)}
-        {numberField("wrong", "Wrong", wrong, setWrong, task.marks)}
+        {numberField("wrong", "Wrong", wrong, setWrong, task.questions)}
         {numberField("unattempted", "Unattempted", unattempted, setUnattempted, task.questions)}
         {numberField("percentile", "Percentile", percentile, setPercentile, 100, "0.01")}
       </div>
@@ -163,6 +197,7 @@ export function ResultEditor({
             key={label}
             size="sm"
             checked={value}
+            disabled={saving}
             label={label}
             onCheckedChange={(checked) => set(checked)}
           />
@@ -175,7 +210,10 @@ export function ResultEditor({
           maxRows={8}
           maxLength={2000}
           value={notes}
-          onChange={(e) => setNotes(e.target.value)}
+          onChange={(e) => {
+            setNotes(e.target.value);
+            setSaveError("");
+          }}
           placeholder="Tricks, formulas, mistakes to revisit"
         />
       </div>
@@ -183,28 +221,39 @@ export function ResultEditor({
         <p className="text-xs text-muted-foreground">
           Empty fields stay unknown — a blank score is never counted as zero.
         </p>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {invalid && (
             <span role="alert" className="text-xs text-destructive">
-              Check the highlighted numbers.
+              Fix the highlighted fields before saving.
             </span>
           )}
-          <Button type="button" variant="ghost" size="sm" onClick={onClose}>
+          {saveError && !invalid && (
+            <span role="alert" className="text-xs text-destructive">
+              {saveError}
+            </span>
+          )}
+          <Button type="button" variant="ghost" size="sm" disabled={saving} onClick={onClose}>
             Close
           </Button>
           <Button
             type="button"
             size="sm"
-            disabled={invalid || !dirty}
-            onClick={save}
+            disabled={invalid || !dirty || saving}
+            onClick={() => void save()}
             title={dirty ? undefined : "Nothing to save yet"}
           >
-            Save result
+            {saving ? "Saving…" : "Save result"}
           </Button>
         </div>
       </div>
       <p className="sr-only" aria-live="polite">
-        {dirty ? "Unsaved result changes." : "Result saved."}
+        {saving
+          ? "Saving result."
+          : saveError
+            ? "Result not saved."
+            : dirty
+              ? "Unsaved result changes."
+              : "No unsaved result changes."}
       </p>
     </div>
   );

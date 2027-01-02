@@ -3,6 +3,7 @@
 import * as React from "react";
 import { NumberRoll } from "@/components/ui/number-roll";
 import { TextMorph } from "@/components/ui/text-morph";
+import { DUR } from "@/components/ui/ui-interaction-motion";
 
 /* ─────────────────────────────────────────────────────────
  * USAGE METER: how much is left, before it runs out
@@ -36,7 +37,7 @@ export interface UsageMeterProps extends React.HTMLAttributes<HTMLDivElement> {
   upgradeLabel?: string;
 }
 
-const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
+const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const MORPH = "cubic-bezier(0.16,1,0.3,1)";
 const number = new Intl.NumberFormat("en-US");
 const GROUPED = { useGrouping: true };
@@ -73,10 +74,9 @@ function Reveal({
       style={{
         gridTemplateColumns: show ? "1fr" : "0fr",
         opacity: show ? 1 : 0,
-        filter: show ? "none" : "blur(3px)",
         transition: reduced
           ? "none"
-          : `grid-template-columns 460ms ${MORPH}, opacity ${show ? "320ms" : "160ms"} ${MORPH}, filter 320ms ${MORPH}`,
+          : `grid-template-columns ${DUR.view} ${MORPH}, opacity ${DUR.quick} ${MORPH}`,
       }}
     >
       <span className="min-w-0 whitespace-nowrap [clip-path:inset(-4px_-2px)]">{children}</span>
@@ -103,8 +103,8 @@ export function UsageMeter({
   const share = limit > 0 ? Math.min(1, used / limit) : 1;
   const out = left <= 0;
   const low = !out && limit > 0 && left / limit <= lowAt;
-  const tone = out ? "bg-red-500" : low ? "bg-amber-500" : "bg-foreground";
-  const stroke = out ? "stroke-red-500" : low ? "stroke-amber-500" : "stroke-foreground";
+  const tone = out ? "bg-destructive" : low ? "bg-warning" : "bg-foreground";
+  const stroke = out ? "stroke-destructive" : low ? "stroke-warning" : "stroke-foreground";
   const resets =
     resetAt !== undefined
       ? new Date(resetAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })
@@ -144,7 +144,7 @@ export function UsageMeter({
         </svg>
         <span
           aria-hidden="true"
-          className={`font-mono tabular-nums transition-colors duration-300 ${out ? "text-red-500" : ""}`}
+          className={`font-mono tabular-nums transition-colors duration-300 ${out ? "text-destructive" : ""}`}
         >
           <NumberRoll value={Math.round(share * 100)} suffix="%" duration={700} />
         </span>
@@ -154,12 +154,12 @@ export function UsageMeter({
 
   return (
     <div className={`w-full ${className}`} {...props}>
-      <div className="flex items-baseline justify-between gap-4 text-[12.5px]">
+      <div className="flex items-baseline justify-between gap-4 text-dense">
         <span className="font-medium text-foreground">{label}</span>
         {/* The numbers fold away when it runs out; the words that stay glide into "No credits left". */}
         <span
           aria-hidden="true"
-          className={`flex items-baseline font-mono text-[12px] tabular-nums transition-colors duration-300 ${out ? "text-red-500" : "text-muted-foreground"}`}
+          className={`flex items-baseline font-mono text-[12px] tabular-nums transition-colors duration-300 ${out ? "text-destructive" : "text-muted-foreground"}`}
         >
           <Reveal show={!out} reduced={reduced}>
             <span className="inline-flex items-baseline">

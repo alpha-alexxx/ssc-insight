@@ -60,11 +60,25 @@ export function defaultTierId(
 }
 
 /** Visible caption column for controls whose own label is aria-only
- * (StepperInput, SegmentedControl); matches the Field label row. */
-export function Labeled({ label, children }: { label: string; children: React.ReactNode }) {
+ * (StepperInput, SegmentedControl, output); matches the Field label row. */
+export function Labeled({
+  label,
+  htmlFor,
+  children,
+}: {
+  label: string;
+  htmlFor?: string;
+  children: React.ReactNode;
+}) {
   return (
     <div className="flex w-full flex-col">
-      <p className="px-3 pb-1.5 text-[13px] font-medium text-foreground">{label}</p>
+      {htmlFor ? (
+        <label htmlFor={htmlFor} className="px-3 pb-1.5 text-xs font-medium text-foreground">
+          {label}
+        </label>
+      ) : (
+        <span className="px-3 pb-1.5 text-xs font-medium text-foreground">{label}</span>
+      )}
       {children}
     </div>
   );

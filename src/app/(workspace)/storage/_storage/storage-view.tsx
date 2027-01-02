@@ -310,11 +310,11 @@ export function StorageView({
       const deleted = await cloud.deleteFolder(id);
       // Deleting the folder you are standing in moves you up a level.
       if (id === folder || cloud.path.some((node) => node.id === id)) goFolder(null);
-      toast(`“${target?.name ?? "Folder"}” moved to Trash`, {
+      toast(`“${target?.name ?? "Folder"}” removed`, {
         description:
           deleted.files > 0
-            ? `${deleted.files} file${deleted.files === 1 ? "" : "s"} went with it. Undo restores the folder and its contents.`
-            : "Undo brings the folder back.",
+            ? `${deleted.files} file${deleted.files === 1 ? "" : "s"} moved to Trash for 15 days and can be restored from Trash.`
+            : "The empty folder was removed.",
       });
     } catch (error) {
       if (tile) void undoAway(tile);
@@ -537,7 +537,11 @@ export function StorageView({
           {summaryError && (
             <p role="alert" className="mb-3 text-sm text-destructive">
               Couldn’t refresh shortcuts and usage.{" "}
-              <button onClick={cloud.refresh} className="underline">
+              <button
+                type="button"
+                onClick={cloud.refresh}
+                className="rounded underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
                 Retry
               </button>
             </p>
@@ -556,7 +560,8 @@ export function StorageView({
               )}
               {recentView && (
                 <button
-                  className="self-start text-sm text-primary underline"
+                  type="button"
+                  className="self-start rounded text-sm text-primary underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11"
                   onClick={() => goFolder(null)}
                 >
                   Back to library
@@ -629,7 +634,11 @@ export function StorageView({
           {cloud.error && (
             <p role="alert" className="mt-4 text-sm text-destructive">
               {cloud.error.message}{" "}
-              <button onClick={cloud.refresh} className="underline">
+              <button
+                type="button"
+                onClick={cloud.refresh}
+                className="rounded underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
                 Retry
               </button>
             </p>

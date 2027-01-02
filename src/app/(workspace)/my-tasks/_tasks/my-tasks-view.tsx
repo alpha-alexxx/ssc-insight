@@ -31,6 +31,7 @@ import {
   todoStatsQueryOptions,
 } from "@/features/tasks/queries";
 import { groupColor } from "@/features/tasks/client/group-color";
+import { TRASH_RETENTION_DAYS } from "@/features/recovery/retention";
 import { addIsoDays, istTodayIso } from "@/features/study-plan/view-model";
 import { longDate, weekdayDate } from "@/platform/format";
 import type { Task, TaskDraft, TaskListResponse } from "@/features/tasks/client/types";
@@ -147,12 +148,15 @@ export function MyTasksView() {
 
   const boardTasks = useMemo(
     () => (board.data?.pages ?? []).flatMap((page) => page.items.map((task) => withOverlay(task))),
-    [board.data, withOverlay],
+    // pendingIds forces the overlay patch to render immediately while a write is in flight.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [board.data, withOverlay, pendingIds],
   );
   const boardTotal = board.data?.pages[0]?.total ?? 0;
   const dayTasks = useMemo(
     () => (dayQuery.data?.items ?? []).map(withOverlay),
-    [dayQuery.data, withOverlay],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [dayQuery.data, withOverlay, pendingIds],
   );
 
   const groups = useMemo(
@@ -392,7 +396,7 @@ export function MyTasksView() {
     clearSelection();
     if (await trashByIds(ids))
       toast.success(`${ids.length} ${ids.length === 1 ? "task" : "tasks"} moved to Trash`, {
-        description: "Restore from Trash within 15 days.",
+        description: `Restore from Trash within ${TRASH_RETENTION_DAYS} days.`,
       });
   }
   async function scopeTrash() {
@@ -401,8 +405,7 @@ export function MyTasksView() {
     try {
       await mutateTodoRequest(`/api/todos?view=all${filterSuffix}`, "DELETE", { scope: true });
       toast.success(`${confirm.count} ${confirm.count === 1 ? "task" : "tasks"} moved to Trash`, {
-        description:
-          "Everything matching the current search and filters. Restore from Trash within 15 days.",
+        description: `Everything matching the current search and filters. Restore from Trash within ${TRASH_RETENTION_DAYS} days.`,
       });
     } catch (cause) {
       toast.error("Could not move tasks to Trash", {
@@ -599,6 +602,9 @@ export function MyTasksView() {
           tasks={boardTasks}
           today={today}
           groups={groups}
+          selecting={selecting}
+          selectedIds={selectedIds}
+          onToggleSelected={toggleSelected}
           pendingIds={pendingIds}
           hasMore={board.hasNextPage}
           total={boardTotal}
@@ -680,7 +686,7 @@ export function MyTasksView() {
       </div>
 
       <div className="mt-5 grid min-w-0 items-start gap-5 @5xl/mt-page:grid-cols-[minmax(0,1fr)_minmax(300px,360px)]">
-        <main className="flex min-w-0 flex-col gap-3 @5xl/mt-page:col-start-1 @5xl/mt-page:row-start-1">
+        <div className="flex min-w-0 flex-col gap-3 @5xl/mt-page:col-start-1 @5xl/mt-page:row-start-1">
           <TaskToolbar
             view={view}
             filters={filters}
@@ -772,7 +778,7 @@ export function MyTasksView() {
           )}
 
           {body}
-        </main>
+        </div>
 
         <aside className="hidden min-w-0 flex-col gap-4 @5xl/mt-page:col-start-2 @5xl/mt-page:row-start-1 @5xl/mt-page:flex @5xl/mt-page:sticky @5xl/mt-page:top-4">
           <section className="border-t border-border pt-4" aria-label="Task calendar">
@@ -889,10 +895,11 @@ export function MyTasksView() {
                 onClick={async () => {
                   const task = confirm.task;
                   setConfirm(null);
-                  await trashByIds([task.id]);
-                  toast.success(`“${task.title}” moved to Trash`, {
-                    description: "Restore it anytime from Trash.",
-                  });
+                  if (await trashByIds([task.id])) {
+                    toast.success(`“${task.title}” moved to Trash`, {
+                      description: `Restore it from Trash within ${TRASH_RETENTION_DAYS} days.`,
+                    });
+                  }
                 }}
               >
                 Move to Trash
@@ -992,7 +999,9 @@ export function MyTasksView() {
                 >
                   Cancel
                 </Button>
-                <Button disabled={busy || !newDate}>Reschedule</Button>
+                <Button type="submit" disabled={busy || !newDate}>
+                  Reschedule
+                </Button>
               </DialogFooter>
             </form>
           </DialogContent>

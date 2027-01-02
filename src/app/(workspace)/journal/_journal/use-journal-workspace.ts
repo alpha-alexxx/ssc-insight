@@ -6,7 +6,9 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
+import { useRouter } from "next/navigation";
 import {
   JournalNavigationContext,
   useWorkspacePresentation,
@@ -26,8 +28,37 @@ import {
 import { useDocument } from "./use-journal-document";
 import { useJournalActions } from "./use-journal-actions";
 import { useJournalQueries } from "./use-journal-queries";
-import { useJournalUnsavedGuard } from "./use-journal-unsaved-guard";
+import { useJournalUnsavedGuard, type PendingLeave } from "./use-journal-unsaved-guard";
 import type { JournalLetterDraft, JournalPanel } from "./journal-panel";
+
+export type JournalFont = "sans" | "reading" | "mono";
+const FONT_STORAGE_KEY = "ssc.journal.font";
+const fontListeners = new Set<() => void>();
+
+function isJournalFont(value: string | null): value is JournalFont {
+  return value === "sans" || value === "reading" || value === "mono";
+}
+
+function readJournalFont(): JournalFont {
+  try {
+    const saved = window.localStorage.getItem(FONT_STORAGE_KEY);
+    return isJournalFont(saved) ? saved : "sans";
+  } catch {
+    return "sans";
+  }
+}
+
+function subscribeJournalFont(listener: () => void): () => void {
+  fontListeners.add(listener);
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === FONT_STORAGE_KEY) listener();
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    fontListeners.delete(listener);
+    window.removeEventListener("storage", onStorage);
+  };
+}
 
 /**
  * Route, filter, dialog, and query state for the Journal workspace.
@@ -50,7 +81,21 @@ export function useNotebook(initial: JournalLocation, initialToday: string, sync
   const [month, setMonth] = useState(shiftMonth(initial.date, 0));
   const [promptOffset, rotate] = useState(0);
   const [started, setStarted] = useState(initial.view === "today");
+  const font = useSyncExternalStore(
+    subscribeJournalFont,
+    readJournalFont,
+    () => "sans" as JournalFont,
+  );
   const scroll = useRef<HTMLDivElement>(null);
+
+  const setFont = useCallback((next: JournalFont) => {
+    try {
+      window.localStorage.setItem(FONT_STORAGE_KEY, next);
+    } catch {
+      // Ignore storage access restrictions.
+    }
+    fontListeners.forEach((listener) => listener());
+  }, []);
   const trail = useRef(0);
   const { focused, setFocused: focus } = useWorkspacePresentation();
   const { date, collectionId, view } = selection;
@@ -131,6 +176,8 @@ export function useNotebook(initial: JournalLocation, initialToday: string, sync
     scroll,
     trail,
     started,
+    font,
+    setFont,
     focused,
     focus,
     month,
@@ -180,7 +227,11 @@ export function useStudio(state: Notebook, book: JournalCollection) {
     pendingPrompt,
     setFilters,
   } = state;
+  const router = useRouter();
   const register = useContext(JournalNavigationContext);
+  const bypassLeaveRef = useRef(false);
+  const [leavePrompt, setLeavePrompt] = useState<PendingLeave | null>(null);
+  const [leavingSave, setLeavingSave] = useState(false);
   const documentState = useDocument(
     date,
     collectionId,
@@ -238,14 +289,61 @@ export function useStudio(state: Notebook, book: JournalCollection) {
 
   useEffect(() => () => focus(false), [focus]);
 
-  async function save() {
+  const save = useCallback(async () => {
     if (status === "conflict") {
       show("resolve");
       await compare();
       return false;
     }
     return flush();
-  }
+  }, [status, show, compare, flush]);
+
+  const navigateHref = useCallback(
+    (href: string) => {
+      if (/^https?:\/\//i.test(href) && !href.startsWith(window.location.origin)) {
+        window.location.assign(href);
+        return;
+      }
+      const relative = href.startsWith(window.location.origin)
+        ? href.slice(window.location.origin.length) || "/"
+        : href;
+      router.push(relative);
+    },
+    [router],
+  );
+
+  const cancelLeave = useCallback(() => {
+    setLeavePrompt((current) => {
+      current?.cancel?.();
+      return null;
+    });
+  }, []);
+
+  const discardAndLeave = useCallback(() => {
+    const request = leavePrompt;
+    setLeavePrompt(null);
+    if (!request) return;
+    bypassLeaveRef.current = true;
+    request.proceed();
+  }, [leavePrompt]);
+
+  const saveAndLeave = useCallback(async () => {
+    const request = leavePrompt;
+    if (!request || leavingSave) return;
+    setLeavingSave(true);
+    try {
+      const saved = await save();
+      if (saved) {
+        setLeavePrompt(null);
+        bypassLeaveRef.current = true;
+        request.proceed();
+      } else {
+        setLeavePrompt(null);
+      }
+    } finally {
+      setLeavingSave(false);
+    }
+  }, [leavePrompt, leavingSave, save]);
 
   useJournalUnsavedGuard({
     dirty,
@@ -256,6 +354,9 @@ export function useStudio(state: Notebook, book: JournalCollection) {
     focus,
     select,
     save,
+    bypassRef: bypassLeaveRef,
+    onNavigateHref: navigateHref,
+    onRequestLeave: setLeavePrompt,
   });
 
   useEffect(() => {
@@ -288,6 +389,12 @@ export function useStudio(state: Notebook, book: JournalCollection) {
     notice,
     busy,
     locked,
+    letterDirty,
+    leavePrompt,
+    leavingSave,
+    cancelLeave,
+    discardAndLeave,
+    saveAndLeave,
     save,
     select,
     saveBook,

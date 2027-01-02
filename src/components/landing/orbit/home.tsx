@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useSyncExternalStore } from "react";
+import { useRef } from "react";
 import dynamic from "next/dynamic";
 import { useThemePrefs } from "@/components/ui/theme-style-provider";
 import { MotionConfig, useInView } from "motion/react";
@@ -42,26 +42,18 @@ function StudyDemo({ plan }: { plan: LandingPlanData }) {
   );
 }
 
-const subscribe = () => () => {};
-
 export function GravityHome({ plan }: { plan: LandingPlanData }) {
   const { resolvedMode, setMode } = useThemePrefs();
-  const hydrated = useSyncExternalStore(
-    subscribe,
-    () => true,
-    () => false,
-  );
-  const light = hydrated && resolvedMode === "light";
   return (
     <MotionConfig reducedMotion="user">
-      <div className={light ? "orbit-zone" : "orbit-zone dark"}>
+      <div className="orbit-zone">
         <OrbitLanding
           maps={maps}
           media={media}
           theme={
             <ThemeToggle
-              value={light ? "light" : "dark"}
-              defaultValue="dark"
+              value={resolvedMode}
+              defaultValue="system"
               onValueChange={setMode}
               reveal={false}
               className="[&_button]:size-11 [&_button]:shadow-none"

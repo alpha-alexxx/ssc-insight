@@ -15,6 +15,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
+  errorSeverityLabel,
   errorSeverityTone,
   errorSourceLabel,
   formatErrorStamp,
@@ -131,7 +132,11 @@ export const ErrorLogTable = memo(function ErrorLogTable({
         tabIndex={0}
         className="overflow-x-auto rounded-[var(--radius-panel)] border border-border bg-card outline-none [contain:paint] focus-visible:ring-2 focus-visible:ring-ring/40 @max-[46rem]:overflow-visible"
       >
-        <table className="w-full min-w-[54rem] text-[13px] @max-[46rem]:block @max-[46rem]:min-w-0">
+        <table
+          // As cards the table is no longer laid out as one, so say what it is.
+          role="table"
+          className="w-full min-w-[54rem] text-[13px] @max-[46rem]:block @max-[46rem]:min-w-0"
+        >
           <TableCaption id="error-log-table-caption" className="sr-only">
             Error groups for this account. Use the View details button in each row for the full
             record.
@@ -255,7 +260,7 @@ export const ErrorLogTable = memo(function ErrorLogTable({
                   <TableCell role="cell" className={cn("px-3 py-3", CARD_CELL)}>
                     <span className={FIELD_LABEL}>Severity</span>
                     <Badge tone={errorSeverityTone(row.severity)} size="sm" dot>
-                      {row.severity || "Unknown"}
+                      {errorSeverityLabel(row.severity)}
                     </Badge>
                   </TableCell>
 

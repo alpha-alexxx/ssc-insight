@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { PlainIcon } from "@/components/ui/icon";
 import { useRouter } from "next/navigation";
@@ -116,6 +116,21 @@ export function PlanDayView({
     const target = direction === 1 ? neighbours.next : neighbours.previous;
     if (target) router.push(`/plan/${target.date}`);
   });
+  /* A row that owns its own horizontal gesture (the todo swipe row) takes
+     exclusive ownership: the day navigation handlers skip gestures that start
+     inside a `[data-swipe-region]`. */
+  const swipeOwnedByRow = useRef(false);
+  const daySwipe = {
+    onTouchStart: (event: React.TouchEvent) => {
+      const target = event.target as HTMLElement | null;
+      swipeOwnedByRow.current = Boolean(target?.closest?.("[data-swipe-region]"));
+      if (!swipeOwnedByRow.current) swipe.onTouchStart(event);
+    },
+    onTouchEnd: (event: React.TouchEvent) => {
+      if (!swipeOwnedByRow.current) swipe.onTouchEnd(event);
+      swipeOwnedByRow.current = false;
+    },
+  };
 
   if (loading && !plan) return <DaySkeleton />;
   if (!plan)
@@ -332,7 +347,7 @@ export function PlanDayView({
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)]">
         {/* Swipe is scoped to the work column, as the calendar does; the hook
             itself ignores gestures that start in form fields. */}
-        <main className="flex min-w-0 flex-col gap-6" {...swipe}>
+        <div className="flex min-w-0 flex-col gap-6" {...daySwipe}>
           <section aria-labelledby="day-work-heading">
             <div className="mb-3 flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
               <h2 id="day-work-heading" className="sr-only">
@@ -384,7 +399,7 @@ export function PlanDayView({
                 <TodoBlock
                   todos={work.todos}
                   stats={work.stats}
-                  today={current.date}
+                  today={today}
                   filter={filter}
                   onFilter={setFilter}
                   pending={personalPending}
@@ -518,14 +533,19 @@ export function PlanDayView({
           >
             <PlainIcon name="book" size={16} /> Open this day’s journal
           </Link>
-          <DayNotes day={current.day} initial={current.notes} onSave={saveDayNotes} />
+          <DayNotes
+            key={current.day}
+            day={current.day}
+            initial={current.notes}
+            onSave={saveDayNotes}
+          />
 
           <AttemptsBand
             attempts={dayAttempts}
             onOpen={onOpenAttempt}
             onAdd={() => onAddMock(current.date)}
           />
-        </main>
+        </div>
 
         <aside className="min-w-0" aria-label="Day context">
           <ContextRail
@@ -645,7 +665,7 @@ function RestDay({
           disabled={adding}
           onChange={(event) => setTitle(event.target.value)}
         />
-        <Button size="sm" variant="outline" disabled={adding || !title.trim()}>
+        <Button type="submit" size="sm" variant="outline" disabled={adding || !title.trim()}>
           Add task
         </Button>
         <Link
@@ -710,7 +730,10 @@ function PlanNotFound({
 }
 
 /** The mistake notebook — explicit Save, blur-save kept, and pending edits
- * flush to the right day when the date changes. */
+ * flush to the day they were written for. The component is keyed by day, so
+ * a day switch unmounts it and its cleanup flushes the stale draft; a success
+ * timestamp only appears after the server confirms the exact submitted text,
+ * and failed writes leave the draft in place with a retry. */
 function DayNotes({
   day,
   initial,
@@ -718,36 +741,70 @@ function DayNotes({
 }: {
   day: number;
   initial: string;
-  onSave: (day: number, notes: string) => Promise<void>;
+  onSave: (day: number, notes: string) => Promise<boolean>;
 }) {
-  const [draft, setDraft] = useState({ day, value: initial, saved: initial });
+  const [value, setValue] = useState(initial);
+  const [saved, setSaved] = useState(initial);
+  const [initialSeen, setInitialSeen] = useState(initial);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
   const [savedAt, setSavedAt] = useState<string | null>(null);
+  const requestSeq = useRef(0);
+  const inFlight = useRef<{ text: string; seq: number } | null>(null);
+  /* The latest committed draft, kept in a ref by an effect so unmount can
+     flush unsaved notes without reading stale closure values. */
+  const latest = useRef({ value, saved });
+  useEffect(() => {
+    latest.current = { value, saved };
+  });
+  useEffect(() => {
+    return () => {
+      const pending = latest.current;
+      if (pending.value !== pending.saved) void onSave(day, pending.value);
+    };
+  }, [day, onSave]);
 
-  // Day change re-seed (React adjust-state pattern). Dirty edits flush to the
-  // day they were written for instead of being lost.
-  if (initial !== draft.saved || day !== draft.day) {
-    if (draft.value !== draft.saved) void onSave(draft.day, draft.value);
-    setDraft({ day, value: initial, saved: initial });
-    setSaving(false);
-    setSavedAt(null);
+  /* A server refresh only replaces an untouched draft (React adjust-state
+     pattern); local edits stay until they are saved or discarded. */
+  if (initial !== initialSeen) {
+    setInitialSeen(initial);
+    if (value === saved) {
+      setValue(initial);
+      setSaved(initial);
+    }
   }
 
-  async function persist() {
-    if (draft.value === draft.saved || saving) return;
-    setSaving(true);
-    try {
-      await onSave(draft.day, draft.value);
-      setDraft((current) => ({ ...current, saved: current.value }));
+  const saveText = useCallback(
+    async (text: string) => {
+      const seq = ++requestSeq.current;
+      inFlight.current = { text, seq };
+      setSaving(true);
+      setError("");
+      const ok = await onSave(day, text);
+      if (inFlight.current?.seq === seq) inFlight.current = null;
+      if (seq !== requestSeq.current) return;
+      setSaving(false);
+      if (!ok) {
+        setError("Couldn't save the notes. Your draft is still here — try again.");
+        return;
+      }
+      setError("");
+      setSaved(text);
       setSavedAt(
         new Date().toLocaleTimeString("en-IN", {
           hour: "2-digit",
           minute: "2-digit",
         }),
       );
-    } finally {
-      setSaving(false);
-    }
+    },
+    [day, onSave],
+  );
+
+  function persist() {
+    if (value === saved) return;
+    const pending = inFlight.current;
+    if (pending && pending.text === value) return;
+    void saveText(value);
   }
 
   return (
@@ -757,7 +814,7 @@ function DayNotes({
           Weak areas &amp; notes
         </h2>
         <div className="flex items-center gap-2">
-          {savedAt && (
+          {savedAt && !error && value === saved && (
             <span role="status" className="text-xs text-success">
               Saved {savedAt}
             </span>
@@ -767,22 +824,36 @@ function DayNotes({
             variant="outline"
             size="sm"
             loading={saving}
-            disabled={saving || draft.value === draft.saved}
-            onClick={() => void persist()}
+            disabled={saving || value === saved}
+            onClick={() => persist()}
           >
             {saving ? "Saving…" : "Save"}
           </Button>
         </div>
       </div>
+      {error && (
+        <div
+          role="alert"
+          className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-destructive"
+        >
+          <span>{error}</span>
+          <Button type="button" variant="outline" size="sm" onClick={() => persist()}>
+            Retry
+          </Button>
+        </div>
+      )}
       <Textarea
         aria-label="Day notes"
         minRows={4}
         maxRows={10}
         maxLength={2000}
-        value={draft.value}
+        value={value}
         placeholder="Weak areas, recurring mistakes, formulas to revisit…"
-        onChange={(event) => setDraft((current) => ({ ...current, value: event.target.value }))}
-        onBlur={() => void persist()}
+        onChange={(event) => {
+          setValue(event.target.value);
+          setError("");
+        }}
+        onBlur={() => persist()}
       />
     </section>
   );

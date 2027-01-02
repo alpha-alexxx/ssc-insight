@@ -1,15 +1,19 @@
 "use client";
 
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { IconDriveButton } from "@/components/ui/icon-drive";
 import { TextMorph } from "@/components/ui/text-morph";
 import {
+  DUR,
+  DUR_MS,
   createSpring,
   projectInertia,
   rubberBand,
   useInteractionReducedMotion,
 } from "@/components/ui/ui-interaction-motion";
+import { subscribeModals, topModal } from "@/components/ui/modal";
 
 /* ─────────────────────────────────────────────────────────
  * TOAST STACK: notifications with continuous squircle craft
@@ -143,11 +147,11 @@ const TONES: Record<Exclude<ToastType, "default">, string> = {
 const POP = { stiffness: 520, damping: 30 };
 // critically damped, so the tile eases in smoothly without the glyph's bounce
 const SETTLE = { stiffness: 320, damping: 36 };
-// the card enters first (~400ms), so the icon waits for most of it before smoothly blooming in
-const ARRIVAL_MS = 320;
+// the card enters first, so the icon waits for most of it before blooming in
+const ARRIVAL_MS = 120;
 // a promise result waits for the spinner to leave, then the tile gives one soft bump
-const LEAVE_MS = 140;
-const BUMP_MS = 400;
+const LEAVE_MS = DUR_MS.quick;
+const BUMP_MS = DUR_MS.view;
 
 /* ── The Store ── */
 
@@ -269,13 +273,31 @@ const getToasts = () => toasts;
 const NO_TOASTS: ToastData[] = [];
 const getNone = () => NO_TOASTS;
 
+/* ── Where the toasts live ── */
+
+/**
+ * One element holds the toasts for the life of the page, and moves. A native modal makes
+ * everything outside itself inert and paints above it, top-layer popovers included, so toasts
+ * left on the page could be neither read out nor pressed. While a modal is open this element
+ * sits inside it. Moving the element, instead of portalling somewhere new, keeps each toast's
+ * state and timer.
+ */
+let host: HTMLElement | null = null;
+const getHost = () => (host ??= document.createElement("div"));
+const getNoHost = () => null;
+const neverChanges = () => () => {};
+const placeHost = () => {
+  const target = topModal() ?? document.body;
+  const el = getHost();
+  if (el.parentElement !== target) target.append(el);
+};
+
 /* ── Motion & Animation Constants ── */
 
 const EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
-const THROW = "cubic-bezier(0.34, 1.36, 0.64, 1)";
 const GAP = 10;
 const PEEK = 11;
-const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
+const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 /* ── Vector Glyphs with Stroke Animations ── */
 
@@ -360,7 +382,7 @@ function ToastIcon({ type }: { type: Exclude<ToastType, "default"> }) {
     };
     const bloom = createSpring(0, SETTLE, write, 0.002);
     write();
-    const timer = window.setTimeout(() => bloom.set(1), ARRIVAL_MS - 80);
+    const timer = window.setTimeout(() => bloom.set(1), ARRIVAL_MS / 2);
     return () => {
       window.clearTimeout(timer);
       bloom.stop();
@@ -445,6 +467,8 @@ function ToastCard({
   const [boxSize, setBoxSize] = React.useState({ width: 0, height: 0 });
   const start = React.useRef<{ x: number; t: number } | null>(null);
   const leaving = data.dismissed;
+  // Past the limit a card waits its turn: unseen, unreachable, and with its timer stopped.
+  const hiddenBehind = index >= limit;
   const sign = top ? 1 : -1;
 
   // Mount animation frame
@@ -482,15 +506,16 @@ function ToastCard({
 
   // Auto-dismiss timer (paused when hovered, focused, or tab hidden)
   React.useEffect(() => {
-    if (data.type === "loading" || data.duration === Infinity || paused || leaving) return;
+    if (data.type === "loading" || data.duration === Infinity) return;
+    if (paused || leaving || hiddenBehind) return;
     const t = window.setTimeout(() => toast.dismiss(data.id), data.duration);
     return () => window.clearTimeout(t);
-  }, [data.id, data.duration, data.type, data.version, paused, leaving]);
+  }, [data.id, data.duration, data.type, data.version, paused, leaving, hiddenBehind]);
 
   // Leaving animation
   React.useEffect(() => {
     if (!leaving) return;
-    const t = window.setTimeout(() => remove(data.id), reduced ? 0 : 340);
+    const t = window.setTimeout(() => remove(data.id), reduced ? 0 : DUR_MS.view);
     return () => window.clearTimeout(t);
   }, [leaving, data.id, reduced]);
 
@@ -501,19 +526,16 @@ function ToastCard({
       innerRef.current?.animate(
         [
           { transform: "none" },
-          { transform: "translateX(-5px)" },
-          { transform: "translateX(5px)" },
-          { transform: "translateX(-3px)" },
-          { transform: "translateX(2px)" },
+          { transform: "translateX(-0.125rem)" },
+          { transform: "translateX(0.125rem)" },
           { transform: "none" },
         ],
-        { duration: 400, easing: "ease-out" },
+        { duration: DUR_MS.view, easing: "ease-out" },
       );
     }
     lastType.current = data.type;
   }, [data.type, reduced]);
 
-  const hiddenBehind = index >= limit;
   const scale = expanded || reduced ? 1 : Math.max(0.85, 1 - index * 0.05);
   const placed = expanded ? sign * offset : sign * index * PEEK;
   const y = !mounted ? -sign * (frontHeight + 28) : leaving && !exitX ? placed - sign * 14 : placed;
@@ -575,7 +597,8 @@ function ToastCard({
       role={data.type === "error" ? "alert" : "status"}
       aria-live={data.ariaLive ?? (data.type === "error" ? "assertive" : "polite")}
       aria-atomic="true"
-      aria-hidden={hiddenBehind && !expanded ? true : undefined}
+      aria-hidden={hiddenBehind ? true : undefined}
+      inert={hiddenBehind || leaving}
       tabIndex={-1}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -588,19 +611,16 @@ function ToastCard({
         zIndex: 100 - index,
         transform,
         opacity,
-        filter: !mounted || (leaving && !exitX) ? "blur(6px)" : "none",
         transition: reduced
           ? "none"
           : drag.active
             ? "none"
-            : `transform ${leaving ? 340 : 520}ms ${mounted && !leaving && index === 0 ? THROW : EASE}, opacity ${
-                leaving ? 220 : 360
-              }ms ${EASE}, filter 360ms ${EASE}`,
+            : `transform ${DUR.view} ${EASE}, opacity ${leaving ? DUR.exit : DUR.enter} ${EASE}`,
       }}
     >
       <div
         className="relative h-full w-full [filter:drop-shadow(0_1px_2px_rgba(0,0,0,0.04))_drop-shadow(0_8px_20px_rgba(0,0,0,0.06))] dark:[filter:drop-shadow(0_1px_2px_rgba(0,0,0,0.3))_drop-shadow(0_8px_24px_rgba(0,0,0,0.4))]"
-        style={{ height: cardHeight, transition: reduced ? "none" : `height 420ms ${EASE}` }}
+        style={{ height: cardHeight, transition: reduced ? "none" : `height ${DUR.view} ${EASE}` }}
       >
         <div
           ref={innerRef}
@@ -632,17 +652,17 @@ function ToastCard({
 
           {/* Toast Content */}
           <div
-            className="flex min-w-0 flex-1 items-center gap-3 pr-8 transition-opacity duration-300 group-data-[expanded=false]/toast:group-data-[front=false]/toast:opacity-0 motion-reduce:transition-none"
+            className="flex min-w-0 flex-1 items-center gap-3 pr-8 transition-opacity duration-[var(--dur-view)] group-data-[expanded=false]/toast:group-data-[front=false]/toast:opacity-0 motion-reduce:transition-none"
             style={{
               opacity: !expanded && index > 0 ? 0 : 1,
-              transition: reduced ? "none" : `opacity 260ms ${EASE}`,
+              transition: reduced ? "none" : `opacity ${DUR.quick} ${EASE}`,
             }}
           >
             {data.type !== "default" && <ToastIcon type={data.type} />}
             <div
               className={`flex min-h-9 min-w-0 flex-1 flex-col justify-center ${data.type === "default" ? "pl-1.5" : ""}`}
             >
-              <div className="text-[13.5px] font-semibold leading-5 tracking-[-0.01em] text-foreground">
+              <div className="text-body font-semibold leading-5 tracking-[-0.01em] text-foreground">
                 {typeof data.title === "string" ? (
                   <TextMorph animateWidth={false}>{data.title}</TextMorph>
                 ) : (
@@ -650,7 +670,7 @@ function ToastCard({
                 )}
               </div>
               {data.description && (
-                <div className="mt-0.5 text-[12.5px] font-medium leading-[18px] text-muted-foreground">
+                <div className="mt-0.5 text-dense font-medium leading-[18px] text-muted-foreground">
                   {data.description}
                 </div>
               )}
@@ -662,7 +682,7 @@ function ToastCard({
                   data.action?.onClick();
                   toast.dismiss(data.id);
                 }}
-                className={`cursor-pointer -my-0.5 ml-2 inline-flex h-8 shrink-0 items-center rounded-[var(--radius-control)] bg-muted/80 px-3 text-[12.5px] font-semibold text-foreground outline-none transition-[background-color,transform] hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/40 active:scale-95 motion-reduce:transition-none ${FOCUS}`}
+                className={`hit-area-y relative cursor-pointer -my-0.5 ml-2 inline-flex h-8 shrink-0 items-center rounded-[var(--radius-control)] bg-muted/80 px-3 text-dense font-semibold text-foreground outline-none transition-[background-color,transform] hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring active:scale-95 motion-reduce:transition-none ${FOCUS}`}
               >
                 {data.action.label}
               </button>
@@ -674,7 +694,7 @@ function ToastCard({
             <IconDriveButton
               aria-label="Dismiss"
               onClick={() => toast.dismiss(data.id)}
-              className={`cursor-pointer absolute right-2.5 top-2.5 flex size-6 items-center justify-center rounded-full text-muted-foreground ${data.closeButtonVisibility === "always" ? "opacity-100" : "opacity-0"} transition-[opacity,color,background-color] duration-200 hover:bg-muted hover:text-foreground focus-visible:opacity-100 group-hover/toast:opacity-100 [@media(hover:none)]:opacity-100 ${FOCUS}`}
+              className={`hit-area cursor-pointer absolute right-2.5 top-2.5 flex size-6 items-center justify-center rounded-full text-muted-foreground ${data.closeButtonVisibility === "always" ? "opacity-100" : "opacity-0"} transition-[opacity,color,background-color] duration-200 hover:bg-muted hover:text-foreground focus-visible:opacity-100 group-hover/toast:opacity-100 [@media(hover:none)]:opacity-100 ${FOCUS}`}
             >
               <Icon name="close" size={12} className="size-3" />
             </IconDriveButton>
@@ -706,6 +726,15 @@ export function Toaster({
 }: ToasterProps) {
   const reduced = useInteractionReducedMotion();
   const list = React.useSyncExternalStore(subscribe, getToasts, getNone);
+  const target = React.useSyncExternalStore(neverChanges, getHost, getNoHost);
+  React.useLayoutEffect(() => {
+    placeHost();
+    const unsubscribe = subscribeModals(placeHost);
+    return () => {
+      unsubscribe();
+      getHost().remove();
+    };
+  }, []);
   const [heights, setHeights] = React.useState<Record<string, number>>({});
   const [hovered, setHovered] = React.useState(false);
   const [focused, setFocused] = React.useState(false);
@@ -763,16 +792,19 @@ export function Toaster({
   let acc = 0;
   for (const t of list) {
     offsets[t.id] = acc;
-    if (!t.dismissed) acc += (heights[t.id] ?? 0) + gap;
+    // Cards past the limit take no room: they come forward as the ones before them leave.
+    if (!t.dismissed && shown.indexOf(t) < visible) acc += (heights[t.id] ?? 0) + gap;
   }
   const stackHeight = expanded
     ? Math.max(0, acc - gap)
     : frontHeight + Math.min(shown.length - 1, visible - 1) * PEEK;
 
-  return (
+  if (!target) return null;
+
+  return createPortal(
     <section
       aria-label="Notifications (Alt+T)"
-      className={`pointer-events-none fixed z-[90] flex w-[min(380px,calc(100vw-32px))] ${top ? "top-4" : "bottom-4"} ${
+      className={`pointer-events-none fixed z-[var(--z-toast)] flex w-[min(380px,calc(100vw-32px))] ${top ? "top-4" : "bottom-4"} ${
         side === "left" ? "left-4" : side === "right" ? "right-4" : "left-1/2 -translate-x-1/2"
       } ${className}`}
       {...props}
@@ -790,7 +822,7 @@ export function Toaster({
           if (id) toast.dismiss(id);
         }}
         className={`relative w-full outline-none ${shown.length ? "pointer-events-auto" : ""}`}
-        style={{ height: stackHeight, transition: reduced ? "none" : `height 420ms ${EASE}` }}
+        style={{ height: stackHeight, transition: reduced ? "none" : `height ${DUR.view} ${EASE}` }}
       >
         {list.map((t) => {
           const index = t.dismissed
@@ -818,7 +850,8 @@ export function Toaster({
           );
         })}
       </ol>
-    </section>
+    </section>,
+    target,
   );
 }
 

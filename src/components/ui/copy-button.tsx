@@ -62,7 +62,7 @@ const TONES = {
 };
 
 const ERROR_TONE =
-  "bg-red-500/10 text-red-600 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--color-red-500)_30%,transparent)] dark:text-red-400";
+  "bg-destructive/10 text-destructive shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--destructive)_30%,transparent)]";
 
 function writeClipboard(text: string): Promise<void> {
   if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(text);
@@ -161,7 +161,7 @@ export function CopyButton({
         onClick={handleClick}
         aria-label={showLabel ? undefined : label}
         data-state={state}
-        className={`relative inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap rounded-full font-medium cursor-pointer disabled:cursor-default disabled:opacity-45 ${INTERACTION_PRESS} ${INTERACTION_FOCUS} ${
+        className={`relative inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap rounded-[var(--radius-control)] font-medium cursor-pointer disabled:cursor-default disabled:opacity-45 ${INTERACTION_PRESS} ${INTERACTION_FOCUS} ${
           state === "error" ? ERROR_TONE : TONES[variant]
         } ${showLabel ? s.pill : s.square} ${className}`}
         {...props}
@@ -178,7 +178,7 @@ export function CopyButton({
             <PlainIcon name="copy" size={s.icon} strokeWidth={1.75} />
           </span>
           <span
-            className="absolute inset-0 text-emerald-600 dark:text-emerald-400"
+            className="absolute inset-0 text-success"
             style={interactionIcon(state === "copied", reduced)}
           >
             <Check drawn={state === "copied"} size={s.icon} />

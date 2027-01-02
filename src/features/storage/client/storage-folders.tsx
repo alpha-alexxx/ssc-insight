@@ -35,7 +35,7 @@ import { FOLDER_TINT } from "@/features/storage/client/kind-tint";
  * drag and neither can a keyboard-only user.
  */
 
-const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
+const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 export type FolderCrumb = { id: string; name: string; parentId: string | null };
 
@@ -286,11 +286,13 @@ export function FolderCard({
         <DropdownMenu
           label="Folder actions"
           align="end"
+          rowClassName="pointer-coarse:min-h-11"
+          triggerClassName="pointer-coarse:size-11"
           trigger={
             <button
               type="button"
               className={cn(
-                "grid size-8 cursor-pointer place-items-center rounded-full hover:bg-muted",
+                "grid size-8 cursor-pointer place-items-center rounded-full hover:bg-muted pointer-coarse:size-11",
                 !compact && "border border-border/80",
                 FOCUS,
               )}
@@ -542,25 +544,28 @@ export function ConfirmFolderDelete({
   onCancel: () => void;
   onConfirm: (folder: CloudFolderView) => void;
 }) {
-  // Unmounting on close, as this always has: no exit frame with an empty name.
-  if (!folder) return null;
+  // Keep <Dialog> mounted across close so exit motion and opener focus return run.
+  const [cached, setCached] = React.useState<CloudFolderView | null>(folder);
+  if (folder && folder !== cached) setCached(folder);
+  const target = folder ?? cached;
+  if (!target) return null;
 
   const parts = [
-    folder.folderCount > 0
-      ? `${folder.folderCount} folder${folder.folderCount === 1 ? "" : "s"}`
+    target.folderCount > 0
+      ? `${target.folderCount} folder${target.folderCount === 1 ? "" : "s"}`
       : null,
-    folder.fileCount > 0 ? `${folder.fileCount} file${folder.fileCount === 1 ? "" : "s"}` : null,
+    target.fileCount > 0 ? `${target.fileCount} file${target.fileCount === 1 ? "" : "s"}` : null,
   ].filter(Boolean);
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onCancel()}>
+    <Dialog open={folder !== null} onOpenChange={(open) => !open && onCancel()}>
       <DialogContent size="sm">
         <DialogHeader>
-          <DialogTitle>Delete “{folder.name}”?</DialogTitle>
+          <DialogTitle>Delete “{target.name}”?</DialogTitle>
           <DialogDescription>
             {parts.length > 0
-              ? `This folder and its ${parts.join(" and ")} move to Trash for 15 days. Undo puts the folder back with its files inside.`
-              : "This empty folder moves to Trash for 15 days. Undo brings it back."}
+              ? `This folder and its ${parts.join(" and ")} will be removed. Files inside move to Trash for 15 days and can be restored from Trash.`
+              : "This empty folder will be removed."}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
@@ -569,7 +574,7 @@ export function ConfirmFolderDelete({
               Cancel
             </Button>
           </DialogClose>
-          <Button type="button" variant="destructive" onClick={() => onConfirm(folder)}>
+          <Button type="button" variant="destructive" onClick={() => onConfirm(target)}>
             Delete folder
           </Button>
         </DialogFooter>

@@ -4,6 +4,7 @@ import * as React from "react";
 import { Icon } from "@/components/ui/icon";
 import { IconDriveButton } from "@/components/ui/icon-drive";
 import {
+  DUR,
   EASE_OUT,
   INTERACTION_FOCUS,
   useInteractionReducedMotion,
@@ -68,20 +69,19 @@ export function Fold({
       className="grid"
       style={{
         gridTemplateRows: open ? "1fr" : "0fr",
-        transition: reduced ? "none" : `grid-template-rows 420ms ${EASE_OUT}`,
+        transition: reduced ? "none" : `grid-template-rows ${DUR.view} ${EASE_OUT}`,
       }}
     >
       <div className="min-h-0 overflow-hidden">
         <div
           style={{
             opacity: open ? 1 : 0,
-            filter: open || reduced ? "blur(0px)" : "blur(4px)",
             translate: open || reduced ? "0 0" : "0 -6px",
             transition: reduced
               ? "none"
               : open
-                ? `opacity 300ms ${EASE_OUT} 90ms, filter 300ms ${EASE_OUT} 90ms, translate 420ms ${EASE_OUT}`
-                : `opacity 160ms ${EASE_OUT}, filter 160ms ${EASE_OUT}, translate 260ms ${EASE_OUT}`,
+                ? `opacity ${DUR.enter} ${EASE_OUT}, translate ${DUR.view} ${EASE_OUT}`
+                : `opacity ${DUR.exit} ${EASE_OUT}, translate ${DUR.exit} ${EASE_OUT}`,
           }}
         >
           {children}
@@ -101,7 +101,7 @@ export function Chevron({ open, reduced }: { open: boolean; reduced: boolean }) 
       className="size-3.5 shrink-0 text-muted-foreground"
       style={{
         transform: open ? "rotate(180deg)" : "none",
-        transition: reduced ? "none" : `transform 420ms ${EASE_OUT}`,
+        transition: reduced ? "none" : `transform ${DUR.view} ${EASE_OUT}`,
       }}
     />
   );
@@ -184,7 +184,7 @@ export function Accordion({
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="text-[14px] font-medium text-foreground">{item.title}</span>
                   {item.subtitle && (
-                    <span className="text-[12.5px] text-muted-foreground">{item.subtitle}</span>
+                    <span className="text-dense text-muted-foreground">{item.subtitle}</span>
                   )}
                 </span>
                 <Chevron open={on} reduced={reduced} />
@@ -192,7 +192,7 @@ export function Accordion({
             </h3>
             <Fold open={on} reduced={reduced} id={panel} labelledBy={head}>
               <div
-                className={`text-[13.5px] leading-relaxed text-muted-foreground ${cards ? "px-4 pb-4" : "pb-4"}`}
+                className={`text-body leading-relaxed text-muted-foreground ${cards ? "px-4 pb-4" : "pb-4"}`}
               >
                 {item.content}
               </div>

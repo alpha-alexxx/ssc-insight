@@ -82,6 +82,7 @@
   --z-header: 30;
   --z-overlay: 40;
   --z-modal: 50;
+  --z-popover: 55; /* menus, pickers and popovers, above a modal's own layer */
   --z-toast: 60;
   --z-tooltip: 70;
 
@@ -111,10 +112,10 @@
   /* Type scale (rem-based; sizes/line-heights/tracking travel together).
      Component tokens and utilities reference these; nothing hardcodes a
      raw font-size that a scale stop already owns. */
-  --type-2xs: 0.625rem; /* 10px — legal, counters */
+  --type-2xs: 0.75rem; /* 12px floor — legal, counters (tracking only) */
   --type-2xs-line: 1.2;
   --type-2xs-tracking: 0.04em;
-  --type-xs: 0.6875rem; /* 11px — dense table meta */
+  --type-xs: 0.75rem; /* 12px floor — dense table meta */
   --type-xs-line: 1.35;
   --type-xs-tracking: 0.02em;
   --type-sm: 0.75rem; /* 12px — captions, chips */
@@ -195,7 +196,7 @@
   --progress: oklch(0.58 0.14 45);
   --warning-foreground: oklch(0.24 0.03 85);
   --border: oklch(0.905 0.005 260);
-  --input: oklch(0.905 0.005 260);
+  --input: oklch(0.64 0.005 260);
   --ring: var(--primary);
 
   --sidebar: oklch(0.965 0.003 260);
@@ -240,7 +241,7 @@
   --progress: oklch(0.58 0.14 45);
   --warning-foreground: oklch(0.24 0.03 85);
   --border: oklch(0.905 0.012 40);
-  --input: oklch(0.905 0.012 40);
+  --input: oklch(0.64 0.012 40);
   --ring: var(--primary);
 
   --sidebar: oklch(0.967 0.008 40);
@@ -278,7 +279,7 @@
   --progress: oklch(0.58 0.14 45);
   --warning-foreground: oklch(0.24 0.03 85);
   --border: oklch(0.905 0.012 255);
-  --input: oklch(0.905 0.012 255);
+  --input: oklch(0.64 0.012 255);
   --ring: var(--primary);
 
   --sidebar: oklch(0.967 0.008 255);
@@ -316,7 +317,7 @@
   --progress: oklch(0.58 0.14 45);
   --warning-foreground: oklch(0.24 0.03 85);
   --border: oklch(0.905 0.012 125);
-  --input: oklch(0.905 0.012 125);
+  --input: oklch(0.64 0.012 125);
   --ring: var(--primary);
 
   --sidebar: oklch(0.967 0.008 125);
@@ -354,7 +355,7 @@
   --progress: oklch(0.58 0.14 45);
   --warning-foreground: oklch(0.24 0.03 85);
   --border: oklch(0.905 0.012 295);
-  --input: oklch(0.905 0.012 295);
+  --input: oklch(0.64 0.012 295);
   --ring: var(--primary);
 
   --sidebar: oklch(0.967 0.008 295);
@@ -392,7 +393,7 @@
   --progress: oklch(0.58 0.14 45);
   --warning-foreground: oklch(0.24 0.03 85);
   --border: oklch(0.905 0.012 10);
-  --input: oklch(0.905 0.012 10);
+  --input: oklch(0.64 0.012 10);
   --ring: var(--primary);
 
   --sidebar: oklch(0.967 0.008 10);
@@ -431,7 +432,7 @@
   --progress: oklch(0.72 0.14 45);
   --warning-foreground: oklch(0.24 0.03 85);
   --border: oklch(0.31 0.008 260);
-  --input: oklch(0.31 0.008 260);
+  --input: oklch(0.52 0.008 260);
   --ring: var(--primary);
 
   --sidebar: oklch(0.185 0.007 260);
@@ -476,7 +477,7 @@
   --progress: oklch(0.72 0.14 45);
   --warning-foreground: oklch(0.24 0.03 85);
   --border: oklch(0.31 0.012 40);
-  --input: oklch(0.31 0.012 40);
+  --input: oklch(0.52 0.012 40);
   --ring: var(--primary);
 
   --sidebar: oklch(0.185 0.012 40);
@@ -515,7 +516,7 @@
   --progress: oklch(0.72 0.14 45);
   --warning-foreground: oklch(0.24 0.03 85);
   --border: oklch(0.31 0.012 255);
-  --input: oklch(0.31 0.012 255);
+  --input: oklch(0.52 0.012 255);
   --ring: var(--primary);
 
   --sidebar: oklch(0.185 0.012 255);
@@ -554,7 +555,7 @@
   --progress: oklch(0.72 0.14 45);
   --warning-foreground: oklch(0.24 0.03 85);
   --border: oklch(0.31 0.012 125);
-  --input: oklch(0.31 0.012 125);
+  --input: oklch(0.52 0.012 125);
   --ring: var(--primary);
 
   --sidebar: oklch(0.185 0.012 125);
@@ -593,7 +594,7 @@
   --progress: oklch(0.72 0.14 45);
   --warning-foreground: oklch(0.24 0.03 85);
   --border: oklch(0.31 0.012 295);
-  --input: oklch(0.31 0.012 295);
+  --input: oklch(0.52 0.012 295);
   --ring: var(--primary);
 
   --sidebar: oklch(0.185 0.012 295);
@@ -632,7 +633,7 @@
   --progress: oklch(0.72 0.14 45);
   --warning-foreground: oklch(0.24 0.03 85);
   --border: oklch(0.31 0.012 10);
-  --input: oklch(0.31 0.012 10);
+  --input: oklch(0.52 0.012 10);
   --ring: var(--primary);
 
   --sidebar: oklch(0.185 0.012 10);
@@ -661,11 +662,23 @@
   --radius-segment: var(--radius-lg); /* 8px — segmented controls */
   --radius-pill: var(--radius-full); /* pill */
 
+  /* Status ink — one light and one dark value for every palette, at least
+     4.5:1 on page, card and the 10–15% tint of the same status. The plain
+     status tokens stay the fills, strokes and dots; `text-warning`,
+     `text-destructive` and `text-success` resolve to these (see @theme). */
+  --warning-text: oklch(0.5 0.11 85);
+  --destructive-text: oklch(0.5 0.2 27);
+  --success-text: oklch(0.47 0.11 150);
+
   /* Controls — compact is the default density and equals the historical
      shipped values; data-density="roomy" re-bases these decisions. */
   --control-height: var(--space-8); /* 32px default */
   --control-height-sm: var(--space-7); /* 28px compact */
   --control-height-lg: var(--space-9); /* 36px large */
+  /* Form fields share the 36 px line with the medium button, so a field and
+     its action align. Small fields follow the compact control height. */
+  --field-height: var(--control-height-lg);
+  --field-height-sm: var(--control-height-sm);
   --control-pad-x: var(--space-grouped); /* 12px */
   --control-pad-y: var(--space-attached); /* 4px */
   --control-gap: var(--space-related); /* 8px */
@@ -726,8 +739,15 @@
 
 @media (min-width: 40rem) {
   :root {
+    --ask-body-size: var(--type-base); /* 14px transcript; metadata stays 12px */
     --ask-display-size: 1.5rem;
   }
+}
+
+.dark {
+  --warning-text: oklch(0.78 0.13 85);
+  --destructive-text: oklch(0.68 0.19 27);
+  --success-text: oklch(0.7 0.13 150);
 }
 
 /* ------------------------------------------------------------
@@ -742,6 +762,7 @@
   --control-height: var(--space-10); /* 40px */
   --control-height-sm: var(--space-9); /* 36px */
   --control-height-lg: var(--space-11); /* 44px */
+  --field-height: var(--control-height);
   --control-pad-x: var(--space-4);
   --control-pad-y: var(--space-2);
   --label-gap: var(--space-related);
@@ -884,6 +905,11 @@
     --control-height: var(--tap-min);
     --control-height-sm: var(--tap-min);
     --control-height-lg: var(--space-12);
+    --field-height: var(--tap-min);
+
+    /* Toolbar-sized fields stay compact like phone buttons; `hit-area`
+       carries their touch target to the 44 px floor. */
+    --field-height-sm: var(--space-8);
   }
 
   input,
@@ -891,6 +917,11 @@
   textarea {
     font-size: 1rem;
   }
+}
+
+/* The auth card sizes its own controls; its fields follow that height. */
+.oz-card {
+  --field-height: var(--control-height);
 }
 
 /* ============================================================
@@ -917,6 +948,18 @@
   --spacing-card: var(--card-pad);
   --spacing-table-x: var(--table-cell-pad-x);
   --spacing-table-y: var(--table-cell-pad-y);
+
+  /* Named text sizes on the house scale. They set size only, so a control
+     keeps the leading it already declares. */
+  --text-caption: var(--type-sm); /* 12px */
+  --text-dense: var(--type-md); /* 13px */
+  --text-body: var(--type-base); /* 14px */
+
+  /* Status words use the readable ink; bg-, border-, fill- and stroke-
+     utilities keep the fill tokens. */
+  --text-color-warning: var(--warning-text);
+  --text-color-destructive: var(--destructive-text);
+  --text-color-success: var(--success-text);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -1311,6 +1354,37 @@
     outline: var(--focus-ring-width) solid var(--focus-ring);
     outline-offset: var(--focus-ring-width);
     box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-keyline);
+  }
+}
+
+/* A 44 px touch target around a smaller control, on coarse pointers only. The
+   host must be positioned and must not clip. `hit-area-y` grows the height
+   alone, for controls that sit side by side. */
+@utility hit-area {
+  @media (pointer: coarse) {
+    &::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      inline-size: max(100%, var(--tap-min));
+      block-size: max(100%, var(--tap-min));
+      transform: translate(-50%, -50%);
+    }
+  }
+}
+
+@utility hit-area-y {
+  @media (pointer: coarse) {
+    &::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 0;
+      inline-size: 100%;
+      block-size: max(100%, var(--tap-min));
+      transform: translateY(-50%);
+    }
   }
 }
 

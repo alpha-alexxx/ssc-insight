@@ -677,7 +677,7 @@ export function TrendChart({
                 ev.pointerType !== "mouse" && setActiveIndex(indexAt(ev.clientX))
               }
               onPointerLeave={(ev) => ev.pointerType === "mouse" && setActiveIndex(null)}
-              className="absolute inset-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+              className="absolute inset-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <div
                 className="absolute inset-0"

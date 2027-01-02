@@ -30,8 +30,21 @@ function summarizeCheckin(value: ReturnType<typeof useJournal>["daily"]["value"]
 
 /** Writing-first daily page with queue-backed editing, tags, templates, and check-in. */
 export function Writer() {
-  const { writing, date, book, focused, focus, show, select, daily, today, locked, day } =
-    useJournal();
+  const {
+    writing,
+    date,
+    book,
+    focused,
+    focus,
+    show,
+    select,
+    daily,
+    today,
+    locked,
+    day,
+    font,
+    setFont,
+  } = useJournal();
   const { title, thoughts } = writing.value;
   const [focusRequest, setFocusRequest] = useState<{ cursor: number; nonce: number }>();
   const summary = summarizeCheckin(daily.value);
@@ -46,7 +59,9 @@ export function Writer() {
             onClick={() => select(shiftDay(date, -1))}
           />
           <button
-            aria-label={weekdayDate(date)}
+            type="button"
+            aria-haspopup="dialog"
+            aria-label={`Choose date, ${weekdayDate(date)}`}
             className="dateline"
             onClick={() => show("calendar")}
           >
@@ -89,6 +104,8 @@ export function Writer() {
             key={`${date}-${book.id}`}
             value={thoughts}
             focusRequest={focusRequest}
+            font={font}
+            onFontChange={setFont}
             onChange={(value) => writing.update({ thoughts: value })}
             disabled={locked}
           />
@@ -119,7 +136,11 @@ export function Writer() {
             Reflection
           </button>
           {!locked && (
-            <button className="journal-foot-action checkin-trigger" onClick={() => show("checkin")}>
+            <button
+              type="button"
+              className="journal-foot-action checkin-trigger"
+              onClick={() => show("checkin")}
+            >
               <Face mood={daily.value.mood} size={19} />
               <span>{summary || "Check-in"}</span>
             </button>

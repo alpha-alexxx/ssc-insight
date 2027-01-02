@@ -55,6 +55,9 @@ export interface DatePickerProps {
   id?: string;
   disabled?: boolean;
   className?: string;
+  /** Called whenever the typed draft is settled or becomes invalid, so form
+   * owners can block saving while the visible text is unresolved. */
+  onValidityChange?: (valid: boolean) => void;
 }
 
 // ── Plain-date helpers (UTC under the hood so no zone shifts a day) ──
@@ -161,6 +164,7 @@ export function DatePicker({
   id,
   disabled,
   className = "",
+  onValidityChange,
 }: DatePickerProps) {
   const reduced = useInteractionReducedMotion();
   const ids = useFieldIds(id);
@@ -193,6 +197,12 @@ export function DatePicker({
   const shakeRef = useShake<HTMLDivElement>(badInput || !!error);
   const [mark, setMark] = React.useState<{ x: number; y: number } | null>(null);
   const [markReady, setMarkReady] = React.useState(false);
+  /* A draft is unresolved until Enter or blur settles it; badInput stays
+     unresolved until the text parses. Owners use this to block submission. */
+  const validForSubmit = !badInput && draft === null;
+  React.useEffect(() => {
+    onValidityChange?.(validForSubmit);
+  }, [validForSubmit, onValidityChange]);
 
   const fmt = React.useMemo(
     () =>
@@ -356,6 +366,16 @@ export function DatePicker({
     }
   };
 
+  /* The roving tab stop must always land on an enabled day in the shown month. */
+  const tabStop = (() => {
+    if (focusDay && days.includes(focusDay) && allowed(focusDay)) return focusDay;
+    return days.find((d) => allowed(d) && monthOf(d) === view) ?? days[0];
+  })();
+  const weeks = React.useMemo(() => {
+    const out: string[][] = [];
+    for (let i = 0; i < days.length; i += 7) out.push(days.slice(i, i + 7));
+    return out;
+  }, [days]);
   const shownText = draft ?? (current ? fmt.format(fromISO(current)) : "");
   const describedBy =
     [hint && !error && !badInput ? ids.hint : null, error || badInput ? ids.error : null]
@@ -375,7 +395,7 @@ export function DatePicker({
       <div ref={anchor}>
         <div
           ref={shakeRef}
-          className={`${fieldSurface({ invalid: !!error || badInput, disabled })} h-9 text-[16px] sm:text-[13.5px]`}
+          className={`${fieldSurface({ invalid: !!error || badInput, disabled })} h-[var(--field-height)] text-[16px] sm:text-[13.5px]`}
         >
           <input
             id={ids.id}
@@ -408,7 +428,7 @@ export function DatePicker({
             aria-expanded={open}
             disabled={disabled}
             onClick={() => (open ? close(false) : openCalendar())}
-            className={`mr-1 flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground cursor-pointer hover:bg-accent hover:text-foreground ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
+            className={`mr-1 flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground cursor-pointer hover:bg-accent hover:text-foreground pointer-coarse:size-11 ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
           >
             <Icon name="calendar" size={14} className="size-3.5" />
           </IconDriveButton>
@@ -421,7 +441,7 @@ export function DatePicker({
             ref={surface}
             role="dialog"
             aria-label="Choose date"
-            className="fixed left-0 top-0 z-[55] w-[284px] rounded-[var(--radius-2xl)] bg-popover p-3 text-popover-foreground shadow-[0_0_0_1px_var(--border)]"
+            className="fixed left-0 top-0 z-[var(--z-popover)] w-[284px] pointer-coarse:w-[22.5rem] rounded-[var(--radius-2xl)] bg-popover p-3 text-popover-foreground shadow-[0_0_0_1px_var(--border)]"
             style={{
               ...vars,
               left: place.x,
@@ -440,7 +460,7 @@ export function DatePicker({
                     key={n}
                     aria-label={n < 0 ? "Previous month" : "Next month"}
                     onClick={() => goMonth(n)}
-                    className={`flex size-7 items-center justify-center rounded-full text-muted-foreground cursor-pointer hover:bg-accent hover:text-foreground ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
+                    className={`flex size-7 items-center justify-center rounded-full text-muted-foreground cursor-pointer hover:bg-accent hover:text-foreground pointer-coarse:size-11 ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
                   >
                     <Arrow back={n < 0} />
                   </IconDriveButton>
@@ -460,11 +480,11 @@ export function DatePicker({
               role="grid"
               aria-label={monthFmt.format(fromISO(`${view}-01`))}
               onKeyDown={onGridKey}
-              className="relative grid grid-cols-7 gap-y-0.5"
+              className="relative flex flex-col gap-y-0.5"
             >
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute left-0 top-0 size-9 rounded-full bg-primary"
+                className="pointer-events-none absolute left-0 top-0 size-9 rounded-full bg-primary pointer-coarse:size-11"
                 style={{
                   transform: `translate3d(${mark?.x ?? 0}px, ${mark?.y ?? 0}px, 0)`,
                   opacity: mark ? 1 : 0,
@@ -474,39 +494,43 @@ export function DatePicker({
                       : `transform 420ms ${EASE_THROW}, opacity 200ms ${EASE_OUT}`,
                 }}
               />
-              {days.map((d) => {
-                const inMonth = monthOf(d) === view;
-                const on = d === current;
-                const ok = allowed(d);
-                return (
-                  <button
-                    key={d}
-                    type="button"
-                    role="gridcell"
-                    data-day={d}
-                    aria-selected={on}
-                    aria-label={dayFmt.format(fromISO(d))}
-                    aria-current={d === today ? "date" : undefined}
-                    tabIndex={d === focusDay ? 0 : -1}
-                    disabled={!ok}
-                    onClick={() => {
-                      commit(d);
-                      setDraft(null);
-                      setBadInput(false);
-                      close(true);
-                    }}
-                    className={`relative z-10 mx-auto flex size-9 items-center justify-center rounded-full text-[13px] tabular-nums cursor-pointer transition-colors duration-200 disabled:cursor-default disabled:opacity-30 ${INTERACTION_FOCUS} focus-visible:ring-offset-0 ${
-                      on
-                        ? "text-primary-foreground"
-                        : inMonth
-                          ? "text-foreground hover:bg-accent"
-                          : "text-muted-foreground/50 hover:bg-accent"
-                    } ${d === today && !on ? "shadow-[inset_0_0_0_1px_var(--border)]" : ""}`}
-                  >
-                    {Number(d.slice(8))}
-                  </button>
-                );
-              })}
+              {weeks.map((week) => (
+                <div key={week[0]} role="row" className="grid grid-cols-7">
+                  {week.map((d) => {
+                    const inMonth = monthOf(d) === view;
+                    const on = d === current;
+                    const ok = allowed(d);
+                    return (
+                      <button
+                        key={d}
+                        type="button"
+                        role="gridcell"
+                        data-day={d}
+                        aria-selected={on}
+                        aria-label={dayFmt.format(fromISO(d))}
+                        aria-current={d === today ? "date" : undefined}
+                        tabIndex={d === tabStop ? 0 : -1}
+                        disabled={!ok}
+                        onClick={() => {
+                          commit(d);
+                          setDraft(null);
+                          setBadInput(false);
+                          close(true);
+                        }}
+                        className={`relative z-10 mx-auto flex size-9 items-center justify-center rounded-full text-[13px] tabular-nums cursor-pointer transition-colors duration-200 disabled:cursor-default disabled:opacity-30 pointer-coarse:size-11 ${INTERACTION_FOCUS} focus-visible:ring-offset-0 ${
+                          on
+                            ? "text-primary-foreground"
+                            : inMonth
+                              ? "text-foreground hover:bg-accent"
+                              : "text-muted-foreground/50 hover:bg-accent"
+                        } ${d === today && !on ? "shadow-[inset_0_0_0_1px_var(--border)]" : ""}`}
+                      >
+                        {Number(d.slice(8))}
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
             </div>
             <div className="mt-2 flex justify-between border-t border-border pt-2">
               <button
@@ -517,7 +541,7 @@ export function DatePicker({
                   setDraft(null);
                   close(true);
                 }}
-                className={`h-7 rounded-full px-2.5 text-[12.5px] font-medium text-foreground cursor-pointer hover:bg-accent ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
+                className={`h-7 rounded-full px-2.5 text-[12.5px] font-medium text-foreground cursor-pointer hover:bg-accent pointer-coarse:h-11 pointer-coarse:px-4 ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
               >
                 Today
               </button>
@@ -529,7 +553,7 @@ export function DatePicker({
                     setDraft(null);
                     close(true);
                   }}
-                  className={`h-7 rounded-full px-2.5 text-[12.5px] text-muted-foreground cursor-pointer hover:bg-accent hover:text-foreground ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
+                  className={`h-7 rounded-full px-2.5 text-[12.5px] text-muted-foreground cursor-pointer hover:bg-accent hover:text-foreground pointer-coarse:h-11 pointer-coarse:px-4 ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`}
                 >
                   Clear
                 </button>

@@ -1,7 +1,18 @@
 "use client";
 
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/class-names";
+import {
+  Dialog,
+  DialogBody,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { IconDriveButton } from "@/components/ui/icon-drive";
 import { PlainIcon } from "@/components/ui/icon";
 import { INTERACTION_FOCUS } from "@/components/ui/ui-interaction-motion";
@@ -43,8 +54,11 @@ export function PlanDetail({
   onOpenItem: (item: PlanItemView) => void;
   onToggleItem: (item: PlanItemView, next: boolean) => void;
   onDeletePlan: () => void;
-  onDeleteItem: (item: PlanItemView) => void;
+  onDeleteItem: (item: PlanItemView) => Promise<boolean>;
 }) {
+  const [pendingDelete, setPendingDelete] = useState<PlanItemView | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
   const byDate = groupPlanItemsByDate(plan.items);
   const summary = planSummary(plan.items);
   const range =
@@ -53,7 +67,7 @@ export function PlanDetail({
       : `${longDate(plan.startDate)} – ${longDate(plan.endDate)}`;
 
   return (
-    <div className="pb-grouped">
+    <div ref={listRef} tabIndex={-1} className="pb-grouped outline-none">
       <div className="flex flex-col gap-related border-t border-border pb-grouped pt-grouped sm:flex-row sm:items-center sm:justify-between">
         <p className="min-w-0 text-xs leading-relaxed text-muted-foreground">
           <span className="tabular-nums text-foreground">{range}</span>
@@ -124,6 +138,7 @@ export function PlanDetail({
                       />
                       <button
                         type="button"
+                        data-plan-item={item.id}
                         onClick={() => onOpenItem(item)}
                         aria-label={`Edit ${item.title}`}
                         className={cn(
@@ -170,7 +185,7 @@ export function PlanDetail({
                       </button>
                       <IconDriveButton
                         type="button"
-                        onClick={() => onDeleteItem(item)}
+                        onClick={() => setPendingDelete(item)}
                         aria-label={`Delete ${item.title}`}
                         className={cn(
                           "grid size-8 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-destructive max-sm:size-11",
@@ -187,6 +202,59 @@ export function PlanDetail({
           })}
         </div>
       )}
+
+      <Dialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open && !deleting) setPendingDelete(null);
+        }}
+      >
+        <DialogContent size="sm" dismissible={!deleting}>
+          <DialogHeader>
+            <DialogTitle>Delete this schedule row?</DialogTitle>
+            <DialogDescription>
+              It is removed permanently from “{plan.title}”. This cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogBody>
+            <p className="text-[0.8125rem] text-muted-foreground">
+              {pendingDelete ? `“${pendingDelete.title}” and its notes will be deleted.` : ""}
+            </p>
+          </DialogBody>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="ghost" disabled={deleting}>
+                Keep row
+              </Button>
+            </DialogClose>
+            <Button
+              variant="destructive"
+              loading={deleting}
+              onClick={async () => {
+                if (!pendingDelete) return;
+                const target = pendingDelete;
+                const order = plan.items.map((entry) => entry.id);
+                const index = order.indexOf(target.id);
+                const neighborId = order[index + 1] ?? order[index - 1] ?? null;
+                setDeleting(true);
+                const ok = await onDeleteItem(target);
+                setDeleting(false);
+                if (!ok) return;
+                setPendingDelete(null);
+                requestAnimationFrame(() => {
+                  const neighbor = neighborId
+                    ? document.querySelector<HTMLElement>(`[data-plan-item="${neighborId}"]`)
+                    : null;
+                  if (neighbor) neighbor.focus({ preventScroll: true });
+                  else listRef.current?.focus({ preventScroll: true });
+                });
+              }}
+            >
+              Delete row permanently
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

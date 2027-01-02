@@ -452,7 +452,7 @@ export function EmptyState({
 
   const descriptionKey = typeof description === "string" ? description : `${scene}:${title}`;
   const hasActions = Boolean(action || secondaryAction);
-  const secondaryClass = `inline-flex h-9 cursor-pointer items-center rounded-full px-4 text-[13px] font-medium text-muted-foreground hover:bg-accent hover:text-foreground ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`;
+  const secondaryClass = `inline-flex h-[var(--field-height)] cursor-pointer items-center rounded-[var(--radius-control)] px-4 text-[13px] font-medium text-muted-foreground hover:bg-accent hover:text-foreground ${INTERACTION_PRESS} ${INTERACTION_FOCUS}`;
 
   return (
     <div ref={rootRef} className={`@container w-full ${className}`}>
@@ -489,7 +489,7 @@ export function EmptyState({
           <TextMorph>{title}</TextMorph>
         </h3>
         {description !== undefined && (
-          <div className="mt-1 w-full max-w-[36ch] text-[13.5px] leading-[1.55] text-muted-foreground">
+          <div className="mt-1 w-full max-w-[36ch] text-body leading-[1.55] text-muted-foreground">
             <Swap swapKey={descriptionKey} reduced={reduced}>
               {description}
             </Swap>
@@ -555,7 +555,7 @@ export function EmptyState({
           }}
         >
           <div className="min-h-0 overflow-clip">
-            <p role="alert" className="pt-3 text-[12.5px] text-destructive">
+            <p role="alert" className="pt-3 text-dense text-destructive">
               {error}
             </p>
           </div>

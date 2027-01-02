@@ -75,6 +75,10 @@ export function errorSourceLabel(value: string): string {
   return value || "Unknown";
 }
 
+export function errorSeverityLabel(value: string): string {
+  return value ? value.charAt(0).toUpperCase() + value.slice(1) : "Unknown";
+}
+
 export function errorSeverityTone(value: string): BadgeTone {
   if (value === "warning") return "warning";
   if (value === "fatal" || value === "error") return "danger";

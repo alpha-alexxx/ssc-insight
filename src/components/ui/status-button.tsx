@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Icon } from "@/components/ui/icon";
 import { IconDriveButton } from "@/components/ui/icon-drive";
+import { DUR, DUR_MS } from "@/components/ui/ui-interaction-motion";
 import { TextMorph } from "@/components/ui/text-morph";
 
 /* ─────────────────────────────────────────────────────────
@@ -90,7 +91,7 @@ export function StatusButton({
         { transform: "translateX(-2px)" },
         { transform: "none" },
       ],
-      { duration: 380, easing: "ease-out" },
+      { duration: DUR_MS.view, easing: "ease-out" },
     );
   }, [status, reduced]);
 
@@ -130,8 +131,10 @@ export function StatusButton({
           if (busy) return e.preventDefault();
           onClick?.(e);
         }}
-        className={`cursor-pointer disabled:cursor-default aria-disabled:cursor-default inline-flex items-center justify-center whitespace-nowrap rounded-full font-medium transition-[background-color,color,box-shadow,scale,padding] duration-300 active:scale-[0.97] motion-reduce:active:scale-100 ${
-          sm ? `h-7 text-[12px] ${variant === "ghost" ? "px-2.5" : "px-3"}` : "h-9 px-4 text-[13px]"
+        className={`cursor-pointer disabled:cursor-default aria-disabled:cursor-default inline-flex items-center justify-center whitespace-nowrap rounded-[var(--radius-control)] font-medium transition-[background-color,color,box-shadow,scale,padding] duration-[var(--dur-quick)] active:scale-[0.97] motion-reduce:active:scale-100 ${
+          sm
+            ? `h-[var(--control-height-sm)] text-[12px] ${variant === "ghost" ? "px-2.5" : "px-3"}`
+            : "h-[var(--field-height)] px-4 text-[13px]"
         } ${FOCUS} ${tone} ${className}`}
         {...props}
       >
@@ -141,7 +144,7 @@ export function StatusButton({
           style={{
             width: showIcon ? iconSize : 0,
             marginRight: showIcon ? (sm ? 5 : 6) : 0,
-            transition: reduced ? "none" : `width 380ms ${EASE}, margin 380ms ${EASE}`,
+            transition: reduced ? "none" : `width ${DUR.view} ${EASE}, margin ${DUR.view} ${EASE}`,
           }}
         >
           {(Object.keys(icons) as ActionStatus[]).map((s) => (
@@ -151,10 +154,9 @@ export function StatusButton({
               style={{
                 opacity: s === status ? 1 : 0,
                 transform: s === status ? "none" : "scale(0.6)",
-                filter: s === status ? "none" : "blur(3px)",
                 transition: reduced
                   ? "none"
-                  : `opacity 260ms ${EASE}, transform 380ms ${EASE}, filter 260ms ${EASE}`,
+                  : `opacity ${DUR.quick} ${EASE}, transform ${DUR.view} ${EASE}`,
               }}
             >
               {icons[s]}

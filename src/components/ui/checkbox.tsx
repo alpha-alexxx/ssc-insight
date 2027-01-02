@@ -3,16 +3,12 @@
 import * as React from "react";
 import { Icon } from "@/components/ui/icon";
 import { useIconDrive } from "@/components/ui/icon-drive";
-import {
-  EASE_OUT,
-  EASE_THROW,
-  useInteractionReducedMotion,
-} from "@/components/ui/ui-interaction-motion";
+import { DUR, EASE_OUT, useInteractionReducedMotion } from "@/components/ui/ui-interaction-motion";
 
 /* ─────────────────────────────────────────────────────────
  * CHECKBOX: a tick that draws itself
  *
- *   check    the box fills from its centre (a slight overshoot)
+ *   check    the box fills from its centre
  *            and the tick draws itself along its stroke
  *   uncheck  the tick retracts the way it came, the fill shrinks
  *   mixed    a dash grows from the middle; mixed → checked bends
@@ -67,15 +63,13 @@ export function Checkbox({
 
   const box =
     size === "sm" ? "size-3.5 rounded-[var(--radius-sm)]" : "size-4 rounded-[var(--radius-sm)]";
-  const t = (ms: number, delay = 0, ease = EASE_OUT) =>
-    reduced ? "none" : `${ms}ms ${ease} ${delay}ms`;
 
   return (
     <Scope>
       <label
         htmlFor={inputId}
         {...triggers}
-        className={`group/cb inline-flex select-none items-start gap-2.5 ${disabled ? "cursor-default opacity-50" : "cursor-pointer"} ${className}`}
+        className={`group/cb ${label || description ? "" : "hit-area relative"} inline-flex select-none items-start gap-2.5 ${disabled ? "cursor-default opacity-50" : "cursor-pointer"} ${className}`}
       >
         <span className={`relative mt-[2px] inline-flex shrink-0 ${box}`}>
           <input
@@ -100,7 +94,7 @@ export function Checkbox({
           {/* The box: a hairline that the fill grows over. */}
           <span
             aria-hidden="true"
-            className={`pointer-events-none absolute inset-0 rounded-[inherit] bg-background shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--foreground)_22%,var(--border))] transition-[box-shadow,scale] duration-200 group-hover/cb:shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--foreground)_40%,var(--border))] group-active/cb:scale-[0.88] peer-focus-visible:shadow-[inset_0_0_0_1px_var(--ring),0_0_0_3px_color-mix(in_oklab,var(--ring)_20%,transparent)] motion-reduce:group-active/cb:scale-100`}
+            className={`pointer-events-none absolute inset-0 rounded-[inherit] bg-background shadow-[inset_0_0_0_1px_var(--input)] transition-[box-shadow,scale] duration-[var(--dur-quick)] group-hover/cb:shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--foreground)_40%,var(--input))] group-active/cb:scale-[0.88] peer-focus-visible:shadow-[inset_0_0_0_1px_var(--ring),0_0_0_2px_var(--background),0_0_0_4px_var(--ring)] motion-reduce:group-active/cb:scale-100`}
           >
             <span
               className="absolute inset-0 rounded-[inherit] bg-primary"
@@ -109,7 +103,7 @@ export function Checkbox({
                 opacity: on || mixed ? 1 : 0,
                 transition: reduced
                   ? "none"
-                  : `transform ${t(320, 0, EASE_THROW)}, opacity ${t(160)}`,
+                  : `transform ${DUR.quick} ${EASE_OUT}, opacity ${DUR.quick} ${EASE_OUT}`,
               }}
             />
             {(on || mixed) && (
@@ -124,12 +118,10 @@ export function Checkbox({
         {(label || description) && (
           <span className="flex min-w-0 flex-col gap-0.5">
             {label && (
-              <span className="text-[13.5px] font-medium leading-5 text-foreground">{label}</span>
+              <span className="text-body font-medium leading-5 text-foreground">{label}</span>
             )}
             {description && (
-              <span className="text-[12.5px] leading-snug text-muted-foreground">
-                {description}
-              </span>
+              <span className="text-dense leading-snug text-muted-foreground">{description}</span>
             )}
           </span>
         )}

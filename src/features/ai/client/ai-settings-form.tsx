@@ -908,7 +908,7 @@ export function AiSettingsForm({ onChanged, variant = "settings", showHeading = 
             <Badge tone="warning">Chat streaming unavailable</Badge>
           )}
           {tested && !busy && (
-            <p role="status" className="text-xs leading-relaxed text-success">
+            <p role="status" className="text-xs leading-relaxed text-foreground">
               {dirty
                 ? "Connection verified for these settings. Save to use them."
                 : "Connection verified for your saved settings."}

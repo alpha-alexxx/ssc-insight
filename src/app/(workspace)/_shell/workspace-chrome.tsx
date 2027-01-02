@@ -1,7 +1,8 @@
 "use client";
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { guardedPush } from "@/platform/navigation-guard";
+import { pushWithIntent } from "@/features/workspace/client/navigation-intent";
+import { ShortcutsDialog } from "@/features/workspace/client/shortcuts-dialog";
 import { MotionConfig } from "motion/react";
 import { AppFrame } from "@/features/workspace/client/app-shell";
 import {
@@ -110,16 +111,11 @@ export function WorkspaceChrome({
     }
   };
 
-  const go = useMemo(() => (next: AppView) => guardedPush(router, VIEW_HREF[next]), [router]);
-  const addMock = useMemo(() => () => guardedPush(router, "/add"), [router]);
+  const go = useMemo(() => (next: AppView) => pushWithIntent(router, VIEW_HREF[next]), [router]);
+  const addMock = useMemo(() => () => pushWithIntent(router, "/add"), [router]);
   const openSearch = useMemo(() => () => setSearchOpen(true), [setSearchOpen]);
-  const showHelp = useCallback(
-    () =>
-      toast.info("Shortcuts", {
-        description: "⌘K=search · n=new · g d/h/c/s=navigate · /=focus search · ?=help",
-      }),
-    [],
-  );
+  const [helpOpen, setHelpOpen] = useState(false);
+  const showHelp = useCallback(() => setHelpOpen(true), []);
 
   // Initialize client error capture once
   useMemo(() => {
@@ -136,7 +132,7 @@ export function WorkspaceChrome({
       onOpenChange={setSearchOpen}
       aiEnabled={!!ai.aiStatus?.enabled}
       onAddMock={addMock}
-      onOpenAi={() => guardedPush(router, "/ask")}
+      onOpenAi={() => pushWithIntent(router, "/ask")}
       trigger={<CommandPaletteTrigger />}
     />
   );
@@ -183,16 +179,17 @@ export function WorkspaceChrome({
               <ScopeGate pathname={pathname}>{children}</ScopeGate>
             </div>
           </AppFrame>
+          <ShortcutsDialog open={helpOpen} onOpenChange={setHelpOpen} />
           <MockDetailDialog
             attempt={detail.data ?? null}
             onClose={closeAttempt}
             onEdit={(attempt) => {
               closeAttempt();
-              guardedPush(router, `/add?id=${attempt.id}`);
+              pushWithIntent(router, `/add?id=${attempt.id}`);
             }}
             onCompare={(attempt) => {
               closeAttempt();
-              guardedPush(router, `/compare?ids=${attempt.id}`);
+              pushWithIntent(router, `/compare?ids=${attempt.id}`);
             }}
             onDelete={() => void removeAttempt()}
             busy={false}

@@ -13,6 +13,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { PlainIcon } from "@/components/ui/icon";
 import { groupColor } from "@/features/tasks/client/group-color";
+import { TRASH_RETENTION_DAYS } from "@/features/recovery/retention";
 import type { GroupWithCount } from "@/features/tasks/client/types";
 
 /**
@@ -218,8 +219,9 @@ export function GroupsManagerDialog({
                         Keep
                       </Button>
                       <p className="basis-full text-xs leading-relaxed text-muted-foreground">
-                        Recoverable from Trash for 15 days; restoring it brings its tasks back into
-                        the group. Until then they stay ungrouped and are never deleted.
+                        Recoverable from Trash for {TRASH_RETENTION_DAYS} days; restoring it brings
+                        its tasks back into the group. Until then they stay ungrouped and are never
+                        deleted.
                       </p>
                     </>
                   ) : (

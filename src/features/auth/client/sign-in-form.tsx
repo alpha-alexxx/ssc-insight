@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { AccountLink } from "@/features/auth/client/auth-shell";
-import { useInteractionReducedMotion } from "@/components/ui/ui-interaction-motion";
+import { AccountLink, useInternalAuthBack } from "@/features/auth/client/auth-shell";
 import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -13,11 +12,14 @@ import {
   sendSignInOtp,
   signInEmail,
   signInWithOtp,
+  verifyBackupCode,
   verifyTotpSignIn,
 } from "@/features/auth/email-client";
 import {
+  backupCodeSchema,
   otpRequestSchema,
   signInEmailSchema,
+  type BackupCodeValues,
   type OtpRequestValues,
   type SignInEmailValues,
 } from "@/features/auth/email-schemas";
@@ -30,50 +32,24 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { AuthFieldError } from "@/features/auth/client/auth-field-error";
-import { OtpRail, type OtpStatus } from "@/features/auth/client/otp-rail";
+import { OtpRail, type OtpResendResult, type OtpStatus } from "@/features/auth/client/otp-rail";
 import { SuccessPanel } from "@/features/auth/client/success-panel";
 import { Afterglow, type AfterglowHandle } from "@/features/auth/client/afterglow";
 import { useAfterglowColors } from "@/features/auth/client/afterglow-light";
 import { withAuthTimeout } from "@/features/auth/client/with-auth-timeout";
 import { StepHeading } from "@/features/auth/client/step-heading";
 import { PlainIcon } from "@/components/ui/icon";
-
-/**
- * How long the success panel holds before the dashboard loads.
- *
- * It exists because the sign-in moment deserves to be seen: Afterglow's front
- * takes ~1.1s to cross the card, and redirecting on the same frame would throw
- * the light away. Reduced motion skips the wait entirely (Afterglow becomes an
- * instant swap), so no reader is ever delayed by an animation they turned off.
- */
-const SUCCESS_HOLD_MS = 1100;
+import { useAuthAttempt, type AuthAttemptController } from "@/features/auth/client/auth-attempt";
 
 type SignInStep =
   | { step: "credentials" }
   | { step: "otp"; stage: "request" | "verify"; email: string }
-  | { step: "totp"; email: string };
+  | { step: "totp"; email: string; method?: "authenticator" | "backup" };
 
-/**
- * The sign-in card's working part.
- *
- * Google, passkeys (explicit button and conditional autofill), email +
- * password, the emailed one-time code and the TOTP second step
- * share this form. The two code steps use
- * the adapted `auth-flow-otp-verify` rail, which checks itself the moment the
- * sixth digit lands. Success plays Hairline's Afterglow over the card and then
- * replaces history with `/dashboard?welcome=1` — the workspace toasts once off
- * that param and strips it, so the sign-in page never lingers in history.
- *
- * Failure copy is the wire layer's (`authFailureCopy`); this form never invents
- * a reason or a countdown. A rate limit seeds the resend clock with the
- * server's own `Retry-After`.
- */
 export function SignInForm() {
   const router = useRouter();
-  const reduced = useInteractionReducedMotion();
-  // The Afterglow handle is state, not a ref: the submit handlers are
-  // closures React compiles, and reading a ref inside one is exactly what
-  // the refs rule forbids. A callback ref keeps the handle in render state.
+  const auth = useAuthAttempt();
+  // A callback ref keeps the imperative animation handle out of render-time refs.
   const [glow, setGlow] = useState<AfterglowHandle | null>(null);
   const colors = useAfterglowColors();
   const [step, setStep] = useState<SignInStep>({ step: "credentials" });
@@ -81,49 +57,53 @@ export function SignInForm() {
   const [code, setCode] = useState("");
   const [codeStatus, setCodeStatus] = useState<OtpStatus>("idle");
   const [codeError, setCodeError] = useState("");
-  const [codeHint, setCodeHint] = useState<React.ReactNode>(undefined);
+  const [resendRetryAfter, setResendRetryAfter] = useState<number | null>(null);
 
-  // One redirect, scheduled off the success state — never inline after `await`.
+  /* Start navigation immediately; the optional light must never delay access. */
   useEffect(() => {
-    if (!done) return;
-    const timer = window.setTimeout(
-      () => router.replace("/dashboard?welcome=1"),
-      reduced ? 0 : SUCCESS_HOLD_MS,
-    );
-    return () => window.clearTimeout(timer);
-  }, [done, reduced, router]);
+    if (done) router.replace("/dashboard?welcome=1");
+  }, [done, router]);
 
   function succeed(email: string) {
-    const update = () => setDone({ email });
-    const handle = glow;
-    if (!handle) {
-      update();
-      return;
-    }
-    void Promise.resolve(handle.play(update)).catch(update);
+    if (glow) void Promise.resolve(glow.play()).catch(() => undefined);
+    setDone({ email });
   }
 
-  function leaveCodeStep() {
+  const leaveCodeStep = useCallback(() => {
     setCode("");
     setCodeStatus("idle");
     setCodeError("");
-    setCodeHint(undefined);
-  }
+    setResendRetryAfter(null);
+  }, []);
 
-  const [returnFocus, setReturnFocus] = useState(false);
-  function backToCredentials() {
+  const backToCredentials = useCallback(() => {
     leaveCodeStep();
-    setReturnFocus(true);
     setStep({ step: "credentials" });
-  }
+  }, [leaveCodeStep]);
+
+  const internalBack = useCallback(() => {
+    if (step.step === "totp") {
+      if (step.method === "backup") setStep({ step: "totp", email: step.email });
+      else backToCredentials();
+      return;
+    }
+    if (step.step === "otp") {
+      if (step.stage === "verify") {
+        leaveCodeStep();
+        setStep({ step: "otp", stage: "request", email: step.email });
+      } else backToCredentials();
+    }
+  }, [step, leaveCodeStep, backToCredentials]);
+
+  useInternalAuthBack(!done && step.step !== "credentials" ? internalBack : null, auth.pending);
 
   const stepKey = done
     ? "done"
-    : step.step === "credentials"
-      ? "credentials"
-      : step.step === "totp"
-        ? "totp"
-        : `otp-${step.stage}`;
+    : step.step === "totp"
+      ? `totp-${step.method ?? "authenticator"}`
+      : step.step === "otp"
+        ? `otp-${step.stage}`
+        : "credentials";
 
   return (
     <Afterglow ref={setGlow} colors={colors} className="w-full">
@@ -138,9 +118,8 @@ export function SignInForm() {
             {step.step === "credentials" ? (
               <div className="oz-form">
                 <StepHeading title="Sign in">Sign in to open your workspace.</StepHeading>
-
                 <SignInCredentialsForm
-                  returnFocus={returnFocus}
+                  attempt={auth}
                   onDone={succeed}
                   onTwoFactor={(email) => {
                     leaveCodeStep();
@@ -151,7 +130,6 @@ export function SignInForm() {
                     setStep({ step: "otp", stage: "request", email });
                   }}
                 />
-
                 <div className="oz-switch">
                   New to Orbit Zone? <AccountLink href="/sign-up">Create an account</AccountLink>
                 </div>
@@ -160,40 +138,56 @@ export function SignInForm() {
 
             {step.step === "otp" ? (
               <OtpStep
+                attempt={auth}
                 mode={step}
                 code={code}
-                setCode={setCode}
                 status={codeStatus}
                 error={codeError}
-                hint={codeHint}
+                retryAfterSeconds={resendRetryAfter}
+                onCodeChange={(next) => {
+                  setCode(next);
+                  setCodeStatus("idle");
+                  setCodeError("");
+                }}
                 onStatus={setCodeStatus}
-                onError={(message) => setCodeError(message)}
-                onHint={setCodeHint}
+                onError={setCodeError}
+                onRetryAfter={setResendRetryAfter}
                 onDone={succeed}
                 onRequested={(email) => setStep({ step: "otp", stage: "verify", email })}
                 onRestart={() => {
                   leaveCodeStep();
-                  setStep({
-                    step: "otp",
-                    stage: "request",
-                    email: step.email,
-                  });
+                  setStep({ step: "otp", stage: "request", email: step.email });
                 }}
                 onBackToCredentials={backToCredentials}
               />
             ) : null}
 
-            {step.step === "totp" ? (
+            {step.step === "totp" && (step.method ?? "authenticator") === "authenticator" ? (
               <TotpStep
+                attempt={auth}
                 email={step.email}
                 code={code}
-                setCode={setCode}
                 status={codeStatus}
                 error={codeError}
+                onCodeChange={(next) => {
+                  setCode(next);
+                  setCodeStatus("idle");
+                  setCodeError("");
+                }}
                 onStatus={setCodeStatus}
-                onError={(message) => setCodeError(message)}
+                onError={setCodeError}
                 onDone={succeed}
+                onBackupCode={() => setStep({ step: "totp", email: step.email, method: "backup" })}
                 onBackToCredentials={backToCredentials}
+              />
+            ) : null}
+
+            {step.step === "totp" && step.method === "backup" ? (
+              <BackupCodeStep
+                attempt={auth}
+                email={step.email}
+                onDone={succeed}
+                onBack={() => setStep({ step: "totp", email: step.email })}
               />
             ) : null}
           </div>
@@ -203,15 +197,19 @@ export function SignInForm() {
   );
 }
 
-/* ------------------------------------------------------- credentials form */
+function failureCopy(error: unknown, fallback: string) {
+  return error instanceof EmailAuthError
+    ? authFailureCopy(error.reason, error.retryAfterSeconds)
+    : fallback;
+}
 
 function SignInCredentialsForm({
-  returnFocus,
+  attempt,
   onDone,
   onTwoFactor,
   onOtp,
 }: {
-  returnFocus: boolean;
+  attempt: AuthAttemptController;
   onDone: (email: string) => void;
   onTwoFactor: (email: string) => void;
   onOtp: (email: string) => void;
@@ -221,38 +219,44 @@ function SignInCredentialsForm({
     resolver: zodResolver(signInEmailSchema),
     defaultValues: { email: "", password: "" },
   });
-
   const email = useWatch({ control: form.control, name: "email" });
-  // Conditional UI: when the browser can suggest passkeys, the email field
-  // advertises `username webauthn` and a silent passkey request waits for it.
   const conditionalPasskey = useConditionalPasskeySignIn(onDone);
+
   return (
     <form
       className="oz-fields"
       onSubmit={form.handleSubmit(async (values) => {
+        const token = attempt.begin("password");
+        if (!token) return;
         setFormError("");
         try {
           const outcome = await withAuthTimeout(signInEmail(values));
+          if (!attempt.isCurrent(token)) return;
           if (outcome.status === "two-factor-required") onTwoFactor(values.email);
           else {
             form.resetField("password");
             onDone(values.email);
           }
         } catch (error) {
-          setFormError(
-            error instanceof EmailAuthError
-              ? authFailureCopy(error.reason, error.retryAfterSeconds)
-              : "Sign-in failed. Please retry.",
-          );
+          if (attempt.isCurrent(token)) {
+            setFormError(failureCopy(error, "Sign-in failed. Please retry."));
+          }
+        } finally {
+          attempt.finish(token);
         }
       })}
     >
-      <GoogleSignInButton label="Continue with Google" className="w-full" />
-      <PasskeySignInButton onDone={onDone} className="w-full" />
+      <GoogleSignInButton
+        label="Continue with Google"
+        className="w-full"
+        disabled={attempt.pending}
+        attempt={attempt}
+        onError={setFormError}
+      />
+      <PasskeySignInButton onDone={onDone} className="w-full" attempt={attempt} />
       <div className="oz-divider">or with email</div>
       <Input
         id="signin-email"
-        autoFocus={returnFocus}
         type="email"
         autoComplete={conditionalPasskey ? "username webauthn" : "email"}
         placeholder="you@example.com"
@@ -274,7 +278,7 @@ function SignInCredentialsForm({
       <Button
         type="submit"
         size="lg"
-        disabled={form.formState.isSubmitting}
+        disabled={attempt.pending}
         loading={form.formState.isSubmitting}
         statusLabels={{ pending: "Signing in…" }}
         className="oz-action"
@@ -282,7 +286,12 @@ function SignInCredentialsForm({
         Sign in
       </Button>
       <div className="oz-secondary">
-        <button type="button" className="oz-link" onClick={() => onOtp(form.getValues("email"))}>
+        <button
+          type="button"
+          className="oz-link"
+          disabled={attempt.pending}
+          onClick={() => onOtp(form.getValues("email"))}
+        >
           <PlainIcon name="mail" size={14} /> Email a code instead
         </button>
         <Link href={forgotHref(email)} prefetch={false} className="oz-link">
@@ -293,48 +302,49 @@ function SignInCredentialsForm({
   );
 }
 
-/** Hand the typed email to the reset page so the reader doesn't retype it. */
 function forgotHref(email: string) {
   const params = new URLSearchParams();
   if (email) params.set("email", email);
   return `/forgot-password${params.size ? `?${params}` : ""}`;
 }
 
-/* ------------------------------------------------------------- OTP login */
+type CodeStepProps = {
+  attempt: AuthAttemptController;
+  code: string;
+  status: OtpStatus;
+  error: string;
+  onCodeChange: (code: string) => void;
+  onStatus: (status: OtpStatus) => void;
+  onError: (message: string) => void;
+  onDone: (email: string) => void;
+  onBackToCredentials: () => void;
+};
 
 function OtpStep({
+  attempt,
   mode,
-  code,
-  setCode,
-  status,
-  error,
-  hint,
+  retryAfterSeconds,
+  onRetryAfter,
+  onCodeChange,
   onStatus,
   onError,
-  onHint,
   onDone,
   onRequested,
   onRestart,
   onBackToCredentials,
-}: {
+  ...codeProps
+}: CodeStepProps & {
   mode: Extract<SignInStep, { step: "otp" }>;
-  code: string;
-  setCode: (code: string) => void;
-  status: OtpStatus;
-  error: string;
-  hint: React.ReactNode;
-  onStatus: (status: OtpStatus) => void;
-  onError: (message: string) => void;
-  onHint: (hint: React.ReactNode) => void;
-  onDone: (email: string) => void;
+  retryAfterSeconds: number | null;
+  onRetryAfter: (seconds: number | null) => void;
   onRequested: (email: string) => void;
   onRestart: () => void;
-  onBackToCredentials: () => void;
 }) {
   const requestForm = useForm<OtpRequestValues>({
     resolver: zodResolver(otpRequestSchema),
     defaultValues: { email: mode.email },
   });
+
   if (mode.stage === "request") {
     return (
       <div className="oz-form">
@@ -344,17 +354,18 @@ function OtpStep({
         <form
           className="oz-fields"
           onSubmit={requestForm.handleSubmit(async (values) => {
+            const token = attempt.begin("email-code-request");
+            if (!token) return;
             onError("");
-            onStatus("idle");
             try {
               await withAuthTimeout(sendSignInOtp(values.email));
-              onRequested(values.email);
+              if (attempt.isCurrent(token)) onRequested(values.email);
             } catch (caught) {
-              onError(
-                caught instanceof EmailAuthError
-                  ? authFailureCopy(caught.reason, caught.retryAfterSeconds)
-                  : "Could not send the code.",
-              );
+              if (attempt.isCurrent(token)) {
+                onError(failureCopy(caught, "Could not send the code."));
+              }
+            } finally {
+              attempt.finish(token);
             }
           })}
         >
@@ -365,22 +376,26 @@ function OtpStep({
             placeholder="you@example.com"
             label="Email address"
             leading={<PlainIcon name="mail" />}
-            autoFocus
             error={requestForm.formState.errors.email?.message}
             {...requestForm.register("email")}
           />
-          <AuthFieldError>{error}</AuthFieldError>
+          <AuthFieldError>{codeProps.error}</AuthFieldError>
           <Button
             type="submit"
             size="lg"
-            disabled={requestForm.formState.isSubmitting}
+            disabled={attempt.pending}
             loading={requestForm.formState.isSubmitting}
             statusLabels={{ pending: "Sending…" }}
             className="oz-action"
           >
             Email me the code
           </Button>
-          <button type="button" onClick={onBackToCredentials} className="oz-link text-sm">
+          <button
+            type="button"
+            onClick={onBackToCredentials}
+            disabled={attempt.pending}
+            className="oz-link oz-secondary-action text-sm"
+          >
             Back to sign in
           </button>
         </form>
@@ -389,27 +404,38 @@ function OtpStep({
   }
 
   async function verify(next: string) {
-    if (status === "verifying" || next.length !== 6) return;
+    if (next.length !== 6) return;
+    const token = attempt.begin("email-code-verify");
+    if (!token) return;
     onStatus("verifying");
     onError("");
     try {
       await withAuthTimeout(signInWithOtp({ email: mode.email, code: next }));
+      if (!attempt.isCurrent(token)) return;
       onStatus("success");
       onDone(mode.email);
     } catch (caught) {
+      if (!attempt.isCurrent(token)) return;
       onStatus("error");
-      onError(
-        caught instanceof EmailAuthError
-          ? authFailureCopy(caught.reason, caught.retryAfterSeconds)
-          : "Could not verify the code.",
-      );
+      onError(failureCopy(caught, "Could not verify the code."));
+    } finally {
+      attempt.finish(token);
     }
   }
 
-  async function resend() {
-    await withAuthTimeout(sendSignInOtp(mode.email));
-    onHint("A new code is on its way.");
-    onError("");
+  async function resend(): Promise<OtpResendResult> {
+    const token = attempt.begin("email-code-resend");
+    if (!token) throw new EmailAuthError("unavailable", "Another attempt is in progress.");
+    try {
+      await withAuthTimeout(sendSignInOtp(mode.email));
+      if (attempt.isCurrent(token)) onRetryAfter(null);
+      return {};
+    } catch (caught) {
+      if (caught instanceof EmailAuthError) onRetryAfter(caught.retryAfterSeconds);
+      throw caught;
+    } finally {
+      attempt.finish(token);
+    }
   }
 
   return (
@@ -418,42 +444,37 @@ function OtpStep({
         A 6-digit code is on its way to{" "}
         <span className="break-words font-medium text-foreground">{mode.email}</span>.
       </StepHeading>
-
       <div className="oz-fields">
         <OtpRail
           channel="email"
-          value={code}
-          onValueChange={(next) => {
-            setCode(next);
-            if (status === "error") onStatus("idle");
-          }}
+          value={codeProps.code}
+          onValueChange={onCodeChange}
           onComplete={verify}
-          status={status}
-          error={error}
-          hint={hint}
-          resend={{ seconds: 30, onResend: resend }}
+          resend={{ seconds: 30, retryAfterSeconds, onResend: resend }}
           onBack={onRestart}
           backLabel="Use a different email"
-          autoFocus
+          {...codeProps}
         />
-
         <Button
           type="button"
           size="lg"
-          disabled={code.length !== 6 || status === "verifying"}
-          loading={status === "verifying"}
+          disabled={codeProps.code.length !== 6 || attempt.pending}
+          loading={codeProps.status === "verifying"}
           statusLabels={{ pending: "Verifying…" }}
-          onClick={() => void verify(code)}
+          onClick={() => void verify(codeProps.code)}
           className="oz-action"
         >
           Verify and sign in
         </Button>
-        {/* Kept as an explicit control for keyboard users; the rail also
-          checks itself the moment the sixth digit lands. */}
         <span className="sr-only" aria-live="polite">
-          {status === "verifying" ? "Verifying the code" : ""}
+          {codeProps.status === "verifying" ? "Verifying the code" : ""}
         </span>
-        <button type="button" onClick={onBackToCredentials} className="oz-link text-sm">
+        <button
+          type="button"
+          onClick={onBackToCredentials}
+          disabled={attempt.pending}
+          className="oz-link oz-secondary-action text-sm"
+        >
           Back to sign in
         </button>
       </div>
@@ -461,44 +482,37 @@ function OtpStep({
   );
 }
 
-/* ---------------------------------------------------------------- TOTP step */
-
 function TotpStep({
+  attempt,
   email,
-  code,
-  setCode,
-  status,
-  error,
+  onCodeChange,
   onStatus,
   onError,
   onDone,
+  onBackupCode,
   onBackToCredentials,
-}: {
+  ...codeProps
+}: CodeStepProps & {
   email: string;
-  code: string;
-  setCode: (code: string) => void;
-  status: OtpStatus;
-  error: string;
-  onStatus: (status: OtpStatus) => void;
-  onError: (message: string) => void;
-  onDone: (email: string) => void;
-  onBackToCredentials: () => void;
+  onBackupCode: () => void;
 }) {
   async function verify(next: string) {
-    if (status === "verifying" || next.length !== 6) return;
+    if (next.length !== 6) return;
+    const token = attempt.begin("totp");
+    if (!token) return;
     onStatus("verifying");
     onError("");
     try {
       await withAuthTimeout(verifyTotpSignIn(next));
+      if (!attempt.isCurrent(token)) return;
       onStatus("success");
       onDone(email);
     } catch (caught) {
+      if (!attempt.isCurrent(token)) return;
       onStatus("error");
-      onError(
-        caught instanceof EmailAuthError
-          ? authFailureCopy(caught.reason, caught.retryAfterSeconds)
-          : "Could not verify the code.",
-      );
+      onError(failureCopy(caught, "Could not verify the code."));
+    } finally {
+      attempt.finish(token);
     }
   }
 
@@ -514,39 +528,114 @@ function TotpStep({
         ) : null}
         .
       </StepHeading>
-
       <div className="oz-fields">
         <OtpRail
           channel="authenticator"
-          value={code}
-          onValueChange={(next) => {
-            setCode(next);
-            if (status === "error") onStatus("idle");
-          }}
+          value={codeProps.code}
+          onValueChange={onCodeChange}
           onComplete={verify}
-          status={status}
-          error={error}
           resend={null}
           onBack={onBackToCredentials}
-          backLabel="Use password instead"
-          autoFocus
+          backLabel="Back"
+          {...codeProps}
         />
-
         <Button
           type="button"
           size="lg"
-          disabled={code.length !== 6 || status === "verifying"}
-          loading={status === "verifying"}
+          disabled={codeProps.code.length !== 6 || attempt.pending}
+          loading={codeProps.status === "verifying"}
           statusLabels={{ pending: "Verifying…" }}
-          onClick={() => void verify(code)}
+          onClick={() => void verify(codeProps.code)}
           className="oz-action"
         >
           Verify and sign in
         </Button>
-        <button type="button" onClick={onBackToCredentials} className="oz-link text-sm">
-          Back to sign in
+        <span className="sr-only" aria-live="polite">
+          {codeProps.status === "verifying" ? "Verifying the code" : ""}
+        </span>
+        <button
+          type="button"
+          onClick={onBackupCode}
+          disabled={attempt.pending}
+          className="oz-link oz-secondary-action text-sm"
+        >
+          Use a backup code
         </button>
       </div>
+    </div>
+  );
+}
+
+function BackupCodeStep({
+  attempt,
+  email,
+  onDone,
+  onBack,
+}: {
+  attempt: AuthAttemptController;
+  email: string;
+  onDone: (email: string) => void;
+  onBack: () => void;
+}) {
+  const [error, setError] = useState("");
+  const form = useForm<BackupCodeValues>({
+    resolver: zodResolver(backupCodeSchema),
+    defaultValues: { code: "" },
+  });
+
+  return (
+    <div className="oz-form">
+      <StepHeading title="Use a backup code">
+        Paste one of the codes you saved when you enabled two-factor sign-in.
+      </StepHeading>
+      <form
+        className="oz-fields"
+        onSubmit={form.handleSubmit(async ({ code }) => {
+          const token = attempt.begin("backup-code");
+          if (!token) return;
+          setError("");
+          try {
+            await withAuthTimeout(verifyBackupCode(code));
+            if (attempt.isCurrent(token)) onDone(email);
+          } catch (caught) {
+            if (attempt.isCurrent(token)) {
+              setError(failureCopy(caught, "Could not verify the backup code."));
+            }
+          } finally {
+            attempt.finish(token);
+          }
+        })}
+      >
+        <Input
+          id="totp-backup-code"
+          type="text"
+          autoComplete="one-time-code"
+          label="Backup code"
+          placeholder="Enter a saved backup code"
+          hint="Single-use. This code cannot be used again. Keep your remaining codes private."
+          error={form.formState.errors.code?.message}
+          {...form.register("code")}
+        />
+        <AuthFieldError>{error}</AuthFieldError>
+        <Button
+          type="submit"
+          size="lg"
+          disabled={attempt.pending}
+          loading={form.formState.isSubmitting}
+          statusLabels={{ pending: "Verifying…" }}
+          className="oz-action"
+        >
+          Verify backup code
+        </Button>
+        <button
+          type="button"
+          onClick={onBack}
+          disabled={attempt.pending}
+          className="oz-link oz-secondary-action text-sm"
+        >
+          Use authenticator code instead
+        </button>
+      </form>
     </div>
   );
 }

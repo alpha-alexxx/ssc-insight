@@ -227,15 +227,7 @@ function Card({ tool, select }: { tool: Tool; select: (device: Device) => void }
   const Drawing = drawings[tool.id];
   const device = tool.device;
   return (
-    <article
-      data-tool={tool.id}
-      onPointerEnter={(event) => {
-        if (event.pointerType !== "touch") replay();
-      }}
-      onFocus={(event) => {
-        if (event.target.matches(":focus-visible")) replay();
-      }}
-    >
+    <article data-tool={tool.id}>
       <div className="bento-art" ref={art} data-scene="0" aria-hidden="true">
         <svg
           viewBox="0 0 320 156"

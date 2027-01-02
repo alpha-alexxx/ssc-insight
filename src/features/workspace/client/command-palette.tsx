@@ -50,6 +50,8 @@ export interface CommandItem {
   keepOpen?: boolean;
   /** Fill the field with this instead of acting — a recent search. */
   setQuery?: string;
+  /** Already matched elsewhere (a server result), so the local filter must not drop it. */
+  matched?: boolean;
 }
 
 export interface CommandPaletteProps extends Omit<
@@ -84,6 +86,8 @@ export interface CommandPaletteProps extends Omit<
    * It lives inside the list, so the panel still eases to fit it.
    */
   children?: React.ReactNode;
+  /** More results are on their way: hold the spoken count until they settle. */
+  busy?: boolean;
 }
 
 type Phase = "closed" | "opening" | "open" | "closing";
@@ -113,7 +117,7 @@ const ROW = 40;
 const LIST_MAX = 352;
 const CHROME = 52 + 12 + 37; // header (52) + list padding (12) + footer (37)
 const FOCUS =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 const reducedQuery = "(prefers-reduced-motion: reduce)";
 const subscribeReduced = (onChange: () => void) => {
@@ -157,7 +161,7 @@ function match(text: string, query: string): number[] | null {
   return j >= q.length ? marks : null;
 }
 
-function rank(items: CommandItem[], query: string): Row[] {
+export function rankCommands(items: CommandItem[], query: string): Row[] {
   const q = query.trim();
   if (!q) return items.map((item) => ({ item, marks: [], score: 0 }));
   const rows: Row[] = [];
@@ -178,6 +182,9 @@ function rank(items: CommandItem[], query: string): Row[] {
       (item.description && match(item.description, q))
     ) {
       rows.push({ item, marks: [], score: 10 });
+    } else if (item.matched) {
+      // "Load more" and its like stay under the results they extend.
+      rows.push({ item, marks: [], score: item.keepOpen ? -1 : 5 });
     }
   }
   return rows.sort((a, b) => b.score - a.score);
@@ -424,6 +431,7 @@ export function CommandPalette({
   query: queryProp,
   onQueryChange,
   children,
+  busy = false,
   className = "",
   ...props
 }: CommandPaletteProps) {
@@ -467,6 +475,9 @@ export function CommandPalette({
 
   const triggerRef = React.useRef<HTMLButtonElement>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
+  const panelRef = React.useRef<HTMLDivElement>(null);
+  // A chosen command decides where focus goes next; only a dismissal hands it back.
+  const ranCommand = React.useRef(false);
   const listRef = React.useRef<HTMLDivElement>(null);
   const innerRef = React.useRef<HTMLDivElement>(null);
   const paneRef = React.useRef<HTMLDivElement>(null);
@@ -479,7 +490,7 @@ export function CommandPalette({
   const mounted = phase !== "closed";
   const page = stack[stack.length - 1];
   const pageItems = page ? page.items : items;
-  const rows = React.useMemo(() => rank(pageItems, query), [pageItems, query]);
+  const rows = React.useMemo(() => rankCommands(pageItems, query), [pageItems, query]);
   // The active row, kept in range as the results change.
   const current = Math.min(active, Math.max(0, rows.length - 1));
 
@@ -573,6 +584,43 @@ export function CommandPalette({
     setFrom(pillBox(showTrigger || trigger ? triggerRef.current : null));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fromState]);
+
+  // A controlled palette closes through its prop, so focus is handed back here.
+  const wasOpen = React.useRef(false);
+  React.useEffect(() => {
+    if (openProp === undefined) return;
+    if (openProp) {
+      wasOpen.current = true;
+      ranCommand.current = false;
+      return;
+    }
+    if (!wasOpen.current) return;
+    wasOpen.current = false;
+    if (ranCommand.current) return;
+    const back = returnFocus.current;
+    const target =
+      back && back !== document.body && document.contains(back) ? back : triggerRef.current;
+    target?.focus({ preventScroll: true });
+  }, [openProp]);
+
+  // Say how many results there are once the typing and any search have settled.
+  const [spoken, setSpoken] = React.useState({ query: "", text: "" });
+  const resultCount = rows.filter((row) => !row.item.keepOpen).length;
+  React.useEffect(() => {
+    const asked = query.trim();
+    if (!isOpen || !asked || busy) return;
+    const settle = window.setTimeout(
+      () =>
+        setSpoken({
+          query,
+          text: resultCount
+            ? `${resultCount} ${resultCount === 1 ? "result" : "results"}`
+            : "No results",
+        }),
+      500,
+    );
+    return () => window.clearTimeout(settle);
+  }, [busy, isOpen, query, resultCount]);
 
   // Folding back takes DURATION, however it was closed.
   React.useEffect(() => {
@@ -709,11 +757,13 @@ export function CommandPalette({
       window.location.assign(item.href);
       return;
     }
+    ranCommand.current = !item.keepOpen;
     const result = item.onSelect?.();
     if (!(result instanceof Promise)) {
       if (!item.keepOpen) setOpen(false);
       return;
     }
+    ranCommand.current = !item.keepOpen;
     setRun({ id: item.id, state: "pending" });
     try {
       await result;
@@ -726,6 +776,7 @@ export function CommandPalette({
       timer.current = window.setTimeout(() => setOpen(false), reduced ? 0 : 520);
     } catch {
       setRun(null);
+      ranCommand.current = false;
       if (item.keepOpen) return;
       rowRefs.current[i]?.animate(
         [
@@ -742,6 +793,20 @@ export function CommandPalette({
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.nativeEvent.isComposing) return;
+    if (e.key === "Tab") {
+      // Close and Retry are real buttons: Tab goes round the panel, never behind it.
+      const stops = [
+        ...(panelRef.current?.querySelectorAll<HTMLElement>("input, button:not([disabled])") ?? []),
+      ];
+      if (!stops.length) return;
+      e.preventDefault();
+      const at = stops.indexOf(document.activeElement as HTMLElement);
+      const next = (at + (e.shiftKey ? -1 : 1) + stops.length) % stops.length;
+      stops[next]?.focus({ preventScroll: true });
+      return;
+    }
+    // On a button the keys belong to that button; Escape still closes.
+    if (e.target !== inputRef.current && e.key !== "Escape") return;
     const moves: Record<string, number> = {
       ArrowDown: current + 1,
       ArrowUp: current - 1,
@@ -763,9 +828,6 @@ export function CommandPalette({
     } else if (e.key === "Backspace" && !query && stack.length) {
       e.preventDefault();
       go(-1, stack.slice(0, -1));
-    } else if (e.key === "Tab") {
-      // Focus stays in the field; the list is reached with the arrows.
-      e.preventDefault();
     }
   };
 
@@ -791,6 +853,7 @@ export function CommandPalette({
           }}
         />
         <div
+          ref={panelRef}
           role="dialog"
           aria-modal="true"
           aria-label="Command palette"
@@ -842,7 +905,7 @@ export function CommandPalette({
                   : "opacity 100ms ease-out",
             }}
           >
-            <div className="flex h-13 shrink-0 items-center gap-2.5 border-b border-border px-4">
+            <div className="flex h-13 shrink-0 items-center gap-2.5 border-b border-border px-4 transition-[border-color] has-[input:focus-visible]:border-ring motion-reduce:transition-none">
               <SearchIcon className="text-muted-foreground" />
               {/* Where you are, as a chip that opens in when you go into a list. */}
               <span
@@ -869,6 +932,7 @@ export function CommandPalette({
                   setActive(0);
                 }}
                 placeholder={page ? `Search ${page.title.toLowerCase()}…` : placeholder}
+                aria-label="Search workspace"
                 role="combobox"
                 aria-expanded="true"
                 aria-controls={`${id}-list`}
@@ -877,7 +941,17 @@ export function CommandPalette({
                 spellCheck={false}
                 className="h-full min-w-0 flex-1 bg-transparent text-[14.5px] text-foreground outline-none placeholder:text-muted-foreground"
               />
-              <Kbd>esc</Kbd>
+              <button
+                type="button"
+                aria-label="Close search"
+                onClick={() => setOpen(false)}
+                className="focus-ring -mr-2.5 grid size-11 shrink-0 cursor-pointer place-items-center rounded-[var(--radius-control)] text-muted-foreground transition-colors hover:text-foreground motion-reduce:transition-none"
+              >
+                <span aria-hidden="true" className="hidden sm:block">
+                  <Kbd>esc</Kbd>
+                </span>
+                <PlainIcon name="close" size={16} className="size-4 sm:hidden" />
+              </button>
             </div>
 
             <div
@@ -921,7 +995,6 @@ export function CommandPalette({
                 </div>
                 {empty && !children && (
                   <p
-                    role="status"
                     className="flex items-center px-3 text-[13px] text-muted-foreground"
                     style={{ height: ROW }}
                   >
@@ -934,6 +1007,10 @@ export function CommandPalette({
                 {children && <div>{children}</div>}
               </div>
             </div>
+
+            <span role="status" className="sr-only">
+              {spoken.query === query && !busy ? spoken.text : ""}
+            </span>
 
             <div className="flex h-9.25 shrink-0 items-center gap-4 border-t border-border px-4 text-xs text-muted-foreground">
               <span className="flex items-center gap-1.5">

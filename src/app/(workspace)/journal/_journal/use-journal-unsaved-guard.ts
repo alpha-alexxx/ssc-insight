@@ -1,6 +1,12 @@
-import { useEffect } from "react";
+import { useEffect, type RefObject } from "react";
+import { navigationDestination } from "@/features/workspace/client/navigation-intent";
 import { readJournalLocation, type JournalView } from "@/features/journal/location";
 import type { JournalPanel } from "./journal-panel";
+
+export type PendingLeave = {
+  proceed: () => void;
+  cancel?: () => void;
+};
 
 type UnsavedGuardInput = {
   dirty: boolean;
@@ -11,6 +17,9 @@ type UnsavedGuardInput = {
   focus: (focused: boolean) => void;
   select: (nextDate: string, id?: string, nextView?: JournalView, push?: boolean) => boolean;
   save: () => Promise<unknown>;
+  bypassRef: RefObject<boolean>;
+  onNavigateHref: (href: string) => void;
+  onRequestLeave: (request: PendingLeave) => void;
 };
 
 /**
@@ -18,7 +27,7 @@ type UnsavedGuardInput = {
  *
  * Internal Journal view links bypass the prompt because selection flows call
  * `select()`, which flushes the active save queue before changing route state.
- * Popstate replays URL state into the same guarded path.
+ * In-app navigation opens a themed Dialog instead of blocking `window.confirm`.
  */
 export function useJournalUnsavedGuard({
   dirty,
@@ -29,18 +38,25 @@ export function useJournalUnsavedGuard({
   focus,
   select,
   save,
+  bypassRef,
+  onNavigateHref,
+  onRequestLeave,
 }: UnsavedGuardInput) {
   useEffect(() => {
+    const hasUnsaved = dirty || letterDirty;
+
     const guard = (event: Event) => {
-      if (
-        (dirty || letterDirty) &&
-        !window.confirm("Leave the journal and lose unsaved changes?")
-      ) {
-        event.preventDefault();
-        event.stopPropagation();
+      if (!hasUnsaved || bypassRef.current) return;
+      const dest = navigationDestination();
+      event.preventDefault();
+      event.stopPropagation();
+      if (dest) {
+        onRequestLeave({ proceed: () => onNavigateHref(dest) });
       }
     };
+
     const click = (event: MouseEvent) => {
+      if (!hasUnsaved || bypassRef.current) return;
       const link = event.target instanceof Element ? event.target.closest("a") : null;
       if (
         !link ||
@@ -54,26 +70,32 @@ export function useJournalUnsavedGuard({
         link.href === location.href
       )
         return;
-      guard(event);
+      event.preventDefault();
+      event.stopPropagation();
+      const targetHref = link.getAttribute("href") ?? link.href;
+      onRequestLeave({ proceed: () => onNavigateHref(targetHref) });
     };
+
     const unload = (event: BeforeUnloadEvent) => {
-      if (dirty || letterDirty) {
+      if (hasUnsaved && !bypassRef.current) {
         event.preventDefault();
         event.returnValue = "";
       }
     };
+
     const back = () => {
       if (location.pathname !== "/journal") {
-        if (
-          (dirty || letterDirty) &&
-          !window.confirm("Leave the journal and lose unsaved changes?")
-        )
+        if (hasUnsaved && !bypassRef.current) {
+          const target = location.pathname + location.search + location.hash;
           history.forward();
+          onRequestLeave({ proceed: () => onNavigateHref(target) });
+        }
         return;
       }
       const next = readJournalLocation(location.search, today);
       select(next.date, next.collectionId, next.view, false);
     };
+
     const keydown = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !panel) focus(false);
       if ((event.ctrlKey || event.metaKey) && event.key === "s") {
@@ -81,6 +103,7 @@ export function useJournalUnsavedGuard({
         void save();
       }
     };
+
     if (sync) {
       window.addEventListener("popstate", back);
       document.addEventListener("click", click, true);
@@ -95,5 +118,17 @@ export function useJournalUnsavedGuard({
       window.removeEventListener("beforeunload", unload);
       window.removeEventListener("keydown", keydown);
     };
-  });
+  }, [
+    dirty,
+    letterDirty,
+    sync,
+    panel,
+    today,
+    focus,
+    select,
+    save,
+    bypassRef,
+    onNavigateHref,
+    onRequestLeave,
+  ]);
 }

@@ -41,7 +41,8 @@ const css = `
 .cal-hm-svg { display: block; max-width: 100%; overflow: visible; outline: none; }
 .cal-hm-lab { fill: var(--muted-foreground); font-family: inherit; }
 .cal-hm-col { animation: cal-hm-in .5s cubic-bezier(.22, .8, .24, 1) backwards; animation-delay: calc(var(--cal-hm-c, 0) * 14ms); }
-.cal-hm-cell { outline: none; cursor: pointer; stroke: transparent; stroke-width: 1; transition: stroke .12s ease; }
+.cal-hm-cell { outline: none; stroke: transparent; stroke-width: 1; transition: stroke .12s ease; }
+.cal-hm[data-interactive="true"] .cal-hm-cell { cursor: pointer; }
 .cal-hm-cell[data-on="true"] { stroke: var(--foreground); }
 .cal-hm-cell:focus-visible { stroke: var(--primary); stroke-width: 1.5; }
 .cal-hm-tip {
@@ -136,6 +137,7 @@ export function YearHeatmap({
   const svgRef = React.useRef<SVGSVGElement>(null);
   const [active, setActive] = React.useState<number | null>(null);
   const [tab, setTab] = React.useState<number | null>(null);
+  const interactive = Boolean(onCellSelect);
 
   const values = React.useMemo(() => heatmapValues(index), [index]);
 
@@ -245,6 +247,7 @@ export function YearHeatmap({
       ref={ref}
       className={`cal-hm ${className}`}
       data-animate={animate ? "true" : "false"}
+      data-interactive={interactive ? "true" : "false"}
       {...rest}
     >
       <style href="cal-heatmap" precedence="default">
@@ -262,9 +265,11 @@ export function YearHeatmap({
             width={gridW}
             height={gridH}
             viewBox={`0 0 ${gridW.toFixed(2)} ${gridH.toFixed(2)}`}
-            role="img"
-            aria-label={`Year of activity ending ${fmtDate(endMs)}: ${group(total)} ${word} in total, busiest day ${group(peak)}. Use the arrow keys to move between days.`}
-            onKeyDown={onKeyDown}
+            role={interactive ? "group" : "img"}
+            aria-label={`Year of activity ending ${fmtDate(endMs)}: ${group(total)} ${word} in total, busiest day ${group(peak)}.${
+              interactive ? " Use the arrow keys to move between days." : ""
+            }`}
+            onKeyDown={interactive ? onKeyDown : undefined}
           >
             {months.map((m) => (
               <text
@@ -306,20 +311,27 @@ export function YearHeatmap({
                       height={cell.toFixed(2)}
                       rx={Math.min(2.5, cell / 4).toFixed(2)}
                       fill={future ? "transparent" : RAMP[level(d.v)]}
-                      tabIndex={d.idx === tabIdx ? 0 : -1}
+                      role={interactive ? "button" : undefined}
+                      tabIndex={interactive ? (d.idx === tabIdx ? 0 : -1) : undefined}
                       aria-label={
-                        future
-                          ? `No data yet for ${fmtDate(d.ms)}`
-                          : `${group(d.v)} ${d.v === 1 ? unit : word} on ${fmtDate(d.ms)}. Activate to open the day.`
+                        interactive
+                          ? future
+                            ? `No data yet for ${fmtDate(d.ms)}`
+                            : `${group(d.v)} ${d.v === 1 ? unit : word} on ${fmtDate(d.ms)}. Activate to open the day.`
+                          : undefined
                       }
-                      aria-disabled={future || undefined}
-                      onMouseEnter={() => setActive(d.idx)}
-                      onFocus={() => {
-                        setActive(d.idx);
-                        setTab(d.idx);
-                      }}
-                      onBlur={() => setActive(null)}
-                      onClick={() => !future && onCellSelect?.(dateIso)}
+                      aria-disabled={interactive && future ? true : undefined}
+                      onMouseEnter={interactive ? () => setActive(d.idx) : undefined}
+                      onFocus={
+                        interactive
+                          ? () => {
+                              setActive(d.idx);
+                              setTab(d.idx);
+                            }
+                          : undefined
+                      }
+                      onBlur={interactive ? () => setActive(null) : undefined}
+                      onClick={() => interactive && !future && onCellSelect?.(dateIso)}
                     />
                   );
                 })}

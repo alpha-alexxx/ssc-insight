@@ -21,13 +21,14 @@ import {
  * import applies one.
  */
 export function useBackupImport({
-  download,
+  downloadSafetyCopy,
   refresh,
   onTargetApplied,
   setBusy,
   resetFile,
 }: {
-  download: (format: "json" | "csv") => Promise<boolean>;
+  /** Resolves false when the download failed; the caller shows why. */
+  downloadSafetyCopy: () => Promise<boolean>;
   refresh: () => Promise<void>;
   onTargetApplied: () => void;
   setBusy: (busy: boolean) => void;
@@ -143,13 +144,13 @@ export function useBackupImport({
   );
 
   const downloadSafetyBackup = useCallback(async () => {
-    const saved = await download("json");
+    const saved = await downloadSafetyCopy();
     if (!saved) return;
     setSafetyDownloaded(true);
     toast.success("Backup downloaded", {
       description: "Verify it in your downloads before replacing.",
     });
-  }, [download]);
+  }, [downloadSafetyCopy]);
 
   const resetImport = useCallback(() => {
     setBackupFile(null);

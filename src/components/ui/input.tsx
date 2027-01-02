@@ -12,6 +12,7 @@ import {
 import { Icon } from "@/components/ui/icon";
 import { IconDriveButton } from "@/components/ui/icon-drive";
 import {
+  DUR,
   EASE_OUT,
   INTERACTION_FOCUS,
   interactionIcon,
@@ -21,7 +22,7 @@ import {
 /* ─────────────────────────────────────────────────────────
  * INPUT: a one-line field
  *
- *   rest     a hairline pill; hover darkens the line
+ *   rest     a hairline box; hover darkens the line
  *   focus    the line turns to the ring with a 3px halo
  *   typing   a clear button folds in once there is text and
  *            folds away when it's gone (it hands focus back)
@@ -40,7 +41,7 @@ export interface InputProps extends Omit<React.InputHTMLAttributes<HTMLInputElem
   trailing?: React.ReactNode;
   /** A button that empties the field once it has text. */
   clearable?: boolean;
-  /** 28px or 36px tall. */
+  /** 28px or 36px tall; roomy density and phones raise both. */
   size?: FieldSize;
   /** Called with the new text on every change. */
   onValueChange?: (value: string) => void;
@@ -102,7 +103,7 @@ export function Input({
       <div
         ref={shakeRef}
         data-slot="input-control"
-        className={`${fieldSurface({ invalid: !!error, disabled })} ${sm ? "h-7 text-[16px] sm:text-[12.5px]" : "h-[var(--control-height)] text-[16px] sm:text-[13.5px]"}`}
+        className={`${fieldSurface({ invalid: !!error, disabled })} ${sm ? "h-[var(--field-height-sm)] text-[16px] sm:text-dense" : "h-[var(--field-height)] text-[16px] sm:text-body"}`}
       >
         {leading && (
           <span
@@ -127,7 +128,7 @@ export function Input({
             onChange?.(e);
             onValueChange?.(e.target.value);
           }}
-          className={`h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground/70 ${leading ? "pl-related" : "pl-control-x"} ${trailing || clearable ? "pr-attached" : "pr-control-x"} ${inputClassName}`}
+          className={`h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground ${leading ? "pl-related" : "pl-control-x"} ${trailing || clearable ? "pr-attached" : "pr-control-x"} ${inputClassName}`}
           {...props}
         />
         {clearable && (
@@ -136,10 +137,11 @@ export function Input({
             className="grid shrink-0"
             style={{
               gridTemplateColumns: showClear ? "1fr" : "0fr",
-              transition: reduced ? "none" : `grid-template-columns 320ms ${EASE_OUT}`,
+              transition: reduced ? "none" : `grid-template-columns ${DUR.view} ${EASE_OUT}`,
             }}
           >
-            <span className="min-w-0 overflow-hidden">
+            {/* Clipped sideways only, so the touch target can reach the field's full height. */}
+            <span className="min-w-0 overflow-x-clip">
               <IconDriveButton
                 tabIndex={showClear ? 0 : -1}
                 aria-hidden={!showClear}
@@ -149,7 +151,7 @@ export function Input({
                   setNativeValue(inner.current, "");
                   inner.current.focus();
                 }}
-                className={`mr-attached flex items-center justify-center rounded-full text-muted-foreground cursor-pointer hover:bg-accent hover:text-foreground ${sm ? "size-5" : "size-7"} ${INTERACTION_FOCUS}`}
+                className={`hit-area relative mr-attached flex items-center justify-center rounded-full text-muted-foreground cursor-pointer hover:bg-accent hover:text-foreground ${sm ? "size-5" : "size-7"} ${INTERACTION_FOCUS}`}
                 style={interactionIcon(showClear, reduced)}
               >
                 <Icon name="close" size={14} className="size-3.5" />

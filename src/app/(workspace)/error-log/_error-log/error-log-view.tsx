@@ -96,8 +96,17 @@ export const ErrorLogView = memo(function ErrorLogView({
   const pageCount = pageData?.pageCount ?? 1;
   const summary = [
     { label: "Total groups", value: stats?.total, tone: "text-foreground" },
-    { label: "Unresolved", value: stats?.unresolved, tone: "text-warning" },
-    { label: "Resolved", value: stats?.resolved, tone: "text-success" },
+    // A zero is not a state: only a real count takes a status colour.
+    {
+      label: "Unresolved",
+      value: stats?.unresolved,
+      tone: stats?.unresolved ? "text-warning" : "text-foreground",
+    },
+    {
+      label: "Resolved",
+      value: stats?.resolved,
+      tone: stats?.resolved ? "text-success" : "text-foreground",
+    },
   ];
   /** Only groups that can actually change state: resolved rows have nothing to resolve. */
   const resolvableSelected = useMemo(

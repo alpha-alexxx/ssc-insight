@@ -8,7 +8,7 @@ const ROOTS = ["src", "tests", "scripts", "tools"];
 const CODE = /\.(?:ts|tsx|mts|mjs|cjs)$/;
 const MODULE = /\.(?:ts|tsx|mts|mjs|cjs|css|json)$/;
 const APP_ENTRY =
-  /^src\/app\/(?:.*\/)?(?:page|layout|template|route|loading|error|global-error|not-found|default)\.tsx?$/;
+  /^src\/app\/(?:.*\/)?(?:page|layout|template|route|loading|error|global-error|not-found|default|robots|sitemap)\.tsx?$/;
 
 async function filesUnder(directory) {
   const files = [];

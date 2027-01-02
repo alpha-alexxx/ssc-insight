@@ -3,47 +3,33 @@
 import * as React from "react";
 import { PlainIcon } from "@/components/ui/icon";
 import { cn } from "@/components/ui/class-names";
-
-/**
- * The one-time-code step, adapted from Hyperblur's `auth-flow-otp-verify`.
- *
- * Kept whole: one real native input under a segmented rail (so `one-time-code`
- * autofill, paste-splitting and a single accessibility field all hold), digits
- * dropping into their slots, the caret in the slot you are on, the glowing bar
- * that glides to the next slot, the automatic check the moment the last digit
- * lands, the verifying sweep, the error shake, the success pill with its drawn
- * check, and the resend button with its depleting ring.
- *
- * Two deliberate departures from the original:
- *  1. No Text / Call / Email delivery switch. This provider emails a code and
- *     sends TOTP from an authenticator app — a channel picker would offer
- *     methods that do not exist. `channel` picks the copy, and an
- *     authenticator code has no resend affordance (nothing to resend).
- *  2. The parent owns the outcome. `status` and `error` come from the form that
- *     performs the network call, so the rail never claims a code was verified
- *     before the server said so, and the reset flow can use the same rail to
- *     capture a code it cannot check yet.
- */
+import { authFailureCopy, EmailAuthError } from "@/features/auth/email-client";
 
 export type OtpStatus = "idle" | "verifying" | "error" | "success";
-
 export type OtpChannel = "email" | "authenticator";
 
+export interface OtpResendResult {
+  retryAfterSeconds?: number | null;
+  sentAt?: number;
+}
+
 export interface OtpRailResend {
-  /** Seconds the resend button stays locked; the ring depletes over this. */
+  /** Product cooldown; a longer server Retry-After wins. */
   seconds: number;
-  onResend: () => void | Promise<void>;
+  /** Set after the server reports a rate limit for the current challenge. */
+  retryAfterSeconds?: number | null;
+  /** Persisted by the form if the code step is temporarily unmounted. */
+  sentAt?: number;
+  onResend: () => void | OtpResendResult | Promise<void | OtpResendResult>;
 }
 
 export interface OtpRailProps {
   value: string;
+  /** A real edit or a successful resend, never an automatic error dismissal. */
   onValueChange: (value: string) => void;
-  /** Runs once when the last digit lands. The parent decides what that means. */
   onComplete?: (code: string) => void;
   status?: OtpStatus;
-  /** The form's failure copy; shown in the rail's status line. */
   error?: React.ReactNode;
-  /** Idle copy under the rail, when there is nothing else to say. */
   hint?: React.ReactNode;
   resend?: OtpRailResend | null;
   channel: OtpChannel;
@@ -51,6 +37,8 @@ export interface OtpRailProps {
   onBack?: () => void;
   backLabel?: string;
   autoFocus?: boolean;
+  /** Keep a delivery/rate-limit failure distinct from an invalid code. */
+  invalid?: boolean;
   className?: string;
 }
 
@@ -165,6 +153,10 @@ const css = `
 }
 `;
 
+function digits(value: string) {
+  return value.replace(/\D/g, "");
+}
+
 export function OtpRail({
   value,
   onValueChange,
@@ -178,26 +170,54 @@ export function OtpRail({
   onBack,
   backLabel = "Go back",
   autoFocus = false,
+  invalid,
   className,
 }: OtpRailProps) {
   const id = React.useId();
   const inputRef = React.useRef<HTMLInputElement>(null);
-  const [focused, setFocused] = React.useState(false);
-  const [sending, setSending] = React.useState(false);
-  const seconds = resend?.seconds ?? 0;
-  // A fresh mount means a code was just sent, so the clock starts here; a
-  // successful resend restarts it in the handler below.
-  const [left, setLeft] = React.useState(seconds);
+  const resendRef = React.useRef<HTMLButtonElement>(null);
   const completeRef = React.useRef<string | null>(null);
+  const desiredCaret = React.useRef<number | null>(null);
+  const [focused, setFocused] = React.useState(false);
+  const [selection, setSelection] = React.useState({ start: 0, end: 0 });
+  const [sending, setSending] = React.useState(false);
+  const [resendError, setResendError] = React.useState("");
+  const [notice, setNotice] = React.useState("");
+  const seconds = resend?.seconds ?? 0;
+  const initialRetry = resend?.retryAfterSeconds ?? 0;
+  const sentAt = resend?.sentAt;
+  const hasResend = Boolean(resend);
+  const [duration, setDuration] = React.useState(Math.max(seconds, initialRetry));
+  const [deadline, setDeadline] = React.useState(() => (sentAt ?? Date.now()) + duration * 1000);
+  const [left, setLeft] = React.useState(duration);
+  const [ready, setReady] = React.useState(false);
+  const locked = status === "verifying" || status === "success";
 
-  const counting = Boolean(resend) && left > 0;
   React.useEffect(() => {
-    if (!counting) return;
-    const timer = window.setTimeout(() => setLeft((current) => Math.max(0, current - 1)), 1000);
+    if (!hasResend) return;
+    // Reset a newly sent/rate-limited clock after the prop update commits.
+    const timer = window.setTimeout(() => {
+      const next = Math.max(seconds, initialRetry);
+      setDuration(next);
+      setDeadline((sentAt ?? Date.now()) + next * 1000);
+      setLeft(next);
+      setReady(false);
+    }, 0);
     return () => window.clearTimeout(timer);
-  }, [counting, left]);
+  }, [sentAt, hasResend, seconds, initialRetry]);
 
-  // The code checks itself once the last digit lands — exactly once per value.
+  React.useEffect(() => {
+    if (!hasResend || deadline <= 0) return;
+    const update = () => {
+      const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      setLeft(remaining);
+      if (remaining === 0) setReady(true);
+    };
+    update();
+    const timer = window.setInterval(update, 500);
+    return () => window.clearInterval(timer);
+  }, [deadline, hasResend]);
+
   React.useEffect(() => {
     if (value.length < length) {
       completeRef.current = null;
@@ -208,75 +228,123 @@ export function OtpRail({
     onComplete?.(value);
   }, [value, length, onComplete]);
 
-  // A rejection shakes the rail, then hands the reader a clean field.
   React.useEffect(() => {
-    if (status !== "error") return;
-    completeRef.current = null;
-    const timer = window.setTimeout(() => {
-      onValueChange("");
-      inputRef.current?.focus();
-    }, 620);
-    return () => window.clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status]);
+    const input = inputRef.current;
+    if (desiredCaret.current === null || !input) return;
+    const caret = Math.min(desiredCaret.current, value.length);
+    input.setSelectionRange(caret, caret);
+    setSelection({ start: caret, end: caret });
+    desiredCaret.current = null;
+  }, [value]);
 
-  function onChange(event: React.ChangeEvent<HTMLInputElement>) {
-    if (status === "verifying" || status === "success") return;
-    const next = event.target.value.replace(/\D/g, "").slice(0, length);
+  function edit(next: string, caret: number) {
+    desiredCaret.current = Math.min(caret, next.length);
+    setResendError("");
+    setNotice("");
     onValueChange(next);
   }
 
-  async function handleResend() {
-    if (!resend || left > 0 || sending || status === "verifying" || status === "success") {
+  function onChange(event: React.ChangeEvent<HTMLInputElement>) {
+    if (locked || sending) return;
+    const raw = event.target.value;
+    const next = digits(raw).slice(0, length);
+    const rawCaret = event.target.selectionStart ?? raw.length;
+    const nextCaret = Math.min(digits(raw.slice(0, rawCaret)).length, next.length);
+    edit(next, nextCaret);
+  }
+
+  function onPaste(event: React.ClipboardEvent<HTMLInputElement>) {
+    if (locked || sending) {
+      event.preventDefault();
       return;
     }
+    event.preventDefault();
+    const input = event.currentTarget;
+    const start = input.selectionStart ?? value.length;
+    const end = input.selectionEnd ?? start;
+    const pasted = event.clipboardData.getData("text");
+    const before = value.slice(0, start);
+    const next = digits(before + pasted + value.slice(end)).slice(0, length);
+    const caret = Math.min(digits(before + pasted).length, next.length);
+    edit(next, caret);
+  }
+
+  function syncSelection(event: React.SyntheticEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    if (desiredCaret.current !== null) return;
+    setSelection({
+      start: input.selectionStart ?? input.value.length,
+      end: input.selectionEnd ?? input.value.length,
+    });
+  }
+
+  function restoreCodeFocus() {
+    const active = document.activeElement;
+    if (active === document.body || active === inputRef.current || active === resendRef.current) {
+      inputRef.current?.focus({ preventScroll: true });
+    }
+  }
+
+  function startCooldown(retryAfterSeconds?: number | null, requestedAt = Date.now()) {
+    const next = Math.max(seconds, retryAfterSeconds ?? 0);
+    setDuration(next);
+    setDeadline(requestedAt + next * 1000);
+    setLeft(next);
+    setReady(false);
+  }
+
+  async function handleResend() {
+    if (!resend || left > 0 || sending || locked) return;
     setSending(true);
+    setResendError("");
+    setNotice("");
     try {
-      await resend.onResend();
-      setLeft(resend.seconds);
+      const result = await resend.onResend();
+      startCooldown(result?.retryAfterSeconds, result?.sentAt);
       completeRef.current = null;
       onValueChange("");
-      inputRef.current?.focus();
-    } catch {
-      // The form owns the failure copy; the clock stays spent so a retry is one tap.
+      setNotice("A new code is on its way.");
+      restoreCodeFocus();
+    } catch (caught) {
+      setResendError(
+        caught instanceof EmailAuthError
+          ? authFailureCopy(caught.reason, caught.retryAfterSeconds)
+          : "Could not send another code. Check your connection and try again.",
+      );
+      if (caught instanceof EmailAuthError && caught.retryAfterSeconds !== null) {
+        startCooldown(caught.retryAfterSeconds);
+      }
+      /* A transport failure must not erase digits the reader has entered. */
     } finally {
       setSending(false);
     }
   }
 
-  const active = Math.min(value.length, length - 1);
+  const active = Math.min(focused ? selection.end : value.length, length - 1);
   const messageId = `${id}-message`;
-  const locked = status === "verifying" || status === "success";
-
-  const message =
-    status === "success"
+  const isInvalid = invalid ?? status === "error";
+  const message = resendError
+    ? resendError
+    : status === "success"
       ? "Verified. One moment…"
       : status === "error"
         ? (error ?? "That code isn't right. Try again.")
         : status === "verifying"
           ? "Checking the code…"
-          : (hint ??
+          : (notice ??
+            hint ??
             (channel === "email"
               ? "Paste the code or type it — it checks itself when complete."
               : "Type the 6-digit code from your authenticator app."));
-
-  const tone =
-    status === "error"
-      ? "error"
-      : status === "success"
-        ? "success"
-        : status === "verifying"
-          ? "pending"
-          : "idle";
-
+  const tone = resendError || status === "error" ? "error" : status;
   const circumference = 2 * Math.PI * 8.5;
-  const ratio = seconds > 0 ? Math.min(1, Math.max(0, left / seconds)) : 0;
+  const ratio = duration > 0 ? Math.min(1, Math.max(0, left / duration)) : 0;
 
   return (
     <div
       className={cn("flex flex-col", className)}
       onKeyDown={(event) => {
-        if (event.key === "Escape" && onBack) {
+        if (event.key === "Escape" && onBack && !sending && !locked) {
           event.preventDefault();
           onBack();
         }
@@ -285,11 +353,10 @@ export function OtpRail({
       <style href="lh-auth-otp" precedence="default">
         {css}
       </style>
-
       <div
         className="lh-otp-field"
         data-focus={focused ? "true" : "false"}
-        data-status={status}
+        data-status={tone}
         style={
           {
             "--lh-otp-n": length,
@@ -304,10 +371,14 @@ export function OtpRail({
             id={id}
             value={value}
             onChange={onChange}
-            onFocus={() => setFocused(true)}
+            onPaste={onPaste}
+            onSelect={syncSelection}
+            onFocus={(event) => {
+              setFocused(true);
+              syncSelection(event);
+            }}
             onBlur={() => setFocused(false)}
-            onClick={() => inputRef.current?.focus()}
-            readOnly={locked}
+            readOnly={locked || sending}
             autoFocus={autoFocus}
             autoComplete="one-time-code"
             inputMode="numeric"
@@ -315,18 +386,17 @@ export function OtpRail({
             maxLength={length}
             spellCheck={false}
             aria-label={`${length}-digit ${channel === "email" ? "emailed" : "authenticator"} code`}
-            aria-invalid={status === "error" || undefined}
+            aria-invalid={isInvalid || undefined}
             aria-describedby={messageId}
             className="absolute inset-0 z-20 h-full w-full cursor-text bg-transparent text-[16px] text-transparent caret-transparent opacity-[0.01] outline-none"
           />
-
-          {/* The rail the reader sees; the input above it is the only field. */}
           <div aria-hidden="true" className="lh-otp-rail">
             {Array.from({ length }, (_, i) => {
               const char = value[i];
               const isActive = focused && i === active && status !== "success";
+              const selected = focused && i >= selection.start && i < selection.end;
               return (
-                <span key={i} className="lh-otp-slot">
+                <span key={i} className={cn("lh-otp-slot", selected && "bg-accent")}>
                   {char ? (
                     <span key={`${i}-${char}`} className="lh-otp-digit">
                       {char}
@@ -356,13 +426,16 @@ export function OtpRail({
           data-tone={tone}
           className={cn(
             "mt-related flex min-h-[1.35rem] items-center gap-attached text-[12.5px] leading-snug",
-            tone === "error" && "text-destructive",
+            tone === "error" && "oz-error-inline text-destructive",
             tone === "success" && "text-success",
-            (tone === "idle" || tone === "pending") && "text-muted-foreground",
+            (tone === "idle" || tone === "verifying") && "text-muted-foreground",
           )}
         >
           {message}
         </p>
+        <span className="sr-only" aria-live="polite" aria-atomic="true">
+          {ready ? "Resend is now available." : ""}
+        </span>
       </div>
 
       <div className="mt-region flex flex-wrap items-center justify-between gap-grouped border-t border-border pt-region">
@@ -370,7 +443,8 @@ export function OtpRail({
           <button
             type="button"
             onClick={onBack}
-            className="cursor-pointer text-xs font-medium text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground"
+            disabled={sending || locked}
+            className="oz-secondary-action cursor-pointer text-xs font-medium text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground disabled:cursor-default disabled:opacity-50"
           >
             {backLabel}
           </button>
@@ -380,9 +454,11 @@ export function OtpRail({
 
         {resend ? (
           <button
+            ref={resendRef}
             type="button"
             onClick={handleResend}
-            disabled={left > 0 || sending || status === "success"}
+            disabled={left > 0 || sending || locked}
+            aria-describedby={messageId}
             className="inline-flex h-8 cursor-pointer items-center gap-related rounded-full pr-control-x pl-attached text-xs font-medium text-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent disabled:cursor-default disabled:text-muted-foreground disabled:hover:bg-transparent"
           >
             <span className="relative grid size-6 place-items-center" aria-hidden="true">
@@ -404,7 +480,7 @@ export function OtpRail({
                 {left > 0 ? left : "↻"}
               </span>
             </span>
-            {sending ? "Sending…" : left > 0 ? "Resend soon" : "Resend code"}
+            {sending ? "Sending…" : left > 0 ? `Resend in ${left}s` : "Resend code"}
           </button>
         ) : null}
       </div>

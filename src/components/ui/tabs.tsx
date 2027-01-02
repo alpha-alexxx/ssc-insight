@@ -3,8 +3,9 @@
 import * as React from "react";
 import { NumberRoll } from "@/components/ui/number-roll";
 import {
+  DUR,
+  DUR_MS,
   EASE_OUT,
-  EASE_THROW,
   INTERACTION_FOCUS,
   useInteractionReducedMotion,
 } from "@/components/ui/ui-interaction-motion";
@@ -12,10 +13,10 @@ import {
 /* ─────────────────────────────────────────────────────────
  * TABS: views of one thing, side by side
  *
- *   pick     the indicator (an underline, or a pill) is thrown to
+ *   pick     the indicator (an underline, or a raised tab) moves to
  *            the new tab while its width eases to the label
  *   panel    the new panel slides in from the side you moved
- *            toward, out of a blur, as the old one leaves the other
+ *            toward as the old one leaves the other
  *            way; the box eases to the new panel's height
  *   count    a tab's count rolls when it changes
  *   keys     arrows move and select, Home/End jump; the tablist
@@ -83,7 +84,7 @@ export function Tabs({
 
   React.useEffect(() => {
     if (!leaving) return;
-    const timer = window.setTimeout(() => setLeaving(null), 260);
+    const timer = window.setTimeout(() => setLeaving(null), DUR_MS.view);
     return () => window.clearTimeout(timer);
   }, [leaving]);
 
@@ -135,17 +136,17 @@ export function Tabs({
     if (!el || !leaving) return;
     leavingRef.current?.animate(
       [
-        { opacity: 1, transform: "none", filter: "blur(0px)" },
-        { opacity: 0, transform: `translateX(${-leaving.dir * 20}px)`, filter: "blur(4px)" },
+        { opacity: 1, transform: "none" },
+        { opacity: 0, transform: `translateX(${-leaving.dir * 0.5}rem)` },
       ],
-      { duration: 200, easing: EASE_OUT, fill: "forwards" },
+      { duration: DUR_MS.exit, easing: EASE_OUT, fill: "forwards" },
     );
     el.animate(
       [
-        { opacity: 0, transform: `translateX(${dir * 20}px)`, filter: "blur(4px)" },
-        { opacity: 1, transform: "none", filter: "blur(0px)" },
+        { opacity: 0, transform: `translateX(${dir * 0.5}rem)` },
+        { opacity: 1, transform: "none" },
       ],
-      { duration: 380, easing: EASE_OUT },
+      { duration: DUR_MS.view, easing: EASE_OUT },
     );
   }, [leaving, dir]);
 
@@ -183,11 +184,11 @@ export function Tabs({
           role="tablist"
           aria-label={label}
           onKeyDown={onKeyDown}
-          className={`relative flex w-max items-center ${pills ? "gap-1 rounded-full bg-muted p-1" : "gap-5 px-1"}`}
+          className={`relative flex w-max items-center ${pills ? "gap-1 rounded-[var(--radius-panel)] bg-muted p-1" : "gap-5 px-1"}`}
         >
           <span
             aria-hidden="true"
-            className={`pointer-events-none absolute left-0 ${pills ? "top-1 bottom-1 rounded-full bg-background shadow-[0_0_0_1px_var(--border)]" : "bottom-0 h-[2px] rounded-full bg-foreground"}`}
+            className={`pointer-events-none absolute left-0 ${pills ? "top-1 bottom-1 rounded-[var(--radius-control)] bg-background shadow-[0_0_0_1px_var(--border)]" : "bottom-0 h-[2px] rounded-full bg-foreground"}`}
             style={{
               transform: `translateX(${mark?.x ?? 0}px)`,
               width: mark?.w ?? 0,
@@ -195,7 +196,7 @@ export function Tabs({
               transition:
                 reduced || !ready
                   ? "none"
-                  : `transform 440ms ${EASE_THROW}, width 400ms ${EASE_OUT}, opacity 200ms ${EASE_OUT}`,
+                  : `transform ${DUR.view} ${EASE_OUT}, width ${DUR.view} ${EASE_OUT}, opacity ${DUR.quick} ${EASE_OUT}`,
             }}
           />
           {items.map((item) => {
@@ -212,8 +213,10 @@ export function Tabs({
                 disabled={item.disabled}
                 data-tab={item.value}
                 onClick={() => pick(item.value)}
-                className={`relative z-10 flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[13px] font-medium cursor-pointer transition-colors duration-200 disabled:cursor-default disabled:opacity-40 [&_svg]:size-3.5 ${
-                  pills ? "h-7 rounded-full px-3" : "h-10 rounded-[var(--radius-control)]"
+                className={`hit-area-y relative z-10 flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[13px] font-medium cursor-pointer transition-colors duration-[var(--dur-quick)] disabled:cursor-default disabled:opacity-40 [&_svg]:size-3.5 ${
+                  pills
+                    ? "h-7 pointer-coarse:h-9 rounded-[var(--radius-control)] px-3"
+                    : "h-10 pointer-coarse:h-11 rounded-[var(--radius-control)]"
                 } ${on ? "text-foreground" : "text-muted-foreground hover:text-foreground"} ${INTERACTION_FOCUS}`}
               >
                 {item.icon}
@@ -235,13 +238,15 @@ export function Tabs({
           className="relative overflow-hidden"
           style={{
             height: height ?? undefined,
-            transition: reduced ? "none" : `height 380ms ${EASE_OUT}`,
+            transition: reduced ? "none" : `height ${DUR.view} ${EASE_OUT}`,
           }}
         >
           {leaving && (
             <div
               key={leaving.key}
               aria-hidden="true"
+              // A copy on its way out: nothing in it may take focus or a press.
+              inert
               className="pointer-events-none absolute inset-x-0 top-0 pt-4"
               ref={leavingRef}
             >
@@ -254,7 +259,7 @@ export function Tabs({
             role="tabpanel"
             aria-labelledby={`${baseId}-tab-${shown}`}
             tabIndex={0}
-            className="pt-4 outline-none"
+            className="rounded-[var(--radius-control)] pt-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           >
             {active?.content}
           </div>

@@ -4,7 +4,6 @@ import Link from "next/link";
 import { Panel } from "@/features/analytics/client/dashboard-panels";
 import { PlainIcon } from "@/components/ui/icon";
 import { Button } from "@/components/ui/button";
-import { MetricCard, MetricGrid } from "@/components/ui/metric-card";
 import { CategoryChip } from "@/features/study-plan/client/plan-shared";
 import { longDate, shortDate } from "@/platform/format";
 import { cn } from "@/components/ui/class-names";
@@ -21,7 +20,10 @@ import {
 } from "@/features/study-plan/view-model";
 
 type PlanApi = {
-  updateTask: (key: string, patch: { completed: boolean }) => void | Promise<void>;
+  updateTask: (
+    key: string,
+    patch: { completed: boolean },
+  ) => void | boolean | Promise<void | boolean>;
 };
 
 export type PlanWithToday = PlanPayload & { today: string };
@@ -109,7 +111,7 @@ export function TodayFocusPanel({
                           completed: !task.completed,
                         })
                       }
-                      className={`flex size-4.5 shrink-0 items-center justify-center rounded-[var(--radius-sm)] border transition-colors ${
+                      className={`relative flex size-4.5 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] border outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring after:pointer-events-auto after:absolute after:-inset-3 after:hidden after:content-[''] [@media(pointer:coarse)]:after:block ${
                         task.completed
                           ? "border-success bg-success/10 text-success"
                           : "border-border bg-card hover:border-foreground"
@@ -129,7 +131,7 @@ export function TodayFocusPanel({
                       type="button"
                       aria-label={`Open ${task.name}`}
                       onClick={() => openTask(task)}
-                      className="shrink-0 text-muted-foreground transition-colors hover:text-primary"
+                      className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-primary focus-visible:ring-2 focus-visible:ring-ring [@media(pointer:coarse)]:size-11"
                     >
                       <PlainIcon name="chevronRight" size={14} />
                     </button>
@@ -257,41 +259,39 @@ function PipelineProgressSection({
         </h3>
       </div>
       <div>
-        <MetricGrid cols={3}>
-          <MetricCard
-            size="sm"
-            label="Done"
-            icon="success"
-            accent="success"
-            value={stats.completedAssignments}
-            hint={`${stats.completionPct}% of all scheduled assignments`}
-            pct={stats.completionPct / 100}
-            aria={`Done: ${stats.completedAssignments} assignments. ${stats.completionPct}% of the plan complete.`}
-          />
-          <MetricCard
-            size="sm"
-            label="Left"
-            icon="file"
-            accent="chart-2"
-            value={stats.totalAssignments - stats.completedAssignments}
-            hint={
-              todayStats
+        {/* Quiet ruled stat strip instead of nested MetricCards inside the pipeline card. */}
+        <dl
+          aria-label="Study plan progress summary"
+          className="grid grid-cols-1 divide-y divide-border overflow-hidden rounded-[var(--radius-card)] bg-background shadow-[inset_0_0_0_1px_var(--border)] sm:grid-cols-3 sm:divide-x sm:divide-y-0"
+        >
+          <div className="min-w-0 px-grouped py-related">
+            <dt className="truncate text-xs text-muted-foreground">Done</dt>
+            <dd className="mt-attached font-serif text-lg font-semibold leading-none tracking-[-0.02em] tabular-nums text-success">
+              {stats.completedAssignments}
+            </dd>
+            <dd className="mt-attached truncate text-xs text-muted-foreground">
+              {stats.completionPct}% of scheduled
+            </dd>
+          </div>
+          <div className="min-w-0 px-grouped py-related">
+            <dt className="truncate text-xs text-muted-foreground">Left</dt>
+            <dd className="mt-attached font-serif text-lg font-semibold leading-none tracking-[-0.02em] tabular-nums text-foreground">
+              {stats.totalAssignments - stats.completedAssignments}
+            </dd>
+            <dd className="mt-attached truncate text-xs text-muted-foreground">
+              {todayStats
                 ? `${todayStats.completed}/${todayStats.total} on day ${todayPlan?.day}`
-                : "Nothing scheduled today"
-            }
-            aria={`Left: ${stats.totalAssignments - stats.completedAssignments} assignments to go.`}
-          />
-          <MetricCard
-            size="sm"
-            label="Plan day"
-            icon="calendar"
-            accent="primary"
-            value={`${todayPlan?.day ?? "—"}/50`}
-            hint="Of the 50-day schedule"
-            pct={todayPlan ? todayPlan.day / 50 : null}
-            aria={`Plan day: ${todayPlan?.day ?? "—"} of 50.`}
-          />
-        </MetricGrid>
+                : "Nothing today"}
+            </dd>
+          </div>
+          <div className="min-w-0 px-grouped py-related">
+            <dt className="truncate text-xs text-muted-foreground">Plan day</dt>
+            <dd className="mt-attached font-serif text-lg font-semibold leading-none tracking-[-0.02em] tabular-nums text-primary">
+              {todayPlan?.day ?? "—"}/50
+            </dd>
+            <dd className="mt-attached truncate text-xs text-muted-foreground">50-day schedule</dd>
+          </div>
+        </dl>
         {/* Mobile: stacked list — the chevron strip truncates to a few
             characters per phase at phone widths. */}
         <div

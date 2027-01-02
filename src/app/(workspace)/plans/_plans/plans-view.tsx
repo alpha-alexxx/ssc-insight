@@ -363,11 +363,13 @@ export function PlansView({
                           onDeleteItem={async (item) => {
                             try {
                               await deleteItem(plan.id, item.id);
-                              toast.success("Row removed", { description: item.title });
+                              toast.success("Schedule row deleted", { description: item.title });
+                              return true;
                             } catch (cause) {
-                              toast.error("Couldn't delete the row", {
+                              toast.error("Couldn't delete the schedule row", {
                                 description: cause instanceof Error ? cause.message : undefined,
                               });
+                              return false;
                             }
                           }}
                         />
@@ -439,7 +441,7 @@ export function PlansView({
         onSubmit={saveItem}
         onDelete={async (planId, itemId) => {
           await deleteItem(planId, itemId);
-          toast.success("Row removed");
+          toast.success("Schedule row deleted");
         }}
       />
 

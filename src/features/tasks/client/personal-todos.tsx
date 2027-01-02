@@ -655,7 +655,7 @@ export function PersonalTodos({
                         <PlainIcon name="plus" size={14} /> Add
                       </Button>
                     ) : (
-                      <Button disabled={busy || !title.trim()}>
+                      <Button type="submit" disabled={busy || !title.trim()}>
                         <PlainIcon name="plus" size={16} />
                         Add todo
                       </Button>
@@ -730,7 +730,9 @@ export function PersonalTodos({
                       required
                       className="flex-1"
                     />
-                    <Button disabled={busy || !groupName.trim()}>Create group</Button>
+                    <Button type="submit" disabled={busy || !groupName.trim()}>
+                      Create group
+                    </Button>
                   </form>
                   {data?.groups.map((g) => (
                     <GroupRow
@@ -1487,7 +1489,9 @@ export function PersonalTodos({
                 >
                   Cancel
                 </Button>
-                <Button disabled={busy}>Reschedule</Button>
+                <Button type="submit" disabled={busy}>
+                  Reschedule
+                </Button>
               </DialogFooter>
             </form>
           </DialogContent>

@@ -44,7 +44,7 @@ import {
 } from "@/platform/mock-form-draft";
 import { ExtractionReview } from "@/features/attempts/client/extraction-review";
 import { SideSummaryPanel } from "./side-summary-panel";
-import { MockDetailsStep } from "./steps/mock-details-step";
+import { MockDetailsStep, type MockDetailsErrorKey } from "./steps/mock-details-step";
 import { SubjectResultsStep } from "./steps/subject-results-step";
 import { AdditionalResultsStep } from "./steps/additional-results-step";
 import { ReviewSaveStep } from "./steps/review-save-step";
@@ -206,8 +206,18 @@ export function MockFormV2({
   const [warnings, setWarnings] = useState<string[]>([]);
   const [importVersion, setImportVersion] = useState(0);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<MockDetailsErrorKey, string>>>({});
   const [duplicateReviewed, setDuplicateReviewed] = useState(false);
   const errorRef = useRef<HTMLDivElement>(null);
+  const formWrapRef = useRef<HTMLDivElement>(null);
+  const clearFieldError = (key: MockDetailsErrorKey) => {
+    setFieldErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
   const [aiStatus, setAiStatus] = useState<AiStatus | null>(null);
   const [aiStatusChecked, setAiStatusChecked] = useState(false);
   const [aiDraft, setAiDraft] = useState<ExtractionDraft | null>(null);
@@ -384,6 +394,7 @@ export function MockFormV2({
     setMode("form");
     setDuplicateReviewed(false);
     setError("");
+    setFieldErrors({});
     markDirty();
   }
   // Runs once per mount; the deps intentionally mirror the initial state.
@@ -476,13 +487,43 @@ export function MockFormV2({
           markDirty();
         }}
         onDuplicateReviewed={markDirty}
+        errors={fieldErrors}
+        onClearError={clearFieldError}
       />
     ),
     validate: () => {
-      if (!values.name.trim()) return "Give the mock a name so you can find it later.";
-      if (platformChoice === "other" && !values.platform.trim())
-        return "Name the platform, or pick one of the listed ones.";
-      if (!isIsoDate(date)) return "Choose the date you attempted this mock.";
+      const nextErrors: Partial<Record<MockDetailsErrorKey, string>> = {};
+      if (!values.name.trim()) nextErrors.name = "Give the mock a name so you can find it later.";
+      if (!platformChoice) {
+        nextErrors.platform = "Choose the platform you took this mock on.";
+      } else if (platformChoice === "other" && !values.platform.trim()) {
+        nextErrors.otherPlatform = "Name the platform, or pick one of the listed ones.";
+      } else if (!values.platform.trim()) {
+        nextErrors.platform = "Choose the platform you took this mock on.";
+      }
+      if (!isIsoDate(date)) nextErrors.date = "Choose the date you attempted this mock.";
+
+      setFieldErrors(nextErrors);
+      const firstKey = (["name", "platform", "otherPlatform", "date"] as const).find(
+        (key) => nextErrors[key],
+      );
+      if (firstKey) {
+        requestAnimationFrame(() => {
+          if (firstKey === "platform") {
+            formWrapRef.current
+              ?.querySelector<HTMLElement>('[data-field-anchor="platform"] button')
+              ?.focus();
+          } else {
+            const idMap: Record<Exclude<MockDetailsErrorKey, "platform">, string> = {
+              name: "mock-name",
+              otherPlatform: "mock-other-platform",
+              date: "mock-date",
+            };
+            document.getElementById(idMap[firstKey])?.focus();
+          }
+        });
+        return nextErrors[firstKey]!;
+      }
       return null;
     },
   };
@@ -502,8 +543,16 @@ export function MockFormV2({
     ),
     validate: () => {
       const over = values.subjects.find((s) => s.correct + s.incorrect > s.questions);
-      if (over)
-        return `${SUBJECTS[over.subjectId].name}: correct + incorrect cannot exceed the questions attempted.`;
+      if (over) {
+        requestAnimationFrame(() => {
+          const row = formWrapRef.current?.querySelector<HTMLElement>(
+            `[data-subject-row="${over.subjectId}"]`,
+          );
+          const target = row?.querySelector<HTMLElement>("input, button, [tabindex='0']") ?? row;
+          target?.focus();
+        });
+        return `${SUBJECTS[over.subjectId].name}: correct + incorrect cannot exceed ${over.questions} questions.`;
+      }
       return null;
     },
   };
@@ -725,6 +774,7 @@ export function MockFormV2({
                 setWarnings([]);
                 setDuplicateReviewed(false);
                 setError("");
+                setFieldErrors({});
                 draftDirty.current = false;
               }}
             >
@@ -770,10 +820,20 @@ export function MockFormV2({
           steps card takes the full content width — a bare flex row here would
           let the (empty, mobile) summary wrapper reserve gap-8 of dead space. */}
       <div className="lg:flex lg:items-start lg:gap-8">
-        <div className="min-w-0 lg:flex-1">
+        <div ref={formWrapRef} className="min-w-0 lg:flex-1">
           <StepsForm
             steps={steps}
             onSubmit={save}
+            onStepChange={() => {
+              setFieldErrors({});
+              requestAnimationFrame(() => {
+                const heading = formWrapRef.current?.querySelector<HTMLElement>("form h2");
+                if (heading) {
+                  heading.setAttribute("tabindex", "-1");
+                  heading.focus({ preventScroll: false });
+                }
+              });
+            }}
             submitLabels={{
               idle: duplicateReviewed ? "Save repeat mock" : attempt ? "Update mock" : "Save mock",
               pending: "Saving…",

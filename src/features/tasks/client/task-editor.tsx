@@ -100,6 +100,7 @@ export function TaskEditorForm({
   const [groupForm, setGroupForm] = useState<string | null>(null);
   const [groupBusy, setGroupBusy] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [dateValid, setDateValid] = useState(true);
   const [groupError, setGroupError] = useState("");
   const [localError, setLocalError] = useState("");
   const locked = busy || saving || groupBusy;
@@ -130,8 +131,9 @@ export function TaskEditorForm({
       setLocalError("Give the task a title before saving.");
       return;
     }
-    if (!date) {
-      setLocalError("Choose a due date before saving.");
+    if (!date || !dateValid) {
+      setLocalError("Choose a valid due date before saving.");
+      requestAnimationFrame(() => document.getElementById("task-due-date")?.focus());
       return;
     }
     if (urlProblem) {
@@ -289,9 +291,14 @@ export function TaskEditorForm({
       />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <DatePicker
+          id="task-due-date"
           label="Due date"
-          value={date}
+          value={date || null}
           disabled={locked}
+          onValidityChange={(valid) => {
+            setDateValid(valid);
+            if (valid) setLocalError("");
+          }}
           onValueChange={(value) => {
             setDate(value ?? "");
             setLocalError("");

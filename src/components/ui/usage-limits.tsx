@@ -61,13 +61,13 @@ export interface UsageLimitsProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 const EASE = "cubic-bezier(0.16,1,0.3,1)";
-const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
+const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const COLORS = [
   "var(--chart-1, var(--primary))",
-  "var(--chart-4, #8b6fe8)",
-  "var(--chart-3, #1baf7a)",
-  "var(--chart-2, #e8743b)",
-  "var(--chart-5, #e0a21b)",
+  "var(--chart-4)",
+  "var(--chart-3)",
+  "var(--chart-2)",
+  "var(--chart-5)",
 ];
 const compact = (n: number, locales?: string | string[]) =>
   new Intl.NumberFormat(locales, {
@@ -89,7 +89,7 @@ const useReducedMotion = () =>
     () => false,
   );
 
-const tone = (share: number) => (share >= 1 ? "bg-red-500" : share >= 0.8 ? "bg-amber-500" : "");
+const tone = (share: number) => (share >= 1 ? "bg-destructive" : share >= 0.8 ? "bg-warning" : "");
 
 /** "Resets in 2 h 46 min" under a day away, the minutes rolling down; "Resets Tue 3:00 pm" further out. */
 function Resets({
@@ -197,9 +197,9 @@ export function UsageLimits({
               <span
                 className={
                   full
-                    ? "font-medium text-red-600 dark:text-red-400"
+                    ? "font-medium text-destructive"
                     : contextShare >= 0.8
-                      ? "font-medium text-amber-600"
+                      ? "font-medium text-warning"
                       : "font-medium text-foreground"
                 }
               >
@@ -320,16 +320,16 @@ export function UsageLimits({
                     )}
                     <span className="flex items-baseline">
                       {reached && (
-                        <span className="whitespace-nowrap pr-1.5 font-medium text-red-600 dark:text-red-400">
+                        <span className="whitespace-nowrap pr-1.5 font-medium text-destructive">
                           Limit reached
                         </span>
                       )}
                       <span
                         className={`min-w-[2.6em] text-right font-medium tabular-nums ${
                           reached
-                            ? "text-red-600 dark:text-red-400"
+                            ? "text-destructive"
                             : share >= 0.8
-                              ? "text-amber-600"
+                              ? "text-warning"
                               : "text-foreground"
                         }`}
                       >

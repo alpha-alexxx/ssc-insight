@@ -43,6 +43,10 @@ export interface ImageViewerProps {
     viewer?: string;
     showGuides?: string;
     hideGuides?: string;
+    panLeft?: string;
+    panRight?: string;
+    panUp?: string;
+    panDown?: string;
   };
   className?: string;
 }
@@ -58,6 +62,22 @@ const EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
 const reducedQuery = "(prefers-reduced-motion: reduce)";
 const reducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia(reducedQuery).matches;
+
+/** Aim a spring, or with reduced motion be there at once. */
+const glide = (spring: Spring, to: number) => (reducedMotion() ? spring.jump(to) : spring.set(to));
+/** Give a spring a shove, or with reduced motion leave it alone. */
+const nudge = (spring: Spring, velocity: number) => {
+  if (!reducedMotion()) spring.push(velocity);
+};
+
+/** How far one press of a pan button or arrow key moves a zoomed image, as a share of the window. */
+const PAN_STEP = 0.2;
+const PAN = [
+  { key: "panLeft", icon: "arrowLeft", label: "Pan left", x: 1, y: 0 },
+  { key: "panUp", icon: "arrowUp", label: "Pan up", x: 0, y: 1 },
+  { key: "panDown", icon: "arrowDown", label: "Pan down", x: 0, y: -1 },
+  { key: "panRight", icon: "arrowRight", label: "Pan right", x: -1, y: 0 },
+] as const;
 
 function AlignmentGuides() {
   const lines = [2, 4, 3];
@@ -166,6 +186,7 @@ export function ImageViewer({
   } | null>(null);
   const [closing, setClosing] = React.useState(false);
   const [guides, setGuides] = React.useState(false);
+  const [zoomed, setZoomed] = React.useState(false);
 
   const dialog = React.useRef<HTMLDivElement>(null);
   const backdrop = React.useRef<HTMLDivElement>(null);
@@ -288,6 +309,7 @@ export function ImageViewer({
           : "";
     });
     if (shade.current) shade.current.style.opacity = String(1 - lift);
+    setZoomed(sp.zoom.get() > 1.01);
     if (zoomText.current) zoomText.current.textContent = `${Math.round(sp.zoom.get() * 100)}%`;
   }, []);
 
@@ -346,7 +368,7 @@ export function ImageViewer({
     const sp = springs.current;
     if (!sp || l.index === view.index) return;
     l.index = view.index;
-    sp.strip.set(-view.index * (view.vw + GAP));
+    glide(sp.strip, -view.index * (view.vw + GAP));
     sp.zoom.jump(1);
     sp.x.jump(0);
     sp.y.jump(0);
@@ -359,7 +381,7 @@ export function ImageViewer({
       if (!v) return v;
       const next = Math.max(0, Math.min(v.items.length - 1, v.index + dir));
       if (next === v.index) {
-        springs.current?.strip.push(dir * -900);
+        if (springs.current) nudge(springs.current.strip, dir * -900);
         return v;
       }
       return { ...v, index: next };
@@ -412,6 +434,12 @@ export function ImageViewer({
     });
   }, [closing, view]);
 
+  // The pan buttons leave when the image is whole again; focus must not leave with them.
+  React.useEffect(() => {
+    if (view && !zoomed && document.activeElement === document.body)
+      dialog.current?.focus({ preventScroll: true });
+  }, [view, zoomed]);
+
   // Keep the layout right when the window changes size.
   React.useEffect(() => {
     if (!view) return;
@@ -446,9 +474,9 @@ export function ImageViewer({
     const nx = Math.max(-b.x, Math.min(b.x, sp.x.getTarget() + (px - cx) * (1 - z1 / z0)));
     const ny = Math.max(-b.y, Math.min(b.y, sp.y.getTarget() + (py - cy) * (1 - z1 / z0)));
     if (animate) {
-      sp.zoom.set(z1);
-      sp.x.set(nx);
-      sp.y.set(ny);
+      glide(sp.zoom, z1);
+      glide(sp.x, nx);
+      glide(sp.y, ny);
     } else {
       sp.zoom.jump(z1);
       sp.x.jump(nx);
@@ -458,6 +486,18 @@ export function ImageViewer({
   const zoomBy = (factor: number) => {
     const l = live.current;
     zoomAt((springs.current?.zoom.getTarget() ?? 1) * factor, l.vw / 2, l.vh / 2);
+  };
+
+  /** Move a zoomed image one step, stopping at its edges. */
+  const panBy = (x: number, y: number) => {
+    const sp = springs.current;
+    if (!sp) return;
+    const l = live.current;
+    const b = bounds(sp.zoom.getTarget());
+    const to = (from: number, step: number, limit: number) =>
+      Math.max(-limit, Math.min(limit, from + step));
+    glide(sp.x, to(sp.x.getTarget(), x * l.vw * PAN_STEP, b.x));
+    glide(sp.y, to(sp.y.getTarget(), y * l.vh * PAN_STEP, b.y));
   };
 
   // Wheel zooms at the pointer; the page behind never scrolls.
@@ -604,9 +644,9 @@ export function ImageViewer({
       g.mode = "";
       const z = Math.max(1, Math.min(maxZoom, sp.zoom.get()));
       const b = bounds(z);
-      sp.zoom.set(z);
-      sp.x.set(Math.max(-b.x, Math.min(b.x, sp.x.get())));
-      sp.y.set(Math.max(-b.y, Math.min(b.y, sp.y.get())));
+      glide(sp.zoom, z);
+      glide(sp.x, Math.max(-b.x, Math.min(b.x, sp.x.get())));
+      glide(sp.y, Math.max(-b.y, Math.min(b.y, sp.y.get())));
       return;
     }
     const first = g.samples[0];
@@ -629,18 +669,18 @@ export function ImageViewer({
     }
     if (mode === "pan") {
       const b = bounds(sp.zoom.get());
-      sp.x.set(Math.max(-b.x, Math.min(b.x, projectInertia(sp.x.get(), vx, 0.25))));
-      sp.y.set(Math.max(-b.y, Math.min(b.y, projectInertia(sp.y.get(), vy, 0.25))));
+      glide(sp.x, Math.max(-b.x, Math.min(b.x, projectInertia(sp.x.get(), vx, 0.25))));
+      glide(sp.y, Math.max(-b.y, Math.min(b.y, projectInertia(sp.y.get(), vy, 0.25))));
     } else if (mode === "swipe") {
       const moved = projectInertia(sp.strip.get() - g.strip, vx);
       const dir = moved < -l.vw * 0.25 ? 1 : moved > l.vw * 0.25 ? -1 : 0;
       const next = Math.max(0, Math.min(l.items.length - 1, l.index + dir));
       if (next !== l.index) setView((v) => (v ? { ...v, index: next } : v));
-      else sp.strip.set(-l.index * (l.vw + GAP));
-      sp.strip.push(vx * 1000 * 0.4);
+      else glide(sp.strip, -l.index * (l.vw + GAP));
+      nudge(sp.strip, vx * 1000 * 0.4);
     } else if (mode === "drop") {
       if (Math.abs(projectInertia(sp.drop.get(), vy)) > l.vh * 0.22) close();
-      else sp.drop.set(0);
+      else glide(sp.drop, 0);
     }
   };
 
@@ -648,9 +688,19 @@ export function ImageViewer({
     if (event.key === "Escape") {
       event.preventDefault();
       close();
-    } else if (event.key === "ArrowRight") go(1);
-    else if (event.key === "ArrowLeft") go(-1);
-    else if (event.key === "+" || event.key === "=") zoomBy(1.5);
+    } else if (zoomed && event.key.startsWith("Arrow")) {
+      // Zoomed in, the arrows look around; Page Up and Page Down still change the image.
+      const pan = PAN.find((p) => event.key === p.key.replace("pan", "Arrow"));
+      if (!pan) return;
+      event.preventDefault();
+      panBy(pan.x, pan.y);
+    } else if (event.key === "ArrowRight" || event.key === "PageDown") {
+      event.preventDefault();
+      go(1);
+    } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+      event.preventDefault();
+      go(-1);
+    } else if (event.key === "+" || event.key === "=") zoomBy(1.5);
     else if (event.key === "-") zoomBy(1 / 1.5);
     else if (event.key === "0") zoomAt(1, live.current.vw / 2, live.current.vh / 2);
     else if (event.key.toLowerCase() === "g") setGuides((shown) => !shown);
@@ -692,7 +742,7 @@ export function ImageViewer({
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
             onPointerCancel={onPointerUp}
-            className="fixed inset-0 z-[2147482000] touch-none overflow-clip text-foreground outline-none select-none"
+            className="fixed inset-0 z-[var(--z-modal)] touch-none overflow-clip text-foreground outline-none select-none"
           >
             <div ref={backdrop} className="absolute inset-0">
               <div ref={shade} className="absolute inset-0 bg-background" />
@@ -782,7 +832,7 @@ export function ImageViewer({
                 <span
                   ref={zoomText}
                   aria-hidden="true"
-                  className="w-12 rounded-full bg-background py-1 text-center text-[12.5px] tabular-nums text-muted-foreground ring-1 ring-border"
+                  className="w-12 rounded-full bg-background py-1 text-center text-dense tabular-nums text-muted-foreground ring-1 ring-border"
                 >
                   100%
                 </span>
@@ -822,6 +872,25 @@ export function ImageViewer({
             >
               <PlainIcon name="chevronRight" className="size-4" aria-hidden="true" />
             </button>
+            {zoomed && (
+              <div
+                role="group"
+                aria-label="Pan the image"
+                className="absolute inset-x-0 bottom-16 mx-auto flex w-fit items-center gap-1"
+              >
+                {PAN.map((pan) => (
+                  <button
+                    key={pan.key}
+                    type="button"
+                    className={`${round} relative size-11 sm:size-10`}
+                    aria-label={labels?.[pan.key] ?? pan.label}
+                    onClick={() => panBy(pan.x, pan.y)}
+                  >
+                    <PlainIcon name={pan.icon} className="size-4" aria-hidden="true" />
+                  </button>
+                ))}
+              </div>
+            )}
             {current.alt && (
               <div className="pointer-events-none absolute inset-x-0 bottom-0 flex h-14 items-center justify-center px-6">
                 <p className="max-w-full truncate rounded-full bg-background px-3 py-1 text-center text-[13px] text-muted-foreground ring-1 ring-border">

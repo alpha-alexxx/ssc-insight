@@ -4,6 +4,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/components/ui/toast-stack";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { SkeletonHeader, SkeletonPanel } from "@/components/ui/route-skeleton";
 import { safeWorkspaceReturnTo } from "@/platform/filters-url";
 import { planKeys } from "@/features/study-plan/queries";
 import { invalidateWorkspaceSummary } from "@/features/workspace/summary-queries";
@@ -54,6 +57,56 @@ function AddRouteInner() {
 
   const editId = params.get("id") ?? "";
   const detail = useQuery({ ...attemptDetailQueryOptions(editId), enabled: !!editId });
+
+  if (editId && detail.isPending) {
+    return (
+      <div
+        className="mx-auto w-full max-w-6xl"
+        role="status"
+        aria-busy="true"
+        aria-label="Loading mock for editing"
+      >
+        <span className="sr-only">Loading mock for editing…</span>
+        <SkeletonHeader action={false} />
+        <div className="flex items-start gap-8">
+          <div className="min-w-0 flex-1 space-y-5">
+            <SkeletonPanel rows={3} />
+            <SkeletonPanel rows={5} />
+          </div>
+          <div className="hidden w-80 shrink-0 lg:block">
+            <SkeletonPanel rows={6} />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (editId && (detail.isError || !detail.data)) {
+    return (
+      <div className="mx-auto w-full max-w-2xl py-8">
+        <Alert
+          tone="danger"
+          title="Could not load this mock for editing"
+          action={
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="outline" onClick={() => void detail.refetch()}>
+                Try again
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => router.push("/history")}>
+                Back to history
+              </Button>
+            </div>
+          }
+        >
+          <p>
+            {detail.error instanceof Error && detail.error.message
+              ? detail.error.message
+              : "This mock may have been moved to Trash or removed."}
+          </p>
+        </Alert>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto w-full max-w-[1560px]">

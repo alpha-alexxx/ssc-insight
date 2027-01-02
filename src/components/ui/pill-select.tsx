@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { createPortal } from "react-dom";
+import { DUR, DUR_MS } from "./ui-interaction-motion";
 import { findFloatingPortal } from "./floating";
 import { Icon } from "@/components/ui/icon";
 import { IconDriveButton } from "@/components/ui/icon-drive";
@@ -60,17 +61,26 @@ export interface PillSelectProps {
   /** Dims the pill's text, e.g. for "Don't import". */
   muted?: boolean;
   disabled?: boolean;
-  /** "sm" is the 28px pill for toolbars; "md" is 36px, the height of the other form fields. */
+  /** "sm" is the 28px control for toolbars; "md" is 36px, the height of the other form fields. */
   size?: "sm" | "md";
+  /** The trigger's id, so a field's label reaches it. */
+  id?: string;
+  invalid?: boolean;
+  /** Ids of the hint or error that describe the trigger. */
+  describedBy?: string;
+  required?: boolean;
   className?: string;
 }
 
 type Phase = "closed" | "opening" | "open" | "closing";
 
 const EASE = "cubic-bezier(0.16,1,0.3,1)";
-const DURATION = 420;
+const DURATION = DUR_MS.view;
 const MAX_LIST = 280;
-const PILL_SIZE = { sm: "h-7 px-2.5 text-[12px]", md: "h-9 pl-4 pr-3.5 text-[13.5px]" };
+const PILL_SIZE = {
+  sm: "h-[var(--field-height-sm)] px-2.5 text-[12px]",
+  md: "h-[var(--field-height)] px-control-x text-body",
+};
 // The theme travels with the list, so it matches the pill wherever the pill's colours were set.
 const TOKENS = [
   "--background",
@@ -78,6 +88,7 @@ const TOKENS = [
   "--popover",
   "--popover-foreground",
   "--border",
+  "--input",
   "--accent",
   "--accent-foreground",
   "--primary",
@@ -86,7 +97,7 @@ const TOKENS = [
   "--muted-foreground",
   "--ring",
 ];
-const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
+const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 const reducedQuery = "(prefers-reduced-motion: reduce)";
 const subscribeReduced = (onChange: () => void) => {
@@ -111,7 +122,7 @@ function Chevron({ up, reduced }: { up: boolean; reduced: boolean }) {
       className="size-3 shrink-0 text-muted-foreground"
       style={{
         transform: up ? "rotate(180deg)" : "none",
-        transition: reduced ? "none" : `transform 320ms ${EASE}`,
+        transition: reduced ? "none" : `transform ${DUR.view} ${EASE}`,
       }}
     />
   );
@@ -132,6 +143,10 @@ export function PillSelect({
   muted = false,
   disabled = false,
   size = "sm",
+  id: triggerId,
+  invalid = false,
+  describedBy,
+  required,
   className = "",
 }: PillSelectProps) {
   const id = React.useId();
@@ -186,8 +201,10 @@ export function PillSelect({
       align === "start"
         ? Math.min(0, vw - 12 - (rect.left + w))
         : Math.max(0, 12 - (rect.right - w));
+    const rowHeight = window.matchMedia("(pointer: coarse)").matches ? 44 : 32;
     const estimate =
-      Math.min(MAX_LIST, options.length * (options.some((o) => o.description) ? 46 : 32)) + 12;
+      Math.min(MAX_LIST, options.length * (options.some((o) => o.description) ? 46 : rowHeight)) +
+      12;
     const vh = window.innerHeight;
     const below = vh - 8 - rect.top;
     const above = rect.bottom - 8;
@@ -384,7 +401,13 @@ export function PillSelect({
     >
       <IconDriveButton
         ref={triggerRef}
+        id={triggerId}
+        // A listbox button: the roles that allow aria-invalid and aria-required.
+        role="combobox"
         aria-haspopup="listbox"
+        aria-invalid={invalid || undefined}
+        aria-required={required || undefined}
+        aria-describedby={describedBy}
         aria-expanded={expanded}
         aria-controls={mounted ? listId : undefined}
         aria-label={`${label}: ${selected?.label ?? placeholder}`}
@@ -397,7 +420,7 @@ export function PillSelect({
           }
         }}
         onPointerDown={() => setQuiet(true)}
-        className={`inline-flex ${PILL_SIZE[size]} min-w-0 cursor-pointer items-center gap-1.5 rounded-full font-medium whitespace-nowrap shadow-[inset_0_0_0_1px_var(--border)] transition-colors duration-150 hover:bg-accent disabled:cursor-default disabled:opacity-50 disabled:hover:bg-transparent ${block ? "w-full" : ""} ${quiet ? "outline-none" : FOCUS}`}
+        className={`hit-area relative inline-flex ${PILL_SIZE[size]} min-w-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius-control)] font-medium whitespace-nowrap ${invalid ? "shadow-[inset_0_0_0_1px_var(--destructive-text)]" : "shadow-[inset_0_0_0_1px_var(--input)]"} transition-colors duration-150 hover:bg-accent disabled:cursor-default disabled:opacity-50 disabled:hover:bg-transparent ${block ? "w-full" : ""} ${quiet ? "outline-none" : FOCUS}`}
       >
         {renderValue ? renderValue(selected, expanded) : pillText}
       </IconDriveButton>
@@ -418,7 +441,7 @@ export function PillSelect({
               if (!(e.target as HTMLElement).closest("[data-scroll]")) e.preventDefault();
               setQuiet(true);
             }}
-            className="fixed z-[60] overflow-hidden bg-popover text-popover-foreground"
+            className="fixed z-[var(--z-popover)] overflow-hidden bg-popover text-popover-foreground"
             style={{
               ...fit.theme,
               [fit.up ? "bottom" : "top"]: fit.y,
@@ -426,9 +449,9 @@ export function PillSelect({
                 fit.x + (expanded ? (align === "start" ? fit.shift : -fit.shift) : 0),
               width: w,
               height: h,
-              borderRadius: expanded ? 12 : pill.height / 2,
+              borderRadius: expanded ? "var(--radius-floating)" : "var(--radius-control)",
               // The pill's own hairline, the whole way: it is the same surface.
-              boxShadow: "inset 0 0 0 1px var(--border)",
+              boxShadow: `inset 0 0 0 1px var(${expanded ? "--border" : "--input"})`,
               transition: reduced
                 ? "none"
                 : `width ${DURATION}ms ${EASE}, height ${DURATION}ms ${EASE}, left ${DURATION}ms ${EASE}, right ${DURATION}ms ${EASE}, border-radius ${DURATION}ms ${EASE}`,
@@ -443,7 +466,7 @@ export function PillSelect({
                 opacity: expanded ? 0 : 1,
                 transition: reduced
                   ? "none"
-                  : `opacity ${expanded ? 120 : 260}ms ${EASE} ${expanded ? 0 : 120}ms`,
+                  : `opacity ${DUR.quick} ${EASE} ${expanded ? 0 : 60}ms`,
               }}
             >
               {renderValue ? renderValue(selected, expanded) : pillText}
@@ -456,7 +479,7 @@ export function PillSelect({
                 opacity: expanded ? 1 : 0,
                 transition: reduced
                   ? "none"
-                  : `opacity ${expanded ? 260 : 120}ms ${EASE} ${expanded ? 90 : 0}ms`,
+                  : `opacity ${DUR.quick} ${EASE} ${expanded ? 40 : 0}ms`,
               }}
             >
               <div
@@ -483,7 +506,7 @@ export function PillSelect({
                       opacity: highlight.ready ? 1 : 0,
                       transition:
                         highlight.ready && !reduced
-                          ? `transform 260ms ${EASE}, height 260ms ${EASE}, opacity 200ms`
+                          ? `transform ${DUR.quick} ${EASE}, height ${DUR.quick} ${EASE}, opacity ${DUR.quick}`
                           : "none",
                     }}
                   />
@@ -500,11 +523,11 @@ export function PillSelect({
                         aria-selected={on}
                         onPointerMove={() => setActive(i)}
                         onClick={() => choose(o)}
-                        className="relative flex cursor-pointer items-start gap-2 rounded-[var(--radius-control)] px-2.5 py-1.5"
+                        className="relative flex cursor-pointer items-start gap-2 pointer-coarse:min-h-11 pointer-coarse:items-center rounded-[var(--radius-control)] px-2.5 py-1.5"
                       >
                         <span className="min-w-0 flex-1">
                           <span
-                            className={`block truncate ${mono ? "font-mono text-[12px]" : "text-[12.5px] font-medium"}`}
+                            className={`block truncate ${mono ? "font-mono text-[12px]" : "text-dense font-medium"}`}
                           >
                             {o.label}
                           </span>

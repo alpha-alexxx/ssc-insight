@@ -17,7 +17,7 @@ export function PerformanceRoute() {
   const router = useRouter();
   const filtersState = useFiltersState();
   // /performance owns the selectable scope; the dashboard always asks "all".
-  const { analytics, loading, allAttempts } = useAnalyticsData({
+  const { analytics, loading, isFetching, error, refetch, allAttempts } = useAnalyticsData({
     scope: filtersState.scope,
     filters: filtersState.filters,
   });
@@ -27,6 +27,9 @@ export function PerformanceRoute() {
       <PerformanceView
         analytics={analytics}
         loading={loading}
+        isFetching={isFetching}
+        error={error}
+        onRetry={refetch}
         scope={filtersState.scope}
         filters={filtersState.filters}
         controls={

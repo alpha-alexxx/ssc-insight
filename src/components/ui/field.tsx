@@ -1,7 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { EASE_OUT, useInteractionReducedMotion } from "@/components/ui/ui-interaction-motion";
+import {
+  DUR,
+  DUR_MS,
+  EASE_OUT,
+  useInteractionReducedMotion,
+} from "@/components/ui/ui-interaction-motion";
 
 /* ─────────────────────────────────────────────────────────
  * FIELD: the column every text control sits in
@@ -9,7 +14,7 @@ import { EASE_OUT, useInteractionReducedMotion } from "@/components/ui/ui-intera
  *   label    above, with an optional aside on the right (a count)
  *   hint     under the control while all is well
  *   error    takes the hint's place: the hint folds away, the
- *            error rises in out of a blur, the control shakes once
+ *            error takes its line, the control gives one small shake
  *
  * Shared by input, textarea, password, search and select so the
  * whole family has one surface, one focus ring and one error.
@@ -29,7 +34,10 @@ export interface FieldProps {
 
 export type FieldSize = "sm" | "md";
 
-/** The surface of a text control: a hairline that darkens on hover and turns to the ring on focus. */
+/**
+ * The surface of a text control: a line that darkens on hover and turns to the ring on focus.
+ * The resting line uses `--input`, which holds 3:1 against the page; `--border` is decorative.
+ */
 export function fieldSurface({
   invalid,
   disabled,
@@ -37,12 +45,13 @@ export function fieldSurface({
 }: {
   invalid?: boolean;
   disabled?: boolean;
+  /** One line on the control radius; `false` for a field that grows taller. */
   round?: boolean;
 }) {
   const ring = invalid
-    ? "shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--destructive)_55%,transparent)] focus-within:shadow-[inset_0_0_0_1px_var(--destructive),0_0_0_3px_color-mix(in_oklab,var(--destructive)_14%,transparent)]"
-    : "shadow-[inset_0_0_0_1px_var(--border)] [&:not(:focus-within)]:hover:shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--foreground)_24%,var(--border))] focus-within:shadow-[inset_0_0_0_1px_var(--ring),0_0_0_3px_color-mix(in_oklab,var(--ring)_16%,transparent)]";
-  return `relative flex w-full items-center bg-background text-foreground transition-[box-shadow,background-color,opacity] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${round ? "rounded-full" : "rounded-[var(--radius-panel)]"} ${ring} ${
+    ? "shadow-[inset_0_0_0_1px_var(--destructive-text)] focus-within:shadow-[inset_0_0_0_1px_var(--destructive-text),0_0_0_3px_color-mix(in_oklab,var(--destructive)_14%,transparent)]"
+    : "shadow-[inset_0_0_0_1px_var(--input)] [&:not(:focus-within)]:hover:shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--foreground)_24%,var(--input))] focus-within:shadow-[inset_0_0_0_1px_var(--ring),0_0_0_3px_color-mix(in_oklab,var(--ring)_16%,transparent)]";
+  return `relative flex w-full items-center bg-background text-foreground transition-[box-shadow,background-color,opacity] duration-[var(--dur-quick)] ease-[cubic-bezier(0.16,1,0.3,1)] ${round ? "rounded-[var(--radius-control)]" : "rounded-[var(--radius-panel)]"} ${ring} ${
     disabled ? "pointer-events-none opacity-50" : ""
   }`;
 }
@@ -63,12 +72,11 @@ export function useShake<T extends HTMLElement>(on: boolean) {
     ref.current?.animate(
       [
         { transform: "none" },
-        { transform: "translateX(-4px)" },
-        { transform: "translateX(4px)" },
-        { transform: "translateX(-2px)" },
+        { transform: "translateX(-0.125rem)" },
+        { transform: "translateX(0.125rem)" },
         { transform: "none" },
       ],
-      { duration: 380, easing: "ease-out" },
+      { duration: DUR_MS.view, easing: "ease-out" },
     );
   }, [on, reduced]);
   return ref;
@@ -82,7 +90,10 @@ export function setNativeValue(el: HTMLInputElement | HTMLTextAreaElement, value
   el.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
-/** A line under the control that folds open and closed; keeps its last words while closing. */
+/**
+ * A line under the control that folds open and closed. It keeps its last words while closing,
+ * hidden from assistive technology at once, and leaves the tree when the fold is done.
+ */
 function Line({
   show,
   children,
@@ -97,33 +108,39 @@ function Line({
   reduced: boolean;
 }) {
   const [kept, setKept] = React.useState(children);
+  const [mounted, setMounted] = React.useState(show);
   if (show && children !== kept) setKept(children);
+  if (show && !mounted) setMounted(true);
+
+  React.useEffect(() => {
+    if (show || !mounted) return;
+    const timer = window.setTimeout(() => setMounted(false), reduced ? 0 : DUR_MS.view);
+    return () => window.clearTimeout(timer);
+  }, [show, mounted, reduced]);
+
   return (
     <div
       className="grid"
+      aria-hidden={show ? undefined : true}
       style={{
         gridTemplateRows: show ? "1fr" : "0fr",
-        transition: reduced ? "none" : `grid-template-rows 320ms ${EASE_OUT}`,
+        transition: reduced ? "none" : `grid-template-rows ${DUR.view} ${EASE_OUT}`,
       }}
     >
       <div className="min-h-0 overflow-hidden">
-        <p
-          id={id}
-          data-slot="field-message"
-          className={`pt-attached pl-control-x text-[12.5px] leading-snug ${tone}`}
-          style={{
-            opacity: show ? 1 : 0,
-            filter: show ? "blur(0px)" : "blur(4px)",
-            transform: show ? "none" : "translateY(-4px)",
-            transition: reduced
-              ? "none"
-              : show
-                ? `opacity 280ms ${EASE_OUT} 60ms, filter 280ms ${EASE_OUT} 60ms, transform 380ms ${EASE_OUT}`
-                : `opacity 140ms ${EASE_OUT}, filter 140ms ${EASE_OUT}, transform 200ms ${EASE_OUT}`,
-          }}
-        >
-          {show ? children : kept}
-        </p>
+        {(show || mounted) && (
+          <p
+            id={show ? id : undefined}
+            data-slot="field-message"
+            className={`pt-attached pl-control-x text-caption leading-snug ${tone}`}
+            style={{
+              opacity: show ? 1 : 0,
+              transition: reduced ? "none" : `opacity ${DUR.quick} ${EASE_OUT}`,
+            }}
+          >
+            {show ? children : kept}
+          </p>
+        )}
       </div>
     </div>
   );

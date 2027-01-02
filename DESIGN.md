@@ -81,23 +81,36 @@ named relationship utilities. The rationale and rollout rules live in
 
 ### Level 3 — component tokens (`:root`, density ≈80% of the pre-revamp footprint)
 
-| Group     | Tokens                                                                                                                                                                                |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Radius    | `--radius-control` 8px · `--radius-card` 10px · `--radius-panel`/`--radius-floating` 12px · `--radius-segment` 8px · `--radius-pill`                                                  |
-| Controls  | `--control-height` 32px · `-sm` 28px · `-lg` 36px · `--control-pad-x/y` 12/6px · `--control-gap` 8px · `--label-gap` 6px                                                              |
-| Touch     | `--tap-min` 44px — phones never drop below this floor                                                                                                                                 |
-| Surfaces  | `--panel-border-width/color` 1px/`var(--border)` · `--panel-pad`/`--card-pad` 16px · `--stat-rule-width` 1px                                                                          |
-| Tables    | `--table-cell-pad-y/x` 8/12px                                                                                                                                                         |
-| Sidebar   | `--sidebar-rule-w/color` · `--sidebar-width-expanded` 16rem · `--sidebar-width-collapsed` 3rem · `--sidebar-row-h` 32px · `--sidebar-row-h-mobile` 32px with a 44px activation target |
-| Chrome    | `--app-header-h` 48px (was 56 — density pass) · `--day-nav-size` 32px                                                                                                                 |
-| Focus     | `--focus-ring: var(--ring)` (→ `var(--primary)`) · `--focus-keyline: var(--background)` · `--focus-ring-width` 2px                                                                    |
-| Elevation | `--elev-pop`, `--landing-lift`, local `--shadow-tint` — OKLCH hue-tinted per surface family, no fixed rgba                                                                            |
+| Group     | Tokens                                                                                                                                                                                           |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Radius    | `--radius-control` 8px · `--radius-card` 10px · `--radius-panel`/`--radius-floating` 12px · `--radius-segment` 8px · `--radius-pill`                                                             |
+| Controls  | `--control-height` 32px · `-sm` 28px · `-lg` 36px · `--field-height` `--control-height-lg` 36px (Roomy 40px, phones 44px) · `--control-pad-x/y` 12/6px · `--control-gap` 8px · `--label-gap` 6px |
+| Touch     | `--tap-min` 44px — phones never drop below this floor                                                                                                                                            |
+| Surfaces  | `--panel-border-width/color` 1px/`var(--border)` · `--panel-pad`/`--card-pad` 16px · `--stat-rule-width` 1px                                                                                     |
+| Tables    | `--table-cell-pad-y/x` 8/12px                                                                                                                                                                    |
+| Sidebar   | `--sidebar-rule-w/color` · `--sidebar-width-expanded` 16rem · `--sidebar-width-collapsed` 3rem · `--sidebar-row-h` 32px · `--sidebar-row-h-mobile` 32px with a 44px activation target            |
+| Chrome    | `--app-header-h` 48px (was 56 — density pass) · `--day-nav-size` 32px                                                                                                                            |
+| Focus     | `--focus-ring: var(--ring)` (→ `var(--primary)`) · `--focus-keyline: var(--background)` · `--focus-ring-width` 2px                                                                               |
+| Elevation | `--elev-pop`, `--landing-lift`, local `--shadow-tint` — OKLCH hue-tinted per surface family, no fixed rgba                                                                                       |
 
 **Phone breakpoint (max-width 639px, supersedes all):** control heights rise
 to the 44px touch floor (`--control-height(-sm): var(--tap-min)`, `-lg`: 48px)
 and the iOS zoom guard pins `input/select/textarea` to 16px so focus never
 zooms. Density is delivered through these tokens only — never via
 transform/zoom or global font cuts; body text sizes in markup are unchanged.
+
+**Field geometry and touch floor:** inputs, selects, comboboxes, date pickers
+and segmented controls share `--field-height` (36px desktop, 40px in Roomy,
+44px on phones); Roomy resizes buttons as well. The `hit-area` / `hit-area-y`
+utilities extend a control's coarse-pointer hit box to the 44px floor without
+growing its painted size; apply them instead of enlarging compact icons.
+
+**Status ink vs fill:** `--warning-text`, `--destructive-text` and `--success-text`
+(carried by `text-warning`, `text-destructive`, `text-success`) are the readable
+small-text tones for both modes; the base `--warning` / `--destructive` /
+`--success` stay for fills, dots and borders. `--input` (at least 3:1 against
+its surface) borders resting fields, and placeholders use full
+`muted-foreground` rather than an opacity modifier.
 
 **Shared button scale:** the action button owns a local scale rather than
 using the global control-height tokens. Font-size roles use `rem`; height,
@@ -114,13 +127,13 @@ menus and other controls keep the global tokens.
 The five tiers map onto the existing primitive and component tokens; do not
 introduce another radius family.
 
-| Tier          | Usage                                                                                                   | Class / token                                                                             | Value               |
-| ------------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------- |
-| Micro         | checkboxes, `kbd`, inline code/citations, swatches, calendar ticks                                      | `rounded-[var(--radius-xs)]` · `--radius-sm` · `--radius-md`                              | 2 / 4 / 6px         |
-| Control       | buttons, single-line inputs, selects, tabs, dropdown rows, segmented thumbs                             | `rounded-[var(--radius-control)]`                                                         | 8px                 |
-| Surface       | tiles and inner cards, alerts, panels, popovers/menus, date pickers, outer page panels                  | `--radius-card` · `--radius-panel` · `--radius-floating` · `rounded-2xl` / `--radius-2xl` | 10 / 12 / 12 / 16px |
-| Shell / hero  | dialogs and floating sheets (24px), standalone large cards and hero surfaces (16–24px)                  | `rounded-3xl` · `--radius-2xl`                                                            | 24px · 16px         |
-| Pill / circle | badges, avatars, status dots, switches, progress tracks, single-line pill inputs, CTAs and icon buttons | `rounded-full`                                                                            | pill                |
+| Tier          | Usage                                                                                                                              | Class / token                                                                             | Value               |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------- |
+| Micro         | checkboxes, `kbd`, inline code/citations, swatches, calendar ticks                                                                 | `rounded-[var(--radius-xs)]` · `--radius-sm` · `--radius-md`                              | 2 / 4 / 6px         |
+| Control       | buttons, single-line inputs, selects, tabs, dropdown rows, segmented thumbs                                                        | `rounded-[var(--radius-control)]`                                                         | 8px                 |
+| Surface       | tiles and inner cards, alerts, panels, popovers/menus, date pickers, outer page panels                                             | `--radius-card` · `--radius-panel` · `--radius-floating` · `rounded-2xl` / `--radius-2xl` | 10 / 12 / 12 / 16px |
+| Shell / hero  | dialogs and floating sheets (24px), standalone large cards and hero surfaces (16–24px)                                             | `rounded-3xl` · `--radius-2xl`                                                            | 24px · 16px         |
+| Pill / circle | badges, avatars, status dots, switches, progress tracks, chips (not inputs, selects or buttons — those use the 8px control radius) | `rounded-full`                                                                            | pill                |
 
 - **Concentric nesting:** when a rounded child sits inside a padded parent with
   `padding < R_outer`, use `R_inner = R_outer − padding`. Segmented controls
@@ -327,7 +340,8 @@ working scale in use is page title 26–30px (workspace page titles run
 (18px in the preview readings), body 13–14px, meta 11–12px.
 
 Readable product copy now has a 12px floor, including dense captions, board
-initials and chart labels. Roboto carries those small roles at weight 500 with
+initials and chart labels; the smallest type tokens (`--type-xs`, `--type-sm`)
+are 12px. Desktop Ask transcript body uses `--type-base` (14px); phones stay 12px. Roboto carries those small roles at weight 500 with
 16px leading. Scaled synthetic illustrations remain exempt. Technical text
 uses the bundled Roboto Mono variable face with `slashed-zero` enabled.
 Unsupported browsers use the platform monospace fallback with the same
@@ -428,6 +442,9 @@ Check shared controls in the app with keyboard input, phone widths, and light an
 ## 9. Motion policy
 
 - Subtle only: 140–200ms via the house tokens `--dur-quick/enter/exit/view`.
+  High-frequency controls (tabs, selects, switches, field errors, menus, toasts)
+  stay in that range and avoid blur or overshoot; expressive motion is kept for
+  rare moments such as completion or empty states.
 - Respect `prefers-reduced-motion`: `MotionConfig reducedMotion="user"` wraps the
   workspace (`workspace-chrome.tsx`); CSS `prefers-reduced-motion: reduce` block
   forces `animation/opacity/translate/transition: none/1/none/none !important`.
@@ -489,6 +506,8 @@ Read the relevant page before a visible feature change:
 
 The current source and this document supersede the old root instructions about square-only panels, serif fonts, `data-style`, and brand-colored `--accent`.
 Use the six `data-theme` palettes, Roboto/Poppins, semantic `--primary`, neutral hover `--accent`, and component radius tokens.
+Focus indicators use the shared solid 2px `--focus-ring` (with its keyline); translucent `ring-ring/30–50` is not a focus treatment.
+Controls (inputs, selects, buttons, segmented control) use the 8px control radius; pills are reserved for badges, chips, switches, tracks and dots.
 The `font-serif` utility is a legacy name for the heading face; it does not authorize a new serif font.
 Do not restore an old global theme crossfade or `data-palette`/style axis because a historical note mentions it.
 

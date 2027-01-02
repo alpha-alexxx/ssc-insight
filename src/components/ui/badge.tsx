@@ -6,7 +6,7 @@ import { cva } from "class-variance-authority";
 import { cn } from "@/components/ui/class-names";
 import { NumberRoll } from "@/components/ui/number-roll";
 import { TextMorph } from "@/components/ui/text-morph";
-import { EASE_OUT, useInteractionReducedMotion } from "@/components/ui/ui-interaction-motion";
+import { DUR, EASE_OUT, useInteractionReducedMotion } from "@/components/ui/ui-interaction-motion";
 
 /* ─────────────────────────────────────────────────────────
  * BADGE: a status, a tag or a count
@@ -61,7 +61,7 @@ const VARIANT_DOT: Record<BadgeVariant, string> = {
 };
 
 export const badgeVariants = cva(
-  "inline-flex w-fit shrink-0 items-center justify-center gap-attached overflow-hidden rounded-full border border-transparent text-xs font-medium whitespace-nowrap tabular-nums transition-[color,box-shadow,background-color] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] focus-ring aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3",
+  "inline-flex w-fit shrink-0 items-center justify-center gap-attached overflow-hidden rounded-full border border-transparent text-xs font-medium whitespace-nowrap tabular-nums transition-[color,box-shadow,background-color] duration-[var(--dur-view)] ease-[cubic-bezier(0.16,1,0.3,1)] focus-ring aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3",
   {
     variants: {
       variant: {
@@ -172,7 +172,7 @@ export function Badge({
             />
           )}
           <span
-            className={`relative size-1.5 rounded-full transition-colors duration-300 ${dotClass}`}
+            className={`relative size-1.5 rounded-full transition-colors duration-[var(--dur-view)] ${dotClass}`}
           />
         </span>
       )}
@@ -229,7 +229,7 @@ export function Badge({
         scale: hidden && !reduced ? "0.6" : "1",
         transition: reduced
           ? "none"
-          : `grid-template-columns 320ms ${EASE_OUT}, opacity 200ms ${EASE_OUT}, scale 320ms ${EASE_OUT}`,
+          : `grid-template-columns ${DUR.view} ${EASE_OUT}, opacity ${DUR.quick} ${EASE_OUT}, scale ${DUR.view} ${EASE_OUT}`,
       }}
     >
       <span className="min-w-0 overflow-hidden">{badge}</span>

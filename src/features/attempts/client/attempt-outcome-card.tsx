@@ -44,7 +44,7 @@ function ScoreRing({
       </svg>
       <div className={styles.ringLabel}>
         <strong>{n(percentage)}%</strong>
-        <span>{label}</span>
+        {!compact && <span>{label}</span>}
         {value && <i>{value}</i>}
       </div>
     </div>

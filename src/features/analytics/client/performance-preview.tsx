@@ -52,7 +52,8 @@ export function PerformancePreview({
       action={
         <Link
           href={href}
-          className="inline-flex h-9 shrink-0 items-center gap-attached whitespace-nowrap rounded-full px-grouped text-[12px] font-medium text-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-accent"
+          aria-label="View performance"
+          className="inline-flex h-9 shrink-0 items-center gap-attached whitespace-nowrap rounded-full px-grouped text-xs font-medium text-foreground shadow-[inset_0_0_0_1px_var(--border)] outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring [@media(pointer:coarse)]:min-h-11"
         >
           <span className="hidden sm:inline">View performance</span>
           <PlainIcon name="arrowRight" size={12} aria-hidden="true" />
@@ -145,6 +146,8 @@ function PreviewBody({ analytics }: { analytics: Analytics }) {
           color="text-chart-1"
           variant="area"
           height={96}
+          suffix="%"
+          format={{ maximumFractionDigits: 1 }}
           label="Recent scores by attempt date"
           className="w-full"
         />

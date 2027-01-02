@@ -46,7 +46,7 @@ import {
  * link reads as the card filling in rather than the dialog changing shape.
  */
 
-const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
+const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 /**
  * Height of the main card; every state matches it. Phones hide the QR column,
@@ -78,8 +78,20 @@ export function ShareDialog({
   open: boolean;
   onOpenChange: (next: boolean) => void;
 }) {
-  if (!open || !file) return null;
-  return <ShareDialogBody key={file.id} file={file} open={open} onOpenChange={onOpenChange} />;
+  // Retain the last non-null file so <Dialog> stays mounted across close,
+  // preserving the exit animation and modal focus restoration.
+  const [cachedFile, setCachedFile] = React.useState<CloudFileView | null>(file);
+  if (file && file !== cachedFile) setCachedFile(file);
+  const activeFile = file ?? cachedFile;
+  if (!activeFile) return null;
+  return (
+    <ShareDialogBody
+      key={activeFile.id}
+      file={activeFile}
+      open={open && Boolean(file)}
+      onOpenChange={onOpenChange}
+    />
+  );
 }
 
 function ShareDialogBody({
