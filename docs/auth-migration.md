@@ -12,31 +12,31 @@ window, real provider credentials, and a disposable-branch rehearsal.
 
 ## What changed
 
-| Area           | New contract                                                                                                                                                                         |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Runtime        | `src/features/auth/server.ts` creates the Better Auth instance with the Prisma adapter over `primaryDb()`                                                                            |
-| Prisma models  | `User`, `Session`, `Account`, `Verification`, `TwoFactor`, `Passkey` in `ssc_insight` (migration `20270101130000_better_auth`)                                                       |
-| HTTP surface   | `src/app/api/auth/[...all]/route.ts` handles `GET` and `POST` via `toNextJsHandler`; the old `[...path]` proxy is deleted                                                            |
-| Session guard  | `requireUser()` verifies the session against the local `Session` row through `auth.api.getSession`; a banned account is treated as unauthenticated (`401`)                           |
-| Edge pre-check | `src/proxy.ts` uses the cheap `getSessionCookie()` existence check for private pages; it never verifies a session itself                                                             |
-| Roles          | Fixed `user`, `moderator`, `admin` access-control roles in `src/features/auth/roles.ts`; `requireRole` / `requirePermission` in `require-role.ts` fail closed                        |
-| Email delivery | `src/features/auth/email-delivery.ts` sends six-digit OTP mail through Resend (`RESEND_API_KEY`, `EMAIL_FROM`)                                                                       |
-| Dev bypass     | `DEV_AUTH_BYPASS=true` outside production returns a Better Auth-shaped local session without a database session; ignored in production                                               |
-| Legacy import  | `scripts/migrate-neon-auth.mjs` + `src/features/auth/neon-import-core.ts` copy users and accounts read-only from `neon_auth`; sessions, verification tokens, and TOTP are not copied |
+| Area           | New contract                                                                                                                                                                                                                                           |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Runtime        | `src/features/auth/server.ts` creates the Better Auth instance with the Prisma adapter over `primaryDb()`                                                                                                                                              |
+| Prisma models  | `User`, `Session`, `Account`, `Verification`, `TwoFactor`, `Passkey`, `RateLimit` in `ssc_insight` (migrations `20270101130000_better_auth`, `20270102110000_auth_rate_limit`, `20270102120000_user_email_lower` for the case-insensitive email index) |
+| HTTP surface   | `src/app/api/auth/[...all]/route.ts` handles `GET` and `POST` via `toNextJsHandler`; the old `[...path]` proxy is deleted                                                                                                                              |
+| Session guard  | `requireUser()` verifies the session against the local `Session` row through `auth.api.getSession`; a banned account is treated as unauthenticated (`401`)                                                                                             |
+| Edge pre-check | `src/proxy.ts` uses the cheap `getSessionCookie()` existence check for private pages; it never verifies a session itself                                                                                                                               |
+| Roles          | Fixed `user`, `moderator`, `admin` access-control roles in `src/features/auth/roles.ts`; `requireRole` / `requirePermission` in `require-role.ts` fail closed                                                                                          |
+| Email delivery | `src/features/auth/email-delivery.ts` sends six-digit OTP mail through Resend (`RESEND_API_KEY`, `EMAIL_FROM`)                                                                                                                                         |
+| Dev bypass     | `DEV_AUTH_BYPASS=true` outside production returns a Better Auth-shaped local session without a database session; ignored in production                                                                                                                 |
+| Legacy import  | `scripts/migrate-neon-auth.mjs` + `src/features/auth/neon-import-core.ts` copy users and accounts read-only from `neon_auth`; sessions, verification tokens, and TOTP are not copied                                                                   |
 
 ## Environment and provider setup
 
 Declared in `src/platform/env-core.ts` and documented in `.env.example`:
 
-| Variable                    | Requirement                     | Notes                                                                                                                                                                                                                            |
-| --------------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `BETTER_AUTH_SECRET`        | required (>= 32 chars)          | Signs session cookies and encrypts two-factor secrets. Changing it signs everyone out and breaks existing TOTP rows. Generate once with `openssl rand -base64 32`. Demoted while `DEV_AUTH_BYPASS` is active outside production. |
-| `BETTER_AUTH_URL`           | required absolute `http(s)` URL | Public origin serving `/api/auth`; used for callbacks, cookies, passkeys, and trusted origins. Local value: `http://localhost:3000`.                                                                                             |
-| `AUTH_GOOGLE_CLIENT_ID`     | optional                        | Google sign-in is registered only when **both** Google variables are set.                                                                                                                                                        |
-| `AUTH_GOOGLE_CLIENT_SECRET` | optional                        | Server-only. Setting only one of the pair warns and leaves Google disabled.                                                                                                                                                      |
-| `PASSKEY_RP_ID`             | optional bare hostname          | WebAuthn relying-party hostname; defaults to the `BETTER_AUTH_URL` host. Passing a scheme or path is rejected by the env contract.                                                                                               |
-| `RESEND_API_KEY`            | optional                        | Auth OTP email delivery. With `EMAIL_FROM` absent, email-code flows fail with a clear configuration error; email+password and passkeys work.                                                                                     |
-| `EMAIL_FROM`                | optional verified sender        | Example: `SSC Insight <no-reply@your-domain.example>`. Must be a verified Resend sender/domain.                                                                                                                                  |
+| Variable                    | Requirement                     | Notes                                                                                                                                                                                                                                                                                                     |
+| --------------------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BETTER_AUTH_SECRET`        | required (>= 32 chars, random)  | Signs session cookies and encrypts two-factor secrets; placeholder/example values and repeated-character patterns are rejected. Changing it signs everyone out and breaks existing TOTP rows. Generate once with `openssl rand -base64 32`. Demoted while `DEV_AUTH_BYPASS` is active outside production. |
+| `BETTER_AUTH_URL`           | required absolute `http(s)` URL | Public origin serving `/api/auth`; used for callbacks, cookies, passkeys, and trusted origins. Local value: `http://localhost:3000`.                                                                                                                                                                      |
+| `AUTH_GOOGLE_CLIENT_ID`     | optional                        | Google sign-in is registered only when **both** Google variables are set.                                                                                                                                                                                                                                 |
+| `AUTH_GOOGLE_CLIENT_SECRET` | optional                        | Server-only. Setting only one of the pair warns and leaves Google disabled.                                                                                                                                                                                                                               |
+| `PASSKEY_RP_ID`             | optional bare hostname          | WebAuthn relying-party hostname; defaults to the `BETTER_AUTH_URL` host. Passing a scheme or path is rejected by the env contract.                                                                                                                                                                        |
+| `RESEND_API_KEY`            | optional                        | Auth OTP email delivery. With `EMAIL_FROM` absent, email-code flows fail with a clear configuration error; email+password and passkeys work.                                                                                                                                                              |
+| `EMAIL_FROM`                | optional verified sender        | Example: `SSC Insight <no-reply@your-domain.example>`. Must be a verified Resend sender/domain.                                                                                                                                                                                                           |
 
 Google OAuth setup with the local server:
 
@@ -69,11 +69,11 @@ verification email copy.
 Roles are a closed set defined in `src/features/auth/roles.ts` using the
 Better Auth admin plugin access control:
 
-| Role        | Permissions                                                                  |
-| ----------- | ---------------------------------------------------------------------------- |
-| `user`      | Default role; no admin permissions.                                          |
-| `moderator` | `user: [list, get, ban]`, `session: [list, revoke]` only.                    |
-| `admin`     | Full `adminAc` statement set (role changes, impersonation, user management). |
+| Role        | Permissions                                                                                                                                                              |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `user`      | Default role; no admin permissions.                                                                                                                                      |
+| `moderator` | `user: [list, get, ban]`, `session: [list, revoke]` only; cannot target an `admin` account (400 malformed/non-string target, 403 `ADMIN_TARGET_FORBIDDEN` admin target). |
+| `admin`     | Full `adminAc` statement set (role changes, impersonation, user management).                                                                                             |
 
 - The admin plugin is configured with `defaultRole: "user"` and
   `adminRoles: ["admin"]`. Moderator is intentionally **not** an `adminRoles`
@@ -112,11 +112,11 @@ to, alters, or drops the legacy schema.
 
 ### What transfers
 
-| Source                           | Target                  | Rule                                                                                                                                                           |
-| -------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `neon_auth.user`                 | `ssc_insight."User"`    | Same `id` (all app rows are keyed by it), `name`, `email`, `emailVerified`, `image`, timestamps; `role = 'user'`, `banned = false`, `twoFactorEnabled = false` |
-| `neon_auth.account` (credential) | `ssc_insight."Account"` | Password hash copied byte-for-byte; `providerId = 'credential'`; `accountId = userId` (the value Better Auth password sign-in looks up)                        |
-| `neon_auth.account` (`google`)   | `ssc_insight."Account"` | `accountId = providerAccountId` (Google `sub`), stored access/refresh/id tokens, expiry, scope; `providerId = 'google'`                                        |
+| Source                           | Target                  | Rule                                                                                                                                                                                             |
+| -------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `neon_auth.user`                 | `ssc_insight."User"`    | Same `id` (all app rows are keyed by it), `name`, normalized `email` (trim, lowercase, NFC), `emailVerified`, `image`, timestamps; `role = 'user'`, `banned = false`, `twoFactorEnabled = false` |
+| `neon_auth.account` (credential) | `ssc_insight."Account"` | Password hash copied byte-for-byte; `providerId = 'credential'`; `accountId = userId` (the value Better Auth password sign-in looks up)                                                          |
+| `neon_auth.account` (`google`)   | `ssc_insight."Account"` | `accountId = providerAccountId` (Google `sub`), stored access/refresh/id tokens, expiry, scope; `providerId = 'google'`                                                                          |
 
 ### What never transfers
 
@@ -137,9 +137,26 @@ The pure mapper is `src/features/auth/neon-import-core.ts`:
 - Row keys are normalized case- and punctuation-insensitively so the mapper
   accepts managed-schema naming variants (`emailVerified` /
   `email_verified`, `providerId` / `provider`).
-- Users missing `id` or `email`, duplicate ids, or duplicate emails
-  (case-insensitive) are skipped and reported; any skipped user reason is
-  **fatal** because every user must transfer.
+- Users missing `id` or `email`, duplicate ids, or duplicate emails after
+  normalization (trim, lowercase, NFC) are skipped and reported; any skipped
+  user reason is **fatal** because every user must transfer.
+- Imported emails are canonicalized the way Better Auth stores and looks them
+  up: trimmed, lowercased, and NFC-normalized. Migration
+  `20270102120000_user_email_lower` adds the raw SQL unique index
+  `User_email_lower_key` on `lower("email")` alongside the case-sensitive
+  `User_email_key`; apply all migrations before importing.
+- Before inserting, a planned user's normalized email that is already held by
+  a **different** target `User.id` aborts the run with a safe collision report
+  (ids and counts only). Same-id rows are handled as drift below.
+- Existing target rows for planned ids must match the mapped source values:
+  User `name`, `email` (must equal the planned normalized email),
+  `emailVerified`, `image`;
+  Account `accountId`, `providerId`, `userId`, `accessToken`, `refreshToken`,
+  `idToken`, `accessTokenExpiresAt`, `refreshTokenExpiresAt`, `scope`,
+  `password`. Dates are compared as instants and strings/booleans are
+  normalized; any difference aborts and rolls back with a safe drift report
+  (ids, counts, and field names only — never emails, hashes, or tokens).
+  Existing target rows are never updated silently.
 - Accounts with a missing user id, an id not present among the planned users
   (orphan), a missing credential password, a missing provider account id,
   duplicate ids, or duplicate `(providerId, accountId)` pairs are skipped;
@@ -147,11 +164,15 @@ The pure mapper is `src/features/auth/neon-import-core.ts`:
 - Apply is one SQL transaction with batched `INSERT ... ON CONFLICT ("id") DO
 NOTHING`. It aborts and rolls back unless every planned user/account id is
   present afterwards and `before + inserted = after` for both tables.
-- Re-running is safe: existing target ids are left untouched, new source rows
-  are inserted. There is no deletion path.
+- Re-running is safe only when existing imported rows are unchanged: matching
+  target ids are skipped, new source ids are inserted, and there is no
+  deletion path. A second run **aborts** if an existing imported row changed
+  (for example a legacy password rotation, OAuth token refresh, or profile
+  change in either database) instead of keeping a stale hash or token.
 - The report prints counts and hash lengths only — never emails, hashes,
-  tokens, or connection strings. PostgreSQL error details (which can echo row
-  values) are omitted.
+  tokens, or connection strings. Collision/drift errors include ids, counts,
+  and field names only. PostgreSQL error details (which can echo row values)
+  are omitted.
 
 ### Discovery SQL
 
@@ -195,14 +216,21 @@ Never rehearse against production. Use a disposable Neon branch (ideally a
 branch carrying a recent production-like copy plus the legacy `neon_auth`
 attachment):
 
-1. Apply the additive migration to the branch (`npm run db:migrate` with the
-   branch's unpooled URL; it creates only the six auth tables and their
-   indexes/FKs in `ssc_insight`).
+1. Apply the additive migrations to the branch (`npm run db:migrate` with the
+   branch's unpooled URL; it creates the six auth tables and their indexes/FKs
+   in `ssc_insight`, `20270102110000_auth_rate_limit`'s shared `RateLimit`
+   counters, and `20270102120000_user_email_lower`'s case-insensitive email
+   unique index). Before the email index, check for case-insensitive
+   duplicates in an existing target: `SELECT lower("email") AS address, count(*)
+FROM "ssc_insight"."User" GROUP BY 1 HAVING count(*) > 1;` — resolve any
+   duplicates first, otherwise that migration fails.
 2. Run `--discover`; confirm the table/column names and row counts.
-3. Run the dry run; inspect planned counts, skipped accounts, and fatal skip
-   reasons. Resolve any fatal mapping problem before continuing.
+3. Run the dry run; inspect planned counts, skipped accounts, fatal skip
+   reasons, and any target email collision or drift abort. Resolve any fatal
+   mapping, collision, or drift problem before continuing.
 4. Run `--apply`; confirm the committed report and that guard counts match. Run
-   the dry run again and confirm it plans zero new rows (idempotent).
+   the dry run again and confirm it plans zero new rows and reports no drift
+   (idempotent only while existing target rows match the source).
 5. Point a preview deployment at the branch with the new auth env values and
    verify sign-in with a credential account, a Google account, email OTP,
    passkey enrollment, and TOTP re-enrollment.
@@ -210,17 +238,30 @@ attachment):
 ### Cutover ordering
 
 1. Take a database restore point/backup and keep the `neon_auth` schema intact.
-2. Apply `20270101130000_better_auth` to the target database with the unpooled
-   migration URL (`npm run db:migrate`). It is additive and creates only
-   `ssc_insight` auth tables; it does not touch `neon_auth`.
+2. Apply the reviewed migrations to the target database with the unpooled
+   migration URL (`npm run db:migrate`), including
+   `20270101130000_better_auth`, `20270102110000_auth_rate_limit` and
+   `20270102120000_user_email_lower`. They are additive: they create the
+   `ssc_insight` auth tables, the shared `RateLimit` table and the
+   case-insensitive `lower("email")` unique index, and do not touch
+   `neon_auth`. Run the duplicate-email preflight query above first; the email
+   index migration fails on existing case-variant duplicates. Deploy the
+   `RateLimit` table before enabling authentication in production: without it
+   auth requests fail closed with 503.
 3. Pause auth writes (new signups, sign-ins, password/2FA changes) for the
    final copy window. `MAINTENANCE_MODE` is **not** an auth freeze: maintenance
    deliberately keeps the auth API and auth pages reachable.
 4. Run a dry run against the target database, then run `--apply`. The apply
-   uses one transaction and aborts on unmappable rows or a guard mismatch.
-   If auth writes were possible during the window, run a second dry run/apply
-   immediately before switching traffic — it is idempotent and picks up only
-   new ids.
+   uses one transaction and aborts on unmappable rows, target email
+   collisions, drift, or a guard mismatch. If auth writes were possible during
+   the window, run a second dry run/apply immediately before switching
+   traffic — it is idempotent and only adds new ids **if** every existing
+   imported row still matches the source. A second run aborts if an existing
+   imported row changed (for example a legacy password rotation, OAuth token
+   refresh, or profile update); it never silently keeps the stale value.
+   Freeze legacy auth writes for the final window, or resolve conflicts
+   deliberately (for example, remove the affected imported target rows and
+   re-import only after fixing the cause). Never ignore drift.
 5. Configure the new deployment variables (`BETTER_AUTH_SECRET`,
    `BETTER_AUTH_URL`, optional Google/passkey/Resend values). Keep the old
    `NEON_AUTH_*` values in the platform only for rollback capability.

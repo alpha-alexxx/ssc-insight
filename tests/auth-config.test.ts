@@ -61,6 +61,9 @@ test("the hosted Neon Auth SDK and its env variables are gone from the app", () 
 
   const envExample = read(".env.example");
   assert.doesNotMatch(envExample, /NEON_AUTH_[A-Z_]+/);
+  // SR-8: the template never ships a usable secret value.
+  assert.doesNotMatch(envExample, /^\s*BETTER_AUTH_SECRET=/m);
+  assert.doesNotMatch(envExample, /replace-with-a-random-secret/i);
 });
 
 test("the Better Auth catch-all route replaces the old Neon proxy path", () => {
@@ -101,10 +104,12 @@ test("requireUser verifies sessions against the local Better Auth instance only"
   assert.match(server, /import \{ betterAuth \} from "better-auth"/);
   assert.match(server, /prismaAdapter\(db, \{ provider: "postgresql" \}\)/);
   assert.doesNotMatch(server, /createNeonAuth|@neondatabase\/auth/);
-  // The instance refuses to start without a long secret and an absolute URL.
+  // The instance refuses to start with a placeholder/low-entropy secret or a
+  // missing absolute URL, using the same validator as validateEnv().
+  assert.match(server, /import \{ authSecretProblem, envTrimmed/);
   assert.match(
     server,
-    /if \(secret\.length < 32 \|\| !parsedBaseURL\) throw new Error\("AUTH_NOT_CONFIGURED"\)/,
+    /if \(authSecretProblem\(secret\) \|\| !parsedBaseURL\) throw new Error\("AUTH_NOT_CONFIGURED"\)/,
   );
 });
 
@@ -140,6 +145,92 @@ test("Better Auth is configured with the fixed plugins, trusted origins, and coo
   assert.match(
     server,
     /emailAndPassword:\s*\{[\s\S]*?enabled:\s*true[\s\S]*?minPasswordLength:\s*8[\s\S]*?maxPasswordLength:\s*128/,
+  );
+  // SR-4: a password reset must revoke every existing session.
+  assert.match(server, /revokeSessionsOnPasswordReset:\s*true/);
+  // SR-5: Better Auth's limiter uses shared database storage, not the
+  // per-instance in-memory Map.
+  assert.match(
+    server,
+    /import \{ prismaRateLimitStorage \} from "@\/features\/auth\/rate-limit-store"/,
+  );
+  const rateLimitBlock =
+    server.match(/rateLimit:\s*\{([\s\S]*?)\n\s*\},/)?.[1]?.replace(/^\s*\/\/.*$/gm, "") ?? "";
+  assert.match(rateLimitBlock, /enabled:\s*rateLimitEnabled/);
+  assert.match(rateLimitBlock, /customStorage:\s*prismaRateLimitStorage\(db\)/);
+  // `customStorage` takes precedence over `storage`; setting storage:"database"
+  // would make Better Auth validate its own built-in RateLimit table shape.
+  assert.doesNotMatch(rateLimitBlock, /storage:/);
+  // SR-2: session creation is allowlisted (password sign-in, second-factor
+  // verification, and the replacement session `/change-password` mints after
+  // revoking a TOTP user's other sessions); every other session-creating path
+  // fails closed. `/sign-in/email` must be an exact match (a plain prefix
+  // would also allow `/sign-in/email-otp`); only `/two-factor/*` is
+  // prefix-matched.
+  const exactBlock = server.match(
+    /const TWO_FACTOR_ALLOWED_EXACT_PATHS = new Set\(\[([^\]]*)\]\)/,
+  )?.[1];
+  assert.ok(exactBlock, "the 2FA exact-path allowlist must be declared");
+  assert.deepEqual(
+    [...exactBlock.matchAll(/"([^"]+)"/g)].map((match) => match[1]),
+    ["/sign-in/email", "/change-password"],
+    "only exact password sign-in and change-password may mint a 2FA session",
+  );
+  const prefixBlock = server.match(/const TWO_FACTOR_ALLOWED_PREFIXES = \[([^\]]*)\]/)?.[1];
+  assert.ok(prefixBlock, "the 2FA prefix allowlist must be declared");
+  assert.deepEqual(
+    [...prefixBlock.matchAll(/"([^"]+)"/g)].map((match) => match[1]),
+    ["/two-factor/"],
+    "only /two-factor/* verification may mint a second-factor session",
+  );
+  // The allowlist decision itself is exercised per path by the disposable-DB
+  // integration suite (password sign-in, change-password + /two-factor/*
+  // allowed, everything else rejects, including /sign-in/email-otp despite
+  // the shared prefix).
+  assert.match(server, /TWO_FACTOR_ALLOWED_EXACT_PATHS\.has\(path\)/);
+  assert.match(
+    server,
+    /TWO_FACTOR_ALLOWED_PREFIXES\.some\(\(prefix\) => path\.startsWith\(prefix\)\)/,
+  );
+  assert.match(
+    server,
+    /if \(owner\?\.twoFactorEnabled === true\) \{[\s\S]*?throw twoFactorRequired\(\);/,
+  );
+  assert.match(server, /code:\s*"TWO_FACTOR_REQUIRED"/);
+  assert.match(
+    server,
+    /databaseHooks:\s*\{[\s\S]*?session:\s*\{[\s\S]*?create:\s*\{[\s\S]*?before:/,
+  );
+  // SR-2 (B3): the email-OTP sign-in hook checks the submitted code read-only
+  // before Better Auth's unverified-account cleanup can delete credentials.
+  assert.match(server, /const EMAIL_OTP_SIGN_IN_PATH = "\/sign-in\/email-otp"/);
+  assert.match(server, /async function rejectTwoFactorEmailOtpSignIn\(/);
+  assert.match(server, /findVerificationValue\(`sign-in-otp-\$\{email\}`\)/);
+  assert.match(
+    server,
+    /if \(ctx\.path === EMAIL_OTP_SIGN_IN_PATH\) \{[\s\S]*?await rejectTwoFactorEmailOtpSignIn\(ctx, db\);/,
+  );
+  assert.match(server, /secureEquals\(storedOtp, body\.otp\.trim\(\)\)/);
+  // SR-6: non-admin callers cannot act on an administrator via admin routes,
+  // and non-string target ids are rejected before Better Auth coerces them.
+  assert.match(server, /code:\s*"ADMIN_TARGET_FORBIDDEN"/);
+  assert.match(server, /code:\s*"INVALID_TARGET"/);
+  assert.match(server, /message:\s*"A single user id is required\."/);
+  assert.match(server, /message:\s*"A single session token is required\."/);
+  assert.match(server, /typeof body\.userId !== "string" \|\| !body\.userId/);
+  assert.match(server, /typeof body\.sessionToken !== "string" \|\| !body\.sessionToken/);
+  for (const adminPath of [
+    "/admin/ban-user",
+    "/admin/unban-user",
+    "/admin/list-user-sessions",
+    "/admin/revoke-user-sessions",
+    "/admin/revoke-user-session",
+  ]) {
+    assert.ok(server.includes(`"${adminPath}"`), `admin target guard must cover ${adminPath}`);
+  }
+  assert.match(
+    server,
+    /if \(!caller\) return;\s*if \(hasAdminRole\(caller\.user\.role\)\) return;/,
   );
   assert.match(
     server,
@@ -193,7 +284,15 @@ test("the Prisma schema owns Better Auth tables in ssc_insight and the migration
   assert.match(datasource, /schemas\s*=\s*\["ssc_insight"\]/);
   assert.doesNotMatch(datasource, /neon_auth/);
 
-  for (const model of ["User", "Session", "Account", "Verification", "TwoFactor", "Passkey"]) {
+  for (const model of [
+    "User",
+    "Session",
+    "Account",
+    "Verification",
+    "TwoFactor",
+    "Passkey",
+    "RateLimit",
+  ]) {
     const match = schema.match(new RegExp(`model ${model} \\{[\\s\\S]*?\\n\\}`));
     assert.ok(match, `model ${model} must exist`);
     assert.match(match[0], /@@schema\("ssc_insight"\)/, `${model} must live in ssc_insight`);
@@ -214,6 +313,21 @@ test("the Prisma schema owns Better Auth tables in ssc_insight and the migration
   assert.doesNotMatch(sql, /^\s*(DROP|TRUNCATE|DELETE\s+FROM|UPDATE\s+)/im);
   assert.doesNotMatch(sql, /\bALTER TABLE\b[^;]*\bDROP\b/i);
   assert.doesNotMatch(sql, /neon_auth/);
+
+  // SR-5: shared rate-limit storage table has its own reviewed migration.
+  const rateLimitMigration = read("prisma/migrations/20270102110000_auth_rate_limit/migration.sql");
+  assert.match(rateLimitMigration, /CREATE TABLE "ssc_insight"\."RateLimit"/);
+  assert.match(rateLimitMigration, /"key" TEXT NOT NULL/);
+  assert.doesNotMatch(rateLimitMigration, /^\s*(DROP|TRUNCATE|DELETE\s+FROM|UPDATE\s+)/im);
+
+  // SR-7: case-insensitive email uniqueness via a lower(email) expression index.
+  const emailIndexMigration = read(
+    "prisma/migrations/20270102120000_user_email_lower/migration.sql",
+  );
+  assert.match(
+    emailIndexMigration,
+    /CREATE UNIQUE INDEX "User_email_lower_key" ON "ssc_insight"\."User" \(lower\("email"\)\)/,
+  );
 });
 
 test("the import script is read-only against neon_auth and redacts its logs", () => {

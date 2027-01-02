@@ -167,6 +167,8 @@ These migrations explain contracts retained from the old root guides:
 | `20261231120000_ai_knowledge_rag`             | Optional embedding model, RAG enum value and owner-scoped knowledge tables.                                           |
 | `20261231150000_ai_embedding_provider`        | Optional separate embedding provider URL/encrypted key on `AiCredential`.                                             |
 | `20270101130000_better_auth`                  | App-owned Better Auth tables (`User`, `Session`, `Account`, `Verification`, `TwoFactor`, `Passkey`) in `ssc_insight`. |
+| `20270102110000_auth_rate_limit`              | Shared Better Auth rate-limit counters (`RateLimit`).                                                                 |
+| `20270102120000_user_email_lower`             | Case-insensitive unique `lower(email)` index on `User`.                                                               |
 
 The legacy `maxOutputTokens` column can remain for rollback compatibility although generation no longer reads or writes it.
 Any removal needs a separate reviewed migration; do not bundle it into a documentation change.
@@ -175,6 +177,7 @@ Any removal needs a separate reviewed migration; do not bundle it into a documen
 
 Better Auth owns six app tables in `ssc_insight` (migration `20270101130000_better_auth`):
 `User` (including `role` defaulting to `"user"`, `banned`/`banReason`/`banExpires`, `twoFactorEnabled`), `Session`, `Account` (password hash and Google provider account), `Verification`, `TwoFactor` (encrypted TOTP secret and backup codes), and `Passkey`.
+`RateLimit` (migration `20270102110000_auth_rate_limit`) holds shared Better Auth rate-limit counters; `20270102120000_user_email_lower` adds the case-insensitive `lower("email")` unique index. Do not edit applied migrations.
 Auth rows are managed through Better Auth; domain tables reference the user id without adding foreign keys to the auth tables.
 The retired managed `neon_auth` schema is a read-only legacy archive: never write to, reset, or drop it.
 The one-time import (dry-run by default, transactional, preserving `User.id` and credential passwords as-is) is `scripts/migrate-neon-auth.mjs`; see [auth-migration.md](auth-migration.md).

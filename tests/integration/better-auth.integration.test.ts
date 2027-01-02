@@ -7,6 +7,9 @@ import { configureDisposableTestDatabase } from "../setup/database";
 import { ENV_VARS, type EnvSnapshot } from "@/platform/env-core";
 import { createAuthServer, type AuthServer } from "@/features/auth/server";
 import type { AuthEmailInput } from "@/features/auth/email-delivery";
+import { prismaRateLimitStorage } from "@/features/auth/rate-limit-store";
+import { McpAuthError, resolveMcpToken } from "@/features/mcp/auth";
+import { createMcpToken } from "@/features/mcp/tokens";
 import { primaryDb } from "@/platform/db";
 
 /**
@@ -63,7 +66,12 @@ function storeCookies(jar: Jar, response: Response): string[] {
   return raw;
 }
 
-type ApiResult = { status: number; data: Record<string, unknown> | null; setCookies: string[] };
+type ApiResult = {
+  status: number;
+  data: Record<string, unknown> | null;
+  setCookies: string[];
+  headers: Headers;
+};
 
 async function call(
   auth: AuthServer,
@@ -92,7 +100,7 @@ async function call(
   } catch {
     data = null;
   }
-  return { status: response.status, data, setCookies };
+  return { status: response.status, data, setCookies, headers: response.headers };
 }
 
 function userOf(data: Record<string, unknown> | null): Record<string, unknown> | null {
@@ -169,6 +177,63 @@ async function signIn(
 
 async function setRole(userId: string, role: "user" | "moderator" | "admin"): Promise<void> {
   await primaryDb().user.update({ where: { id: userId }, data: { role } });
+}
+
+/** Enroll TOTP for a signed-in test account and return the base32 secret. */
+async function enrollTotp(authServer: AuthServer, jar: Jar, password: string): Promise<string> {
+  const enable = await call(authServer, jar, "/two-factor/enable", { body: { password } });
+  expect(enable.status, JSON.stringify(enable.data)).toBe(200);
+  const secret = secretFromUri(String(enable.data?.totpURI ?? ""));
+  const verify = await call(authServer, jar, "/two-factor/verify-totp", {
+    body: { code: totpCode(secret) },
+  });
+  expect(verify.status, JSON.stringify(verify.data)).toBe(200);
+  return secret;
+}
+
+/** Run the one-time import CLI against the disposable database. */
+function runImportCli(args: string[]) {
+  const testUrl = process.env.TEST_DATABASE_URL as string;
+  return spawnSync(process.execPath, ["scripts/migrate-neon-auth.mjs", ...args], {
+    cwd: new URL("../..", import.meta.url).pathname,
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      DATABASE_URL: testUrl,
+      DATABASE_URL_UNPOOLED: testUrl,
+      DATABASE_DRIVER: "pg",
+    },
+  });
+}
+
+/** Minimal `neon_auth` fixture schema the import CLI expects to read. */
+async function createNeonAuthFixtureSchema(db: Client): Promise<void> {
+  await db.query(`
+    DROP SCHEMA IF EXISTS "neon_auth" CASCADE;
+    CREATE SCHEMA "neon_auth";
+    CREATE TABLE "neon_auth"."user" (
+      "id" text PRIMARY KEY, "name" text NOT NULL, "email" text NOT NULL,
+      "emailVerified" boolean NOT NULL DEFAULT false, "image" text,
+      "createdAt" timestamptz NOT NULL, "updatedAt" timestamptz NOT NULL,
+      "role" text, "banned" boolean, "twoFactorEnabled" boolean
+    );
+    CREATE TABLE "neon_auth"."account" (
+      "id" text PRIMARY KEY, "accountId" text NOT NULL, "providerId" text NOT NULL,
+      "userId" text NOT NULL, "accessToken" text, "refreshToken" text, "idToken" text,
+      "accessTokenExpiresAt" timestamptz, "refreshTokenExpiresAt" timestamptz,
+      "scope" text, "password" text,
+      "createdAt" timestamptz NOT NULL, "updatedAt" timestamptz NOT NULL
+    );
+    CREATE TABLE "neon_auth"."session" (
+      "id" text PRIMARY KEY, "userId" text, "token" text, "expiresAt" timestamptz
+    );
+    CREATE TABLE "neon_auth"."verification" (
+      "id" text PRIMARY KEY, "identifier" text, "value" text, "expiresAt" timestamptz
+    );
+    CREATE TABLE "neon_auth"."twoFactor" (
+      "id" text PRIMARY KEY, "userId" text, "secret" text, "backupCodes" text
+    );
+  `);
 }
 
 let auth: AuthServer;
@@ -276,6 +341,11 @@ suite(
 
     it("resets a password with an emailed OTP without revealing whether the account exists", async () => {
       const account = await signUp(auth, "otp");
+      // SR-4: two active sessions must both die when the password resets.
+      const secondSession = await signIn(auth, account.email, account.password);
+      expect(secondSession.result.status).toBe(200);
+      expect((await currentUser(auth, account.jar))?.email).toBe(account.email);
+      expect((await currentUser(auth, secondSession.jar))?.email).toBe(account.email);
       sentEmails.length = 0;
 
       const existing = await call(auth, new Map(), "/email-otp/request-password-reset", {
@@ -318,6 +388,10 @@ suite(
           body: { email: account.email, otp, password: newPassword },
         });
         expect(reset.status, JSON.stringify(reset.data)).toBe(200);
+
+        // SR-4: every session minted before the reset is now invalid.
+        expect(await currentUser(auth, account.jar)).toBeNull();
+        expect(await currentUser(auth, secondSession.jar)).toBeNull();
 
         const oldPassword = await signIn(auth, account.email, account.password);
         expect(oldPassword.result.status).toBe(401);
@@ -714,6 +788,850 @@ suite(
         await db.query(`DROP SCHEMA IF EXISTS "neon_auth" CASCADE`);
         await db.end();
         await primaryDb().user.deleteMany({ where: { id: { in: [pwUser, googleUser] } } });
+      }
+    });
+
+    it("refuses email-OTP sign-in for two-factor accounts without minting a session (SR-2)", async () => {
+      const account = await signUp(auth, "otp-2fa");
+      await enrollTotp(auth, account.jar, account.password);
+      expect((await currentUser(auth, account.jar))?.twoFactorEnabled).toBe(true);
+      // Mark the mailbox proven so the email-OTP route's unverified-account
+      // cleanup does not revoke the enrollment session first.
+      await primaryDb().user.update({
+        where: { id: account.id },
+        data: { emailVerified: true },
+      });
+      const sessionsBefore = await primaryDb().session.count({ where: { userId: account.id } });
+      expect(sessionsBefore).toBeGreaterThan(0);
+
+      sentEmails.length = 0;
+      const requested = await call(auth, new Map(), "/email-otp/send-verification-otp", {
+        body: { email: account.email, type: "sign-in" },
+      });
+      expect(requested.status, JSON.stringify(requested.data)).toBe(200);
+      expect(sentEmails).toHaveLength(1);
+      expect(sentEmails[0]).toMatchObject({ to: account.email, type: "sign-in" });
+      const otp = sentEmails[0].otp;
+      expect(otp).toMatch(/^\d{6}$/);
+
+      const otpJar: Jar = new Map();
+      const rejected = await call(auth, otpJar, "/sign-in/email-otp", {
+        body: { email: account.email, otp },
+      });
+      expect(rejected.status, JSON.stringify(rejected.data)).toBe(403);
+      expect(rejected.data).toMatchObject({ code: "TWO_FACTOR_REQUIRED" });
+      expect(String(rejected.data?.message)).toMatch(/two-factor/i);
+      expect(await currentUser(auth, otpJar)).toBeNull();
+      expect([...otpJar.keys()].some((name) => name.includes("session_token"))).toBe(false);
+      expect(await primaryDb().session.count({ where: { userId: account.id } })).toBe(
+        sessionsBefore,
+      );
+
+      // A non-2FA account still signs in with an emailed code.
+      const plain = await signUp(auth, "otp-plain");
+      sentEmails.length = 0;
+      const plainRequested = await call(auth, new Map(), "/email-otp/send-verification-otp", {
+        body: { email: plain.email, type: "sign-in" },
+      });
+      expect(plainRequested.status, JSON.stringify(plainRequested.data)).toBe(200);
+      expect(sentEmails).toHaveLength(1);
+      const plainJar: Jar = new Map();
+      const accepted = await call(auth, plainJar, "/sign-in/email-otp", {
+        body: { email: plain.email, otp: sentEmails[0].otp },
+      });
+      expect(accepted.status, JSON.stringify(accepted.data)).toBe(200);
+      expect((await currentUser(auth, plainJar))?.email).toBe(plain.email);
+    });
+
+    it("keeps unverified 2FA credentials when a valid sign-in OTP is submitted (SR-2 B3)", async () => {
+      const account = await signUp(auth, "otp-unverified-2fa");
+      await enrollTotp(auth, account.jar, account.password);
+
+      const before = await primaryDb().user.findUniqueOrThrow({ where: { id: account.id } });
+      expect(before.emailVerified).toBe(false);
+      expect(before.twoFactorEnabled).toBe(true);
+      const accountsBefore = await primaryDb().account.findMany({
+        where: { userId: account.id },
+        orderBy: { id: "asc" },
+        select: { id: true, providerId: true, accountId: true, password: true },
+      });
+      expect(accountsBefore.find((row) => row.providerId === "credential")?.password).toBeTruthy();
+      const sessionsBefore = await primaryDb().session.count({ where: { userId: account.id } });
+
+      sentEmails.length = 0;
+      const requested = await call(auth, new Map(), "/email-otp/send-verification-otp", {
+        body: { email: account.email, type: "sign-in" },
+      });
+      expect(requested.status, JSON.stringify(requested.data)).toBe(200);
+      expect(sentEmails).toHaveLength(1);
+      const otp = sentEmails[0].otp;
+      expect(otp).toMatch(/^\d{6}$/);
+
+      // The valid code is refused before the email-OTP route can run
+      // revokeUnprovenAccountAccess() on the unverified address.
+      const otpJar: Jar = new Map();
+      const blocked = await call(auth, otpJar, "/sign-in/email-otp", {
+        body: { email: account.email, otp },
+      });
+      expect(blocked.status, JSON.stringify(blocked.data)).toBe(403);
+      expect(blocked.data).toMatchObject({ code: "TWO_FACTOR_REQUIRED" });
+      expect(await currentUser(auth, otpJar)).toBeNull();
+      expect(
+        await primaryDb().account.findMany({
+          where: { userId: account.id },
+          orderBy: { id: "asc" },
+          select: { id: true, providerId: true, accountId: true, password: true },
+        }),
+      ).toEqual(accountsBefore);
+      const afterBlocked = await primaryDb().user.findUniqueOrThrow({ where: { id: account.id } });
+      expect(afterBlocked.emailVerified).toBe(false);
+      expect(afterBlocked.twoFactorEnabled).toBe(true);
+      expect(await primaryDb().session.count({ where: { userId: account.id } })).toBe(
+        sessionsBefore,
+      );
+
+      // Password sign-in still recognizes the intact credential and challenges
+      // for TOTP instead of creating a session.
+      const passwordChallenge = await signIn(auth, account.email, account.password);
+      expect(passwordChallenge.result.status, JSON.stringify(passwordChallenge.result.data)).toBe(
+        200,
+      );
+      expect(passwordChallenge.result.data).toMatchObject({ twoFactorRedirect: true });
+      expect(await currentUser(auth, passwordChallenge.jar)).toBeNull();
+
+      // A wrong code goes through the route's generic invalid-OTP response, so
+      // it discloses nothing about two-factor enrollment and deletes nothing.
+      const wrongOtp = otp === "000000" ? "111111" : "000000";
+      const wrongJar: Jar = new Map();
+      const wrong = await call(auth, wrongJar, "/sign-in/email-otp", {
+        body: { email: account.email, otp: wrongOtp },
+      });
+      expect(wrong.status, JSON.stringify(wrong.data)).toBe(400);
+      expect(wrong.data?.code).toBe("INVALID_OTP");
+      expect(wrong.data?.message).toBe("Invalid OTP");
+      expect(wrong.data?.code).not.toBe("TWO_FACTOR_REQUIRED");
+      expect(await currentUser(auth, wrongJar)).toBeNull();
+      expect(
+        await primaryDb().account.findMany({
+          where: { userId: account.id },
+          orderBy: { id: "asc" },
+          select: { id: true, providerId: true, accountId: true, password: true },
+        }),
+      ).toEqual(accountsBefore);
+
+      // The read-only hook did not consume the code: after one wrong guess the
+      // correct code is still refused with TWO_FACTOR_REQUIRED and intact data.
+      const retried = await call(auth, new Map(), "/sign-in/email-otp", {
+        body: { email: account.email, otp },
+      });
+      expect(retried.status, JSON.stringify(retried.data)).toBe(403);
+      expect(retried.data).toMatchObject({ code: "TWO_FACTOR_REQUIRED" });
+      expect(
+        await primaryDb().account.findMany({
+          where: { userId: account.id },
+          orderBy: { id: "asc" },
+          select: { id: true, providerId: true, accountId: true, password: true },
+        }),
+      ).toEqual(accountsBefore);
+    });
+
+    it("fails closed on session creation for two-factor accounts outside the allowlist (SR-2 B2)", async () => {
+      const account = await signUp(auth, "session-hook-2fa");
+      await enrollTotp(auth, account.jar, account.password);
+      const enabled = await primaryDb().user.findUniqueOrThrow({ where: { id: account.id } });
+      expect(enabled.twoFactorEnabled).toBe(true);
+      const plain = await signUp(auth, "session-hook-plain");
+
+      type SessionCreateHook = (
+        session: { userId: string },
+        context: { path: string },
+      ) => Promise<unknown>;
+      const before = auth.options.databaseHooks?.session?.create?.before as unknown as
+        SessionCreateHook | undefined;
+      expect(before).toBeTypeOf("function");
+      if (!before) return;
+
+      // Password sign-in (challenged by the two-factor plugin), its replacement
+      // session after `/change-password` revokes other sessions, and the
+      // /two-factor/* verification endpoints are the only allowed paths.
+      for (const path of [
+        "/sign-in/email",
+        "/change-password",
+        "/two-factor/verify-totp",
+        "/two-factor/verify-backup-code",
+        "/two-factor/verify-otp",
+      ]) {
+        await expect(before({ userId: account.id }, { path }), path).resolves.toBeUndefined();
+      }
+
+      // Every other session-creating path fails closed with TWO_FACTOR_REQUIRED.
+      // /sign-in/email-otp is checked explicitly because `/sign-in/email` is a
+      // string prefix of it: an allowlist match must not treat it as allowed.
+      await expect(
+        before({ userId: account.id }, { path: "/sign-in/email-otp" }),
+        "/sign-in/email-otp must fail closed",
+      ).rejects.toMatchObject({
+        statusCode: 403,
+        body: { code: "TWO_FACTOR_REQUIRED" },
+      });
+      for (const path of [
+        "/sign-in/social",
+        "/sign-in/username",
+        "/sign-in/phone-number",
+        "/sign-in/magic-link",
+        "/sign-in/anonymous",
+        "/callback/google",
+        "/passkey/verify-authentication",
+        "/admin/impersonate-user",
+        // Other plugin endpoints fail closed too if they ever mint a session.
+        "/magic-link/verify",
+        "/email-otp/verify-email",
+        "/one-tap/callback",
+        "/phone-number/verify",
+        "/verify-email",
+        // `/two-factor` without the trailing slash is not on the prefix list.
+        "/two-factor",
+        // `/change-password` is exact-matched: a sub-path of it is not allowed.
+        "/change-password/extra",
+      ]) {
+        await expect(before({ userId: account.id }, { path }), path).rejects.toMatchObject({
+          statusCode: 403,
+          body: { code: "TWO_FACTOR_REQUIRED" },
+        });
+      }
+
+      // A non-2FA account is unaffected on the same denied paths.
+      for (const path of ["/sign-in/email-otp", "/admin/impersonate-user"]) {
+        await expect(before({ userId: plain.id }, { path }), path).resolves.toBeUndefined();
+      }
+    });
+
+    it("blocks admin impersonation of a two-factor account while allowing ordinary members (SR-2 B2)", async () => {
+      const admin = await signUp(auth, "impersonate-admin");
+      const target = await signUp(auth, "impersonate-2fa");
+      const plain = await signUp(auth, "impersonate-plain");
+      await setRole(admin.id, "admin");
+      await enrollTotp(auth, target.jar, target.password);
+
+      const targetSessions = await primaryDb().session.count({ where: { userId: target.id } });
+      const blocked = await call(auth, admin.jar, "/admin/impersonate-user", {
+        body: { userId: target.id },
+      });
+      expect(blocked.status, JSON.stringify(blocked.data)).toBe(403);
+      expect(blocked.data).toMatchObject({ code: "TWO_FACTOR_REQUIRED" });
+      expect(await primaryDb().session.count({ where: { userId: target.id } })).toBe(
+        targetSessions,
+      );
+      // The failed impersonation left the administrator's own session untouched.
+      expect((await currentUser(auth, admin.jar))?.id).toBe(admin.id);
+
+      const plainSessions = await primaryDb().session.count({ where: { userId: plain.id } });
+      const allowed = await call(auth, admin.jar, "/admin/impersonate-user", {
+        body: { userId: plain.id },
+      });
+      expect(allowed.status, JSON.stringify(allowed.data)).toBe(200);
+      expect(userOf(allowed.data)?.id).toBe(plain.id);
+      expect(await primaryDb().session.count({ where: { userId: plain.id } })).toBeGreaterThan(
+        plainSessions,
+      );
+    });
+
+    it("keeps a live replacement session when a two-factor account changes its password (SR-2 B5)", async () => {
+      const account = await signUp(auth, "change-password-2fa");
+      const secret = await enrollTotp(auth, account.jar, account.password);
+
+      // A second live session on its own client, established through TOTP.
+      const otherJar: Jar = new Map();
+      const challenge = await call(auth, otherJar, "/sign-in/email", {
+        body: { email: account.email, password: account.password },
+      });
+      expect(challenge.data).toMatchObject({ twoFactorRedirect: true });
+      const challenged = await call(auth, otherJar, "/two-factor/verify-totp", {
+        body: { code: totpCode(secret) },
+      });
+      expect(challenged.status, JSON.stringify(challenged.data)).toBe(200);
+      expect((await currentUser(auth, otherJar))?.id).toBe(account.id);
+      expect(
+        await primaryDb().session.count({ where: { userId: account.id } }),
+      ).toBeGreaterThanOrEqual(2);
+
+      const newPassword = "Rotated-Password-456";
+      const changed = await call(auth, account.jar, "/change-password", {
+        body: {
+          currentPassword: account.password,
+          newPassword,
+          revokeOtherSessions: true,
+        },
+      });
+      expect(changed.status, JSON.stringify(changed.data)).toBe(200);
+      expect(typeof changed.data?.token).toBe("string");
+      // The hook allowed the replacement session `/change-password` mints, the
+      // cookie jar holds it, and every other session is gone.
+      expect((await currentUser(auth, account.jar))?.id).toBe(account.id);
+      expect(await currentUser(auth, otherJar)).toBeNull();
+      expect(await primaryDb().session.count({ where: { userId: account.id } })).toBe(1);
+
+      // The old password is dead; the new one still demands the TOTP challenge.
+      const oldPassword = await signIn(auth, account.email, account.password);
+      expect(oldPassword.result.status).toBe(401);
+      expect(await currentUser(auth, oldPassword.jar)).toBeNull();
+
+      const nextChallengeJar: Jar = new Map();
+      const nextSignIn = await call(auth, nextChallengeJar, "/sign-in/email", {
+        body: { email: account.email, password: newPassword },
+      });
+      expect(nextSignIn.status, JSON.stringify(nextSignIn.data)).toBe(200);
+      expect(nextSignIn.data).toMatchObject({ twoFactorRedirect: true });
+      expect(await currentUser(auth, nextChallengeJar)).toBeNull();
+      const nextVerified = await call(auth, nextChallengeJar, "/two-factor/verify-totp", {
+        body: { code: totpCode(secret) },
+      });
+      expect(nextVerified.status, JSON.stringify(nextVerified.data)).toBe(200);
+      expect((await currentUser(auth, nextChallengeJar))?.id).toBe(account.id);
+
+      // A non-two-factor account still changes its password with the same option.
+      const plain = await signUp(auth, "change-password-plain");
+      const plainNewPassword = "Rotated-Plain-789";
+      const plainChanged = await call(auth, plain.jar, "/change-password", {
+        body: {
+          currentPassword: plain.password,
+          newPassword: plainNewPassword,
+          revokeOtherSessions: true,
+        },
+      });
+      expect(plainChanged.status, JSON.stringify(plainChanged.data)).toBe(200);
+      expect((await currentUser(auth, plain.jar))?.id).toBe(plain.id);
+      const plainSignIn = await signIn(auth, plain.email, plainNewPassword);
+      expect(plainSignIn.result.status, JSON.stringify(plainSignIn.result.data)).toBe(200);
+      expect((await currentUser(auth, plainSignIn.jar))?.id).toBe(plain.id);
+    });
+
+    it("banned owners lose MCP bearer access with the same generic 401 (SR-3)", async () => {
+      const account = await signUp(auth, "mcp-ban");
+      const created = await createMcpToken(account.id, {
+        name: "Integration token",
+        scope: "read",
+      });
+      const bearerRequest = (secret: string) =>
+        new Request(`${BASE}/api/mcp`, { headers: { Authorization: `Bearer ${secret}` } });
+      const orphanId = `missing-${randomUUID()}`;
+      const orphan = await createMcpToken(orphanId, { name: "Orphan token", scope: "read" });
+      try {
+        const resolved = await resolveMcpToken(bearerRequest(created.secret));
+        expect(resolved).toMatchObject({
+          userId: account.id,
+          tokenId: created.token.id,
+          tokenScope: "read",
+        });
+
+        // The rejection sentence matches a token that never existed.
+        const unknown = await resolveMcpToken(bearerRequest(`ssc_mcp_${"A".repeat(43)}`)).catch(
+          (error: unknown) => error,
+        );
+        expect(unknown).toBeInstanceOf(McpAuthError);
+        const genericMessage = (unknown as McpAuthError).message;
+
+        // A time-limited active ban blocks with the same 401 shape.
+        await primaryDb().user.update({
+          where: { id: account.id },
+          data: {
+            banned: true,
+            banReason: "integration test",
+            banExpires: new Date(Date.now() + 3_600_000),
+          },
+        });
+        const banned = await resolveMcpToken(bearerRequest(created.secret)).catch(
+          (error: unknown) => error,
+        );
+        expect(banned).toBeInstanceOf(McpAuthError);
+        expect(banned).toMatchObject({
+          status: 401,
+          code: "MCP_UNAUTHORIZED",
+          message: genericMessage,
+        });
+
+        // Indefinite bans block too.
+        await primaryDb().user.update({
+          where: { id: account.id },
+          data: { banned: true, banExpires: null },
+        });
+        await expect(resolveMcpToken(bearerRequest(created.secret))).rejects.toMatchObject({
+          status: 401,
+          code: "MCP_UNAUTHORIZED",
+        });
+
+        // An expired ban no longer blocks.
+        await primaryDb().user.update({
+          where: { id: account.id },
+          data: { banned: true, banExpires: new Date(Date.now() - 60_000) },
+        });
+        const afterExpiry = await resolveMcpToken(bearerRequest(created.secret));
+        expect(afterExpiry.userId).toBe(account.id);
+
+        // A token whose owner row is missing fails closed the same way.
+        await expect(resolveMcpToken(bearerRequest(orphan.secret))).rejects.toMatchObject({
+          status: 401,
+          code: "MCP_UNAUTHORIZED",
+          message: genericMessage,
+        });
+      } finally {
+        await primaryDb().mcpToken.deleteMany({
+          where: { userId: { in: [account.id, orphanId] } },
+        });
+      }
+    });
+
+    it("shares auth rate-limit counters through Postgres across server instances (SR-5)", async () => {
+      const target = await signUp(auth, "rate-target");
+      const options = {
+        env: makeEnv({}),
+        prisma: primaryDb(),
+        sendAuthEmail: async () => {},
+        rateLimitEnabled: true,
+      };
+      const rateAuth1 = createAuthServer(options);
+      const rateAuth2 = createAuthServer(options);
+      const ip1 = "203.0.113.10";
+      const ip2 = "203.0.113.11";
+      const ip3 = "203.0.113.12";
+      const key1 = `${ip1}|/sign-in/email`;
+      const key2 = `${ip2}|/sign-in/email`;
+      const key3 = `${ip3}|/sign-in/email`;
+      const directKey = `${ip2}|direct-burst-${tag}`;
+      const cleanup = async () => {
+        for (const key of [key1, key2, key3, directKey]) {
+          await primaryDb().$executeRaw`DELETE FROM "ssc_insight"."RateLimit" WHERE "key" = ${key}`;
+        }
+      };
+      await cleanup();
+      try {
+        // The storage primitive is one atomic UPSERT: under concurrency exactly
+        // `max` calls pass and the rest are denied with a positive retryAfter.
+        const storage = prismaRateLimitStorage(primaryDb());
+        const decisions = await Promise.all(
+          Array.from({ length: 5 }, () => storage.consume(directKey, { window: 10, max: 3 })),
+        );
+        expect(decisions.filter((decision) => decision.allowed)).toHaveLength(3);
+        expect(decisions.filter((decision) => !decision.allowed)).toHaveLength(2);
+        expect(
+          decisions
+            .filter((decision) => !decision.allowed)
+            .every((decision) => (decision.retryAfter ?? 0) > 0),
+        ).toBe(true);
+        const directRows = await primaryDb().$queryRaw<
+          Array<{ key: string; count: number; lastRequest: number }>
+        >`SELECT "key", "count", "lastRequest" FROM "ssc_insight"."RateLimit" WHERE "key" = ${directKey}`;
+        expect(directRows).toHaveLength(1);
+        expect(Number(directRows[0].count)).toBe(5);
+
+        // /sign-in/email allows 3 attempts per 10 seconds per IP.
+        for (let attempt = 0; attempt < 4; attempt += 1) {
+          const result = await call(rateAuth1, new Map(), "/sign-in/email", {
+            body: { email: target.email, password: "Wrong-Password-123" },
+            headers: { "x-forwarded-for": ip1 },
+          });
+          if (attempt < 3) {
+            expect(result.status, JSON.stringify(result.data)).toBe(401);
+          } else {
+            expect(result.status).toBe(429);
+            expect(String(result.data?.message)).toMatch(/Too many requests/i);
+            expect(Number(result.headers.get("x-retry-after"))).toBeGreaterThan(0);
+          }
+        }
+        const httpRows = await primaryDb().$queryRaw<
+          Array<{ key: string; count: number; lastRequest: number }>
+        >`SELECT "key", "count", "lastRequest" FROM "ssc_insight"."RateLimit" WHERE "key" = ${key1}`;
+        expect(httpRows).toHaveLength(1);
+        expect(Number(httpRows[0].count)).toBe(4);
+
+        // A second server instance reads the same row and rejects immediately.
+        const shared = await call(rateAuth2, new Map(), "/sign-in/email", {
+          body: { email: target.email, password: "Wrong-Password-123" },
+          headers: { "x-forwarded-for": ip1 },
+        });
+        expect(shared.status).toBe(429);
+        expect(Number(shared.headers.get("x-retry-after"))).toBeGreaterThan(0);
+
+        // A different IP/path bucket is unaffected.
+        const otherIp = await call(rateAuth1, new Map(), "/sign-in/email", {
+          body: { email: target.email, password: "Wrong-Password-123" },
+          headers: { "x-forwarded-for": ip2 },
+        });
+        expect(otherIp.status, JSON.stringify(otherIp.data)).toBe(401);
+
+        // Default server (rateLimitEnabled not forced) stays off outside production.
+        for (let attempt = 0; attempt < 5; attempt += 1) {
+          const result = await call(auth, new Map(), "/sign-in/email", {
+            body: { email: target.email, password: "Wrong-Password-123" },
+            headers: { "x-forwarded-for": ip3 },
+          });
+          expect(result.status).toBe(401);
+        }
+        const offRows = await primaryDb().$queryRaw<
+          Array<{ key: string; count: number; lastRequest: number }>
+        >`SELECT "key", "count", "lastRequest" FROM "ssc_insight"."RateLimit" WHERE "key" = ${key3}`;
+        expect(offRows).toHaveLength(0);
+      } finally {
+        await cleanup();
+      }
+    });
+
+    it("refuses moderator actions that target an administrator account (SR-6)", async () => {
+      const admin = await signUp(auth, "guard-admin");
+      const moderator = await signUp(auth, "guard-mod");
+      const member = await signUp(auth, "guard-member");
+      await setRole(admin.id, "admin");
+      await setRole(moderator.id, "moderator");
+
+      const adminSession = await primaryDb().session.findFirst({
+        where: { userId: admin.id },
+        orderBy: { createdAt: "desc" },
+      });
+      expect(adminSession).toBeTruthy();
+      const targetPaths = [
+        ["/admin/ban-user", { userId: admin.id }],
+        ["/admin/unban-user", { userId: admin.id }],
+        ["/admin/list-user-sessions", { userId: admin.id }],
+        ["/admin/revoke-user-sessions", { userId: admin.id }],
+        ["/admin/revoke-user-session", { sessionToken: adminSession?.token }],
+      ] as const;
+      for (const [path, body] of targetPaths) {
+        const refused = await call(auth, moderator.jar, path, { body });
+        expect(refused.status, path).toBe(403);
+        expect(refused.data?.code, path).toBe("ADMIN_TARGET_FORBIDDEN");
+        expect(refused.data?.message, path).toBe("Not allowed to act on an administrator account.");
+      }
+      const adminRow = await primaryDb().user.findUniqueOrThrow({ where: { id: admin.id } });
+      expect(adminRow.banned).toBe(false);
+      expect((await currentUser(auth, admin.jar))?.id).toBe(admin.id);
+
+      // Moderators can still revoke an ordinary member's sessions.
+      const memberRevoked = await call(auth, moderator.jar, "/admin/revoke-user-sessions", {
+        body: { userId: member.id },
+      });
+      expect(memberRevoked.status, JSON.stringify(memberRevoked.data)).toBe(200);
+      expect(await currentUser(auth, member.jar)).toBeNull();
+
+      // An administrator may act on a moderator account.
+      const moderatorRevoked = await call(auth, admin.jar, "/admin/revoke-user-sessions", {
+        body: { userId: moderator.id },
+      });
+      expect(moderatorRevoked.status, JSON.stringify(moderatorRevoked.data)).toBe(200);
+      expect(await currentUser(auth, moderator.jar)).toBeNull();
+    });
+
+    it("rejects coerced or invalid admin target fields for non-admin callers (SR-6 B1)", async () => {
+      const admin = await signUp(auth, "target-guard-admin");
+      const moderator = await signUp(auth, "target-guard-mod");
+      const member = await signUp(auth, "target-guard-member");
+      const other = await signUp(auth, "target-guard-other");
+      await setRole(admin.id, "admin");
+      await setRole(moderator.id, "moderator");
+
+      const adminSession = await primaryDb().session.findFirst({
+        where: { userId: admin.id },
+        orderBy: { createdAt: "desc" },
+      });
+      const memberSession = await primaryDb().session.findFirst({
+        where: { userId: member.id },
+        orderBy: { createdAt: "desc" },
+      });
+      expect(adminSession).toBeTruthy();
+      expect(memberSession).toBeTruthy();
+      const adminSessionsBefore = await primaryDb().session.count({
+        where: { userId: admin.id },
+      });
+      const memberSessionsBefore = await primaryDb().session.count({
+        where: { userId: member.id },
+      });
+
+      const userIdPaths = [
+        "/admin/ban-user",
+        "/admin/unban-user",
+        "/admin/list-user-sessions",
+        "/admin/revoke-user-sessions",
+      ] as const;
+      for (const path of userIdPaths) {
+        // A one-element array would be coerced into the id by Better Auth's
+        // body schema; the non-admin guard must reject it before the route runs.
+        for (const userId of [[admin.id], [member.id], "", null, undefined] as unknown[]) {
+          const invalid = await call(auth, moderator.jar, path, { body: { userId } });
+          expect(invalid.status, `${path} ${JSON.stringify(userId)}`).toBe(400);
+          expect(invalid.data, `${path} ${JSON.stringify(userId)}`).toMatchObject({
+            code: "INVALID_TARGET",
+            message: "A single user id is required.",
+          });
+        }
+        // A plain string targeting the administrator still reaches the target
+        // guard and is refused with the specific 403 code.
+        const adminTarget = await call(auth, moderator.jar, path, {
+          body: { userId: admin.id },
+        });
+        expect(adminTarget.status, path).toBe(403);
+        expect(adminTarget.data?.code, path).toBe("ADMIN_TARGET_FORBIDDEN");
+      }
+
+      // Ordinary (non-admin) callers get the same 400 for an array target.
+      for (const path of userIdPaths) {
+        const invalid = await call(auth, member.jar, path, { body: { userId: [other.id] } });
+        expect(invalid.status, `${path} regular user`).toBe(400);
+        expect(invalid.data?.code, `${path} regular user`).toBe("INVALID_TARGET");
+      }
+
+      // revoke-user-session validates sessionToken the same way.
+      for (const sessionToken of [
+        [adminSession?.token],
+        [memberSession?.token],
+        "",
+        null,
+        undefined,
+      ] as unknown[]) {
+        const invalid = await call(auth, moderator.jar, "/admin/revoke-user-session", {
+          body: { sessionToken },
+        });
+        expect(invalid.status, JSON.stringify(sessionToken)).toBe(400);
+        expect(invalid.data, JSON.stringify(sessionToken)).toMatchObject({
+          code: "INVALID_TARGET",
+          message: "A single session token is required.",
+        });
+      }
+      const missingSessionToken = await call(auth, moderator.jar, "/admin/revoke-user-session", {
+        body: {},
+      });
+      expect(missingSessionToken.status).toBe(400);
+      expect(missingSessionToken.data?.code).toBe("INVALID_TARGET");
+      const ordinaryRevokeInvalid = await call(auth, member.jar, "/admin/revoke-user-session", {
+        body: { sessionToken: [adminSession?.token] },
+      });
+      expect(ordinaryRevokeInvalid.status).toBe(400);
+      expect(ordinaryRevokeInvalid.data?.code).toBe("INVALID_TARGET");
+      const adminTokenRefused = await call(auth, moderator.jar, "/admin/revoke-user-session", {
+        body: { sessionToken: adminSession?.token },
+      });
+      expect(adminTokenRefused.status).toBe(403);
+      expect(adminTokenRefused.data?.code).toBe("ADMIN_TARGET_FORBIDDEN");
+
+      // None of the rejected calls changed the admin or ordinary target.
+      const adminRow = await primaryDb().user.findUniqueOrThrow({ where: { id: admin.id } });
+      expect(adminRow.banned).toBe(false);
+      expect(adminRow.role).toBe("admin");
+      expect(await primaryDb().session.count({ where: { userId: admin.id } })).toBe(
+        adminSessionsBefore,
+      );
+      expect((await currentUser(auth, admin.jar))?.id).toBe(admin.id);
+      const memberRow = await primaryDb().user.findUniqueOrThrow({ where: { id: member.id } });
+      expect(memberRow.banned).toBe(false);
+      expect(await primaryDb().session.count({ where: { userId: member.id } })).toBe(
+        memberSessionsBefore,
+      );
+      expect((await currentUser(auth, member.jar))?.id).toBe(member.id);
+
+      // Moderators still act on ordinary members through the same routes.
+      const banned = await call(auth, moderator.jar, "/admin/ban-user", {
+        body: { userId: other.id },
+      });
+      expect(banned.status, JSON.stringify(banned.data)).toBe(200);
+      expect((await primaryDb().user.findUniqueOrThrow({ where: { id: other.id } })).banned).toBe(
+        true,
+      );
+      const unbanned = await call(auth, moderator.jar, "/admin/unban-user", {
+        body: { userId: other.id },
+      });
+      expect(unbanned.status, JSON.stringify(unbanned.data)).toBe(200);
+      expect((await primaryDb().user.findUniqueOrThrow({ where: { id: other.id } })).banned).toBe(
+        false,
+      );
+      // Banning revoked the previous session; a fresh sign-in proves the
+      // account works again and gives the list/revoke routes a live session.
+      const otherRelogin = await signIn(auth, other.email, other.password);
+      expect(otherRelogin.result.status, JSON.stringify(otherRelogin.result.data)).toBe(200);
+      const otherSession = await primaryDb().session.findFirst({
+        where: { userId: other.id },
+        orderBy: { createdAt: "desc" },
+      });
+      expect(otherSession).toBeTruthy();
+      const listed = await call(auth, moderator.jar, "/admin/list-user-sessions", {
+        body: { userId: other.id },
+      });
+      expect(listed.status, JSON.stringify(listed.data)).toBe(200);
+      const listedSessions = (listed.data?.sessions ?? []) as Array<{ token?: string }>;
+      expect(listedSessions.some((session) => session.token === otherSession?.token)).toBe(true);
+      const revokedOne = await call(auth, moderator.jar, "/admin/revoke-user-session", {
+        body: { sessionToken: otherSession?.token },
+      });
+      expect(revokedOne.status, JSON.stringify(revokedOne.data)).toBe(200);
+      expect(revokedOne.data).toEqual({ success: true });
+      expect(await currentUser(auth, otherRelogin.jar)).toBeNull();
+      const revokedAll = await call(auth, moderator.jar, "/admin/revoke-user-sessions", {
+        body: { userId: member.id },
+      });
+      expect(revokedAll.status, JSON.stringify(revokedAll.data)).toBe(200);
+      expect(await currentUser(auth, member.jar)).toBeNull();
+      expect(await primaryDb().session.count({ where: { userId: member.id } })).toBe(0);
+    });
+
+    it("refuses placeholder or weak BETTER_AUTH_SECRET values at auth construction (SR-8)", () => {
+      for (const secret of [
+        "replace-with-a-random-secret-of-at-least-32-characters",
+        "x".repeat(32),
+        "too-short",
+      ]) {
+        expect(
+          () =>
+            createAuthServer({
+              env: makeEnv({ BETTER_AUTH_SECRET: secret }),
+              prisma: primaryDb(),
+              sendAuthEmail: async () => {},
+            }),
+          secret,
+        ).toThrow("AUTH_NOT_CONFIGURED");
+      }
+      expect(() =>
+        createAuthServer({
+          env: makeEnv({ BETTER_AUTH_SECRET: TEST_SECRET }),
+          prisma: primaryDb(),
+          sendAuthEmail: async () => {},
+        }),
+      ).not.toThrow();
+    });
+
+    it("normalizes mixed-case legacy emails, blocks collisions, and enforces lower(email) (SR-7)", async () => {
+      const db = new Client({ connectionString: process.env.TEST_DATABASE_URL as string });
+      await db.connect();
+      const sourceUser = `imp_case_${tag}`;
+      const holderUser = `imp_holder_${tag}`;
+      const collisionUser = `imp_collide_${tag}`;
+      const mixedEmail = `Mixed.Case-${tag}@Example.TEST`;
+      const lowerEmail = mixedEmail.toLowerCase();
+      const collisionEmail = `COLLIDE-${tag}@Example.TEST`;
+      const collisionLower = collisionEmail.toLowerCase();
+      const fixtureHash = await hashPassword("Case-Password-123");
+      try {
+        await createNeonAuthFixtureSchema(db);
+        await db.query(
+          `INSERT INTO "neon_auth"."user" ("id","name","email","emailVerified","image","createdAt","updatedAt","role","banned","twoFactorEnabled")
+           VALUES ($1,'Mixed User',$2,true,NULL,'2026-01-01T00:00:00Z','2026-01-01T00:00:00Z','user',false,false)`,
+          [sourceUser, mixedEmail],
+        );
+        await db.query(
+          `INSERT INTO "neon_auth"."account" ("id","accountId","providerId","userId","password","createdAt","updatedAt")
+           VALUES ($1,$2,'credential',$2,$3,'2026-01-01T00:00:00Z','2026-01-01T00:00:00Z')`,
+          [`impacc_case_${tag}`, sourceUser, fixtureHash],
+        );
+        const apply = runImportCli(["--apply"]);
+        expect(apply.status, apply.stderr).toBe(0);
+        const imported = await primaryDb().user.findUniqueOrThrow({ where: { id: sourceUser } });
+        expect(imported.email).toBe(lowerEmail);
+
+        const signedIn = await signIn(auth, lowerEmail, "Case-Password-123");
+        expect(signedIn.result.status, JSON.stringify(signedIn.result.data)).toBe(200);
+        expect((await currentUser(auth, signedIn.jar))?.id).toBe(sourceUser);
+
+        // A source user whose mixed-case email normalizes onto an existing
+        // target holder under a different id aborts the whole import. The
+        // holder did not come from this source (so the source itself has no
+        // duplicate-email row).
+        await primaryDb().user.create({
+          data: { id: holderUser, name: "Existing Holder", email: collisionLower },
+        });
+        await db.query(
+          `INSERT INTO "neon_auth"."user" ("id","name","email","emailVerified","image","createdAt","updatedAt","role","banned","twoFactorEnabled")
+           VALUES ($1,'Collider',$2,false,NULL,'2026-01-01T00:00:00Z','2026-01-01T00:00:00Z','user',false,false)`,
+          [collisionUser, `  ${collisionEmail}  `],
+        );
+        await db.query(
+          `INSERT INTO "neon_auth"."account" ("id","accountId","providerId","userId","password","createdAt","updatedAt")
+           VALUES ($1,$2,'credential',$2,$3,'2026-01-01T00:00:00Z','2026-01-01T00:00:00Z')`,
+          [`impacc_collide_${tag}`, collisionUser, fixtureHash],
+        );
+        const collide = runImportCli(["--apply"]);
+        expect(collide.status).not.toBe(0);
+        const collideOutput = `${collide.stdout}\n${collide.stderr}`;
+        expect(collideOutput).toMatch(/Email collisions with existing target users/);
+        expect(collideOutput).toContain(`planned=${collisionUser} existing=${holderUser}`);
+        expect(collideOutput).not.toContain(lowerEmail);
+        expect(collideOutput).not.toContain(mixedEmail);
+        expect(collideOutput).not.toContain(collisionLower);
+        expect(collideOutput).not.toContain(collisionEmail);
+        expect(collideOutput).not.toContain(fixtureHash);
+        expect(await primaryDb().user.findUnique({ where: { id: collisionUser } })).toBeNull();
+
+        // The database itself rejects a different row with the same address
+        // under another case.
+        await expect(
+          primaryDb().user.create({
+            data: { id: `dup_case_${tag}`, name: "Case Duplicate", email: mixedEmail },
+          }),
+        ).rejects.toThrow();
+      } finally {
+        await db.query(`DROP SCHEMA IF EXISTS "neon_auth" CASCADE`).catch(() => {});
+        await db.end();
+        await primaryDb().account.deleteMany({
+          where: { id: { in: [`impacc_case_${tag}`, `impacc_collide_${tag}`] } },
+        });
+        await primaryDb().user.deleteMany({
+          where: { id: { in: [sourceUser, holderUser, collisionUser, `dup_case_${tag}`] } },
+        });
+      }
+    });
+
+    it("aborts on target drift instead of keeping stale legacy credentials (SR-9)", async () => {
+      const db = new Client({ connectionString: process.env.TEST_DATABASE_URL as string });
+      await db.connect();
+      const driftUser = `imp_drift_${tag}`;
+      const driftEmail = `${emailPrefix}imp-drift@example.test`;
+      const firstHash = await hashPassword("First-Password-123");
+      const changedHash = await hashPassword("Changed-Password-456");
+      try {
+        await createNeonAuthFixtureSchema(db);
+        await db.query(
+          `INSERT INTO "neon_auth"."user" ("id","name","email","emailVerified","image","createdAt","updatedAt","role","banned","twoFactorEnabled")
+           VALUES ($1,'Drift User',$2,true,NULL,'2026-01-01T00:00:00Z','2026-01-01T00:00:00Z','user',false,false)`,
+          [driftUser, driftEmail],
+        );
+        await db.query(
+          `INSERT INTO "neon_auth"."account" ("id","accountId","providerId","userId","password","createdAt","updatedAt")
+           VALUES ($1,$2,'credential',$2,$3,'2026-01-01T00:00:00Z','2026-01-01T00:00:00Z')`,
+          [`impacc_drift_${tag}`, driftUser, firstHash],
+        );
+        const first = runImportCli(["--apply"]);
+        expect(first.status, first.stderr).toBe(0);
+
+        // The legacy source changed after the first apply: profile field and
+        // password hash. The re-run must abort instead of silently skipping.
+        await db.query(`UPDATE "neon_auth"."user" SET "name"='Drifted Name' WHERE "id"=$1`, [
+          driftUser,
+        ]);
+        await db.query(`UPDATE "neon_auth"."account" SET "password"=$2 WHERE "id"=$1`, [
+          `impacc_drift_${tag}`,
+          changedHash,
+        ]);
+        const drift = runImportCli(["--apply"]);
+        expect(drift.status).not.toBe(0);
+        const output = `${drift.stdout}\n${drift.stderr}`;
+        expect(output).toMatch(/Target drift detected/);
+        expect(output).toContain(`user id=${driftUser} fields=name`);
+        expect(output).toContain(`account id=impacc_drift_${tag} fields=password`);
+        expect(output).not.toContain(driftEmail);
+        expect(output).not.toContain(firstHash);
+        expect(output).not.toContain(changedHash);
+        expect(output).not.toContain("First-Password-123");
+        expect(output).not.toContain("Changed-Password-456");
+
+        // The abort left the originally imported rows untouched.
+        const afterRow = await primaryDb().user.findUniqueOrThrow({
+          where: { id: driftUser },
+          include: { accounts: true },
+        });
+        expect(afterRow.name).toBe("Drift User");
+        expect(afterRow.accounts[0].password).toBe(firstHash);
+        const signInOld = await signIn(auth, driftEmail, "First-Password-123");
+        expect(signInOld.result.status, JSON.stringify(signInOld.result.data)).toBe(200);
+      } finally {
+        await db.query(`DROP SCHEMA IF EXISTS "neon_auth" CASCADE`).catch(() => {});
+        await db.end();
+        await primaryDb().account.deleteMany({ where: { id: `impacc_drift_${tag}` } });
+        await primaryDb().user.deleteMany({ where: { id: driftUser } });
       }
     });
   },

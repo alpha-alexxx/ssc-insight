@@ -29,7 +29,8 @@ verified journeys and the obligations that apply when touching auth.
   origins derived from the configured URL plus `SITE_URL`/`VERCEL_*`, and
   `advanced.database.joins: true` (the Prisma adapter selects the session
   user relation in one query). It throws `AUTH_NOT_CONFIGURED` when the
-  secret is under 32 chars or the base URL is not an absolute http(s) URL.
+  secret is under 32 chars, is a placeholder/example value, has fewer than 8
+  distinct characters, or the base URL is not an absolute http(s) URL.
 - Plugins, in order: **passkey** (`rpID` from `PASSKEY_RP_ID` or the base URL
   host, `rpName: "SSC Insight"`, `origin` from the base URL), **twoFactor**
   (TOTP + backup codes), **emailOTP** (6-digit codes, 5-minute expiry, for
@@ -39,6 +40,22 @@ verified journeys and the obligations that apply when touching auth.
   `nextCookies()` last so cookie writes propagate from the Route Handler.
   Google is registered only when **both** `AUTH_GOOGLE_CLIENT_ID` and
   `AUTH_GOOGLE_CLIENT_SECRET` are set.
+- TOTP accounts may create sessions only on `/sign-in/email` (which the
+  two-factor plugin turns into a challenge), `/two-factor/*` verification, and
+  `/change-password` (existing session + current password; re-mints a session
+  when other sessions are revoked); every other session-creation path — email
+  OTP, Google callback or ID-token sign-in (`/sign-in/social`), passkey,
+  admin impersonation — fails closed with `TWO_FACTOR_REQUIRED`. Email-OTP sign-in for a TOTP account is
+  rejected in `hooks.before` only after the code verifies, before the route
+  can revoke an unverified account's credentials.
+- Better Auth's rate limiter is enabled in production with
+  `customStorage: prismaRateLimitStorage(db)` (atomic upsert on the shared
+  `ssc_insight.RateLimit` table) so auth counters work across instances.
+- Password reset revokes every existing session
+  (`emailAndPassword.revokeSessionsOnPasswordReset: true`).
+- Non-admin moderators cannot target an admin account through the admin
+  plugin's ban/unban/session endpoints: missing or non-string ids are 400
+  `INVALID_TARGET`, admin targets are 403 `ADMIN_TARGET_FORBIDDEN`.
 - Email code delivery goes through `src/features/auth/email-delivery.ts`
   (`sendAuthEmail({ to, otp, type })` → Resend). Without both
   `RESEND_API_KEY` and `EMAIL_FROM`, delivery throws a clear
@@ -68,19 +85,19 @@ no-store` with `Vary: Origin`; unexpected failures return the safe 503
 
 ## Verified journeys
 
-| Journey                         | Route                 | Implementation                                                                                                                                                                                                                      | Verified by                                                                           |
-| ------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Sign in (Google)                | `/sign-in`            | `google-sign-in-button.tsx` → Better Auth Google provider (registered only when both OAuth env vars are set)                                                                                                                        | surface-contract + auth-config tests; live Google OAuth not exercised                 |
-| Sign in (email + password)      | `/sign-in`            | `sign-in-form.tsx` (RHF + zod) → `authClient.signIn.email`; a `twoFactorRedirect` answer moves to the TOTP step                                                                                                                     | email-contract tests; real-auth integration + browser suites                          |
-| Sign in (one-time emailed code) | `/sign-in`            | `otp-rail.tsx` (single real field, status-driven) → `authClient.emailOtp.*`; requires Resend variables                                                                                                                              | surface-contract tests; integration reset/OTP tests; live delivery blocked            |
-| Two-factor (TOTP + backup)      | `/sign-in` + settings | 2FA challenge step in `sign-in-form.tsx`; enrollment from Sign-in & security → `authClient.twoFactor.*`                                                                                                                             | integration (enroll, wrong code rejected, right code accepted) + browser TOTP journey |
-| Passkey sign-in / management    | `/sign-in` + settings | `passkey-sign-in.tsx`, `passkeys-card.tsx`, `passkey.ts` → `authClient.passkey.*`; capability-gated, dismissal stays quiet                                                                                                          | `passkey-contracts.test.ts`; browser passkey journey via CDP virtual authenticator    |
-| Sign up                         | `/sign-up`            | `sign-up-form.tsx`; server assigns `role: "user"` (never from the client) and sets the session cookie immediately — no email-verification gate                                                                                      | integration sign-up + cookie checks; browser password journey; auth-roles tests       |
-| Forgot password                 | `/forgot-password`    | `forgot-form.tsx`; requests a 6-digit reset code, captures it and resets via `resetPasswordWithOtp` (also creates a credential account when none exists); never claims the code was verified and answers success for unknown emails | surface-contract + integration (no account enumeration)                               |
-| Already signed in               | all three auth pages  | server-side `redirect("/dashboard")`                                                                                                                                                                                                | auth-surface-contract tests                                                           |
-| Sign out                        | workspace header      | `authClient.signOut()` revokes the `Session` row → emits `ssc:session-ended` → **entire TanStack cache cleared** (identity-change isolation)                                                                                        | integration + browser (old cookie returns null session); query-provider tests         |
-| Session resolution              | every API route       | `requireUser()` → `auth().api.getSession({ headers })` → `verifiedUser()` → typed 401/503                                                                                                                                           | session-guard tests (5) + integration/browser                                         |
-| Role gates                      | server-only helpers   | `requireRole()` / `requirePermission()` fail closed (`ForbiddenError` 403); closed role set `user`, `moderator`, `admin`                                                                                                            | `tests/auth-roles.test.ts`; integration role + ban checks                             |
+| Journey                         | Route                 | Implementation                                                                                                                                                                                                                                          | Verified by                                                                                                     |
+| ------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Sign in (Google)                | `/sign-in`            | `google-sign-in-button.tsx` → Better Auth Google provider (registered only when both OAuth env vars are set)                                                                                                                                            | surface-contract + auth-config tests; live Google OAuth not exercised                                           |
+| Sign in (email + password)      | `/sign-in`            | `sign-in-form.tsx` (RHF + zod) → `authClient.signIn.email`; a `twoFactorRedirect` answer moves to the TOTP step                                                                                                                                         | email-contract tests; real-auth integration + browser suites                                                    |
+| Sign in (one-time emailed code) | `/sign-in`            | `otp-rail.tsx` (single real field, status-driven) → `authClient.emailOtp.*`; requires Resend variables                                                                                                                                                  | surface-contract tests; integration reset/OTP tests; live delivery blocked                                      |
+| Two-factor (TOTP + backup)      | `/sign-in` + settings | 2FA challenge step in `sign-in-form.tsx`; enrollment from Sign-in & security → `authClient.twoFactor.*`                                                                                                                                                 | integration (enroll, wrong code rejected, right code accepted) + browser TOTP journey                           |
+| Passkey sign-in / management    | `/sign-in` + settings | `passkey-sign-in.tsx`, `passkeys-card.tsx`, `passkey.ts` → `authClient.passkey.*`; capability-gated, dismissal stays quiet                                                                                                                              | `passkey-contracts.test.ts`; browser passkey journey via CDP virtual authenticator                              |
+| Sign up                         | `/sign-up`            | `sign-up-form.tsx`; server assigns `role: "user"` (never from the client) and sets the session cookie immediately — no email-verification gate                                                                                                          | integration sign-up + cookie checks; browser password journey; auth-roles tests                                 |
+| Forgot password                 | `/forgot-password`    | `forgot-form.tsx`; requests a 6-digit reset code, captures it and resets via `resetPasswordWithOtp` (also creates a credential account when none exists); never claims the code was verified and answers success for unknown emails                     | surface-contract + integration (no account enumeration)                                                         |
+| Already signed in               | all three auth pages  | server-side `redirect("/dashboard")`                                                                                                                                                                                                                    | auth-surface-contract tests                                                                                     |
+| Sign out                        | workspace header      | `authClient.signOut()` revokes the `Session` row → emits a deliberate `ssc:session-ended` event → **entire TanStack cache cleared**, lands on `/`; unexpected expiry also clears the cache and routes to `/sign-in?error=session`                       | integration + browser (old cookie returns null session, next account sees no cached data); query-provider tests |
+| Session resolution              | every API route       | `requireUser()` → `auth().api.getSession({ headers })` → `verifiedUser()` → typed 401/503                                                                                                                                                               | session-guard tests (5) + integration/browser                                                                   |
+| Role gates                      | server-only helpers   | `requireRole()` / `requirePermission()` fail closed (`ForbiddenError` 403); closed role set `user`, `moderator`, `admin`; non-admins cannot target admin accounts via the admin plugin's ban/session endpoints (400 malformed target, 403 admin target) | `tests/auth-roles.test.ts`; integration role, ban and admin-target checks                                       |
 
 ## Session policy (real behavior)
 

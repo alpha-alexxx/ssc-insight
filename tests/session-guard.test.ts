@@ -48,12 +48,25 @@ test("the periodic re-check itself is kept", () => {
 });
 
 test("only a failed verification replaces the workspace", () => {
-  // The blocked guard stays: session error, missing user, user-id mismatch,
-  // and the two app-driven events (`ssc:session-ended`,
-  // `ssc:auth-unavailable`). A network failure in the re-check itself is
-  // not one of them.
+  // The blocked guard stays: session error, missing user, and user-id
+  // mismatch in the periodic check, plus the two app-driven events
+  // (`ssc:session-ended`, `ssc:auth-unavailable`). A network failure in the
+  // re-check itself is not one of them, and a deliberate sign-out returns
+  // before blocking or redirecting.
   const paths = guard.match(/setBlocked\(true\)/g) ?? [];
   assert.equal(paths.length, 5, "exactly the five failure paths block");
+  assert.match(guard, /if \(deliberateSignOut\.current\) return;\s*if \(result\.error\)/);
+  // A mismatched live session derives the guard directly (no setState in an
+  // effect body), while passive loss still announces session-ended.
+  assert.match(
+    guard,
+    /const sessionUserChanged = !isPending && !error && !!sessionUserId && sessionUserId !== userId;/,
+  );
+  assert.match(guard, /if \(blocked \|\| error \|\| sessionUserChanged\) \{/);
+  assert.match(
+    guard,
+    /if \(!sessionUserId\) \{\s*if \(!deliberateSignOut\.current\) \{[\s\S]*?window\.dispatchEvent\(new Event\("ssc:session-ended"\)\);\s*\}\s*\} else if \(sessionUserId !== userId\) \{\s*window\.dispatchEvent\(new Event\("ssc:session-ended"\)\);/,
+  );
   assert.match(guard, /router\.replace\("\/sign-in\?error=session"\)/);
 });
 

@@ -27,6 +27,8 @@ export type AuthFailureReason =
   | "invalid-credentials"
   /** A wrong or expired OTP / TOTP code. */
   | "invalid-code"
+  /** TOTP is required for this account; use email + password, then a TOTP code. */
+  | "two-factor-required"
   /** Rate limited; `retryAfterSeconds` may carry the wait. */
   | "rate-limited"
   /** The auth server has not enabled this method. */
@@ -55,6 +57,9 @@ export class EmailAuthError extends Error {
  */
 export function mapAuthWireError(status: number, code?: string | null): AuthFailureReason {
   if (status < 400) return "unavailable";
+  // A two-factor account cannot use passwordless methods, whatever 4xx status
+  // the server chose to pair with the code.
+  if (code === "TWO_FACTOR_REQUIRED") return "two-factor-required";
   if (status === 429) return "rate-limited";
   if (status === 404) return "not-enabled";
   switch (code) {
@@ -90,6 +95,8 @@ export function authFailureCopy(
       return "That email and password don't match an account.";
     case "invalid-code":
       return "That code isn't right. Check your email or authenticator and retry.";
+    case "two-factor-required":
+      return "This account uses two-factor sign-in. Sign in with your email and password, then enter your authenticator code.";
     case "rate-limited":
       return retryAfterSeconds != null && retryAfterSeconds > 0
         ? `Too many attempts — try again in ${retryAfterSeconds}s.`

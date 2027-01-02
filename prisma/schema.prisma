@@ -949,6 +949,16 @@ model TwoFactor {
   @@schema("ssc_insight")
 }
 
+/// Shared Better Auth rate-limit counters (one row per IP + endpoint key).
+model RateLimit {
+  key         String @id
+  count       Int
+  /// Epoch milliseconds; stored as double precision so JavaScript numbers fit.
+  lastRequest Float
+
+  @@schema("ssc_insight")
+}
+
 model Passkey {
   id           String    @id @default(uuid())
   name         String?

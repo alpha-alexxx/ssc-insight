@@ -84,6 +84,92 @@ async function sessionEmail(page: Page): Promise<string | null> {
   return body?.user?.email ?? null;
 }
 
+test("signing out clears cached workspace data before the next account signs in (SR-1)", async ({
+  page,
+  request,
+}) => {
+  const emailA = uniqueEmail("cache-a");
+  const emailB = uniqueEmail("cache-b");
+  const oldTitle = `Private task ${randomUUID().slice(0, 6)}`;
+
+  // A second account exists without touching this browser's cookie jar.
+  // Both accounts enable one exam tier so /my-tasks renders its task board
+  // instead of the first-run "Pick your exams" scope gate.
+  const scope = { activeExamId: "cgl", activeTierId: "tier2", enabledTiers: ["cgl:tier2"] };
+  const createdB = await request.post("http://localhost:3101/api/auth/sign-up/email", {
+    headers: { Origin: "http://localhost:3101" },
+    data: { email: emailB, password, name: "Browser B" },
+  });
+  expect(createdB.status()).toBe(200);
+  const scopedB = await request.put("http://localhost:3101/api/settings", {
+    headers: { Origin: "http://localhost:3101" },
+    data: scope,
+  });
+  expect(scopedB.status(), await scopedB.text()).toBe(200);
+
+  // Account A signs in, enables a tier, adds a private task, and opens My
+  // tasks through client-side navigation so the query cache is populated in
+  // this tab.
+  await signUpViaUi(page, { name: "Browser A", email: emailA, password });
+  const origin = new URL(page.url()).origin;
+  const scopedA = await page.request.put("/api/settings", {
+    headers: { Origin: origin },
+    data: scope,
+  });
+  expect(scopedA.status(), await scopedA.text()).toBe(200);
+  const createdTask = await page.request.post("/api/tasks", {
+    headers: { Origin: origin },
+    data: { title: oldTitle, dueDate: "2027-01-03" },
+  });
+  expect(createdTask.status(), await createdTask.text()).toBe(201);
+  await page.reload();
+  await page.locator('a[href="/my-tasks"][data-liquid-nav="tasks"]').click();
+  await expect(page).toHaveURL(/\/my-tasks(?:\?.*)?$/, { timeout: 20_000 });
+  await expect(page.getByText(oldTitle).first()).toBeVisible({ timeout: 20_000 });
+
+  // Sign out (client-side) and sign in as B in the same tab — no full reload
+  // between accounts. Deliberate sign-out lands on `/`; the landing Sign in
+  // link is client-side navigation, so the tab-lifetime cache survives.
+  await signOutViaUi(page);
+  await expect(page).toHaveURL((url) => url.pathname === "/", { timeout: 20_000 });
+  expect(await sessionEmail(page)).toBeNull();
+  await page.locator('a[href="/sign-in"]:visible').first().click();
+  await expect(page).toHaveURL(/\/sign-in(?:\?.*)?$/, { timeout: 20_000 });
+  await page.locator("#signin-email").fill(emailB);
+  await page.locator("#signin-password").fill(password);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard(?:\?.*)?$/, { timeout: 20_000 });
+  expect(await sessionEmail(page)).toBe(emailB);
+
+  // Hold B's task-board fetches so a leaked A entry from the old cache would
+  // remain on screen instead of being overwritten by B's empty list.
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let held = 0;
+  const todosMatcher = (url: URL) => url.pathname === "/api/todos" && url.searchParams.has("view");
+  await page.route(todosMatcher, async (route) => {
+    held += 1;
+    await gate;
+    await route.continue();
+  });
+  try {
+    await page.locator('a[href="/my-tasks"][data-liquid-nav="tasks"]').click();
+    await expect(page).toHaveURL(/\/my-tasks(?:\?.*)?$/, { timeout: 20_000 });
+    await expect.poll(() => held).toBeGreaterThan(0);
+    await page.waitForTimeout(250);
+    expect(await page.getByText(oldTitle).count()).toBe(0);
+    expect(await page.locator("body").innerText()).not.toContain(oldTitle);
+    release();
+    await expect(page.getByText("A clear page for your work")).toBeVisible({ timeout: 20_000 });
+    expect(await page.getByText(oldTitle).count()).toBe(0);
+  } finally {
+    release();
+    await page.unroute(todosMatcher);
+  }
+});
+
 test("password sign-up, sign-out, and sign-in work against local Better Auth", async ({ page }) => {
   const email = uniqueEmail("password");
   const name = "Browser Password";

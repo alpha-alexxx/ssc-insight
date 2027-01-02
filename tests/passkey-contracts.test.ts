@@ -7,6 +7,7 @@ import {
   passkeyDisplayName,
   passkeyFailureCopy,
 } from "../src/features/auth/passkey";
+import { authFailureCopy } from "../src/features/auth/email-client";
 
 /**
  * Pure passkey contracts: authenticator naming, display-name fallbacks,
@@ -35,6 +36,7 @@ describe("isPasskeyCeremonyAborted", () => {
       "FAILED_TO_VERIFY_REGISTRATION",
       "PREVIOUSLY_REGISTERED",
       "SESSION_REQUIRED",
+      "TWO_FACTOR_REQUIRED",
       "UNKNOWN",
     ]) {
       assert.equal(isPasskeyCeremonyAborted(code), false, `${String(code)} must surface`);
@@ -56,6 +58,15 @@ describe("passkeyFailureCopy", () => {
     assert.match(passkeyFailureCopy("ORIGIN_NOT_CONFIGURED"), /aren't configured for this domain/);
     assert.match(passkeyFailureCopy("CHALLENGE_NOT_FOUND"), /request expired/);
     assert.match(passkeyFailureCopy("SESSION_REQUIRED"), /Sign in again/);
+    // A two-factor account must be sent to password + authenticator, not retried.
+    assert.equal(passkeyFailureCopy("TWO_FACTOR_REQUIRED"), authFailureCopy("two-factor-required"));
+    assert.match(passkeyFailureCopy("TWO_FACTOR_REQUIRED"), /two-factor sign-in/i);
+    assert.match(passkeyFailureCopy("TWO_FACTOR_REQUIRED"), /email and password/i);
+    assert.match(passkeyFailureCopy("TWO_FACTOR_REQUIRED"), /authenticator code/i);
+    assert.doesNotMatch(
+      passkeyFailureCopy("TWO_FACTOR_REQUIRED"),
+      /couldn't complete|retry shortly/i,
+    );
   });
 
   it("falls back honestly for unknown or missing codes and never blames a third party", () => {

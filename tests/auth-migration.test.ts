@@ -3,9 +3,12 @@ import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import {
   buildImportPlan,
+  driftMismatches,
+  emailCollisions,
   fatalSkipReasons,
   importMismatches,
   NON_FATAL_ACCOUNT_SKIPS,
+  normalizeEmail,
   normalizeImportRow,
   normalizeProvider,
   SOURCE_SCHEMA,
@@ -89,6 +92,32 @@ function planFor(
   accounts: RawRow[] = fixtureAccounts(),
 ): ImportPlan {
   return buildImportPlan({ users, accounts }, { now: NOW });
+}
+
+function existingUserRows(plan: ImportPlan): RawRow[] {
+  return plan.users.map((user) => ({
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    emailVerified: user.emailVerified,
+    image: user.image,
+  }));
+}
+
+function existingAccountRows(plan: ImportPlan): RawRow[] {
+  return plan.accounts.map((account) => ({
+    id: account.id,
+    accountId: account.accountId,
+    providerId: account.providerId,
+    userId: account.userId,
+    accessToken: account.accessToken,
+    refreshToken: account.refreshToken,
+    idToken: account.idToken,
+    accessTokenExpiresAt: account.accessTokenExpiresAt,
+    refreshTokenExpiresAt: account.refreshTokenExpiresAt,
+    scope: account.scope,
+    password: account.password,
+  }));
 }
 
 test("schema names are the documented source and target", () => {
@@ -325,6 +354,150 @@ test("post-import verification reports missing rows without printing ids", () =>
     }),
     [],
   );
+});
+
+test("normalizeEmail trims, lowercases, and NFC-composes the stored address", () => {
+  assert.equal(normalizeEmail("  Alice@Example.COM "), "alice@example.com");
+  assert.equal(normalizeEmail("CAFE\u0301@Example.test"), "caf\u00e9@example.test");
+  assert.equal(normalizeEmail("   "), "");
+  assert.equal(normalizeEmail("ALREADY@lower.test"), "already@lower.test");
+  assert.equal(normalizeEmail(undefined as unknown as string), "");
+});
+
+test("mixed-case source emails are stored in canonical form and case duplicates skipped", () => {
+  const plan = buildImportPlan(
+    {
+      users: [
+        { id: "usr_mixed", name: "Mixed", email: "  Alice@Example.COM " },
+        { id: "usr_dup", name: "Duplicate", email: "ALICE@example.com" },
+        { id: "usr_composed", name: "Composed", email: "Cafe\u0301@Example.test" },
+      ],
+    },
+    { now: NOW },
+  );
+  assert.deepEqual(
+    plan.users.map((user) => [user.id, user.email]),
+    [
+      ["usr_mixed", "alice@example.com"],
+      ["usr_composed", "caf\u00e9@example.test"],
+    ],
+  );
+  assert.deepEqual(plan.skippedUsers, [{ table: "user", reason: "duplicate-email", index: 1 }]);
+});
+
+test("emailCollisions reports different-id holders case-insensitively and ids only", () => {
+  const plan = planFor();
+  const noRows = emailCollisions(plan, []);
+  assert.deepEqual(noRows, []);
+
+  const collisions = emailCollisions(plan, [
+    // Same id is the same row: left to driftMismatches, not a collision.
+    { id: "usr_pw", email: "PW@example.test" },
+    { id: "usr_google", email: "GOOGLE@example.test" },
+    // A different target row already holds the normalized address.
+    { id: "usr_other", email: "pw@EXAMPLE.test" },
+    // A duplicate row for the same holder must not repeat the pair.
+    { Email: "pw@example.test", ID: "usr_other" },
+    // Unrelated or malformed rows never collide.
+    { id: "usr_else", email: "someone@example.test" },
+    { id: "usr_blank", email: "   " },
+    { email: "missing-id@example.test" },
+  ]);
+  assert.deepEqual(collisions, [{ userId: "usr_pw", existingUserId: "usr_other" }]);
+  const serialized = JSON.stringify(collisions);
+  assert.ok(!serialized.includes("pw@") && !serialized.includes("example.test"));
+  assert.ok(!serialized.includes("google"));
+  assert.deepEqual(Object.keys(collisions[0]).sort(), ["existingUserId", "userId"]);
+});
+
+test("driftMismatches accepts identical rows, normalized booleans, and ISO-vs-Date values", () => {
+  const plan = planFor();
+  const users = existingUserRows(plan).map((row) => ({ ...row, emailVerified: "true" }));
+  const accounts = existingAccountRows(plan).map((account) => ({
+    ...account,
+    accessTokenExpiresAt: account.accountId === googleSub ? "2026-03-01T00:00:00.000Z" : null,
+    refreshTokenExpiresAt: account.accountId === googleSub ? "2026-04-01T00:00:00.000Z" : null,
+  }));
+  assert.deepEqual(driftMismatches(plan, users, accounts), []);
+  // Missing rows are left to insertion/verification, never reported as drift.
+  assert.deepEqual(driftMismatches(plan, [], []), []);
+});
+
+test("driftMismatches reports changed user fields including a mixed-case target email", () => {
+  const plan = planFor();
+  const users = existingUserRows(plan);
+  const accounts = existingAccountRows(plan);
+
+  const mixedCase = users.map((row) =>
+    row.id === "usr_pw" ? { ...row, email: "PW@Example.test" } : row,
+  );
+  assert.deepEqual(driftMismatches(plan, mixedCase, accounts), [
+    { table: "user", id: "usr_pw", fields: ["email"] },
+  ]);
+
+  const changed = users.map((row) =>
+    row.id === "usr_pw"
+      ? {
+          ...row,
+          name: "Changed Name",
+          emailVerified: false,
+          image: "https://example.test/new.png",
+        }
+      : row,
+  );
+  assert.deepEqual(driftMismatches(plan, changed, accounts), [
+    { table: "user", id: "usr_pw", fields: ["name", "emailVerified", "image"] },
+  ]);
+});
+
+test("driftMismatches reports changed account secrets and tokens without printing values", () => {
+  const plan = planFor();
+  const users = existingUserRows(plan);
+  const accounts = existingAccountRows(plan);
+
+  const changedPassword = accounts.map((account) =>
+    account.id === "acct_pw" ? { ...account, password: "$scrypt$changed-hash" } : account,
+  );
+  assert.deepEqual(driftMismatches(plan, users, changedPassword), [
+    { table: "account", id: "acct_pw", fields: ["password"] },
+  ]);
+
+  const changedGoogle = accounts.map((account) =>
+    account.id === "acct_google"
+      ? {
+          ...account,
+          accessToken: "rotated-access-token",
+          accessTokenExpiresAt: "2026-05-01T00:00:00.000Z",
+          scope: "openid email",
+        }
+      : account,
+  );
+  const mismatches = driftMismatches(plan, users, changedGoogle);
+  assert.deepEqual(mismatches, [
+    {
+      table: "account",
+      id: "acct_google",
+      fields: ["accessToken", "accessTokenExpiresAt", "scope"],
+    },
+  ]);
+
+  const all = driftMismatches(plan, users, changedPassword).concat(mismatches);
+  const serialized = JSON.stringify(all);
+  for (const secret of [
+    credentialHash.trim(),
+    "$scrypt$changed-hash",
+    "rotated-access-token",
+    "access-token",
+    "refresh-token",
+    "pw@example.test",
+    "google@example.test",
+    "Changed Name",
+  ]) {
+    assert.ok(!serialized.includes(secret), `drift output must not contain ${secret}`);
+  }
+  for (const item of all) {
+    assert.deepEqual(Object.keys(item).sort(), ["fields", "id", "table"]);
+  }
 });
 
 test("the CLI documents itself and refuses invalid argument combinations without a database", () => {

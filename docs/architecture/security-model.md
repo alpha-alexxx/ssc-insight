@@ -20,7 +20,8 @@ changes.
   `src/features/auth/server.ts` builds the instance (`createAuthServer`) with
   `prismaAdapter(primaryDb(), { provider: "postgresql" })` and exports the
   lazy singleton `auth()`. It fails closed with `AUTH_NOT_CONFIGURED` when
-  `BETTER_AUTH_SECRET` is shorter than 32 chars or `BETTER_AUTH_URL` is not
+  `BETTER_AUTH_SECRET` is shorter than 32 chars, is a placeholder/example
+  value, has fewer than 8 distinct characters, or `BETTER_AUTH_URL` is not
   an absolute http(s) URL.
 - **Plugins**: email/password (8–128 chars), passkey, two-factor (TOTP +
   backup codes), email OTP (sign-in, verification, password reset; delivered
@@ -55,6 +56,25 @@ changes.
   creates `user`.
 - **Sign-out cache isolation**: the `ssc:session-ended` event clears the
   entire TanStack cache (`src/components/ui/query-provider.tsx:19-26`).
+  Deliberate sign-out marks the event `deliberate` so the workspace guard
+  lands on `/`; unexpected session end (expiry, another tab) also dispatches
+  the event to clear the cache before redirecting to `/sign-in?error=session`.
+- **Two-factor coverage**: TOTP-enrolled accounts can create sessions only
+  on `/sign-in/email` (challenged by the two-factor plugin), `/two-factor/*`
+  verification, or `/change-password` (existing session + current password,
+  re-mints a session after `revokeOtherSessions`). Email OTP, Google OAuth
+  callback and ID-token sign-in (`/sign-in/social`), passkey, and admin
+  impersonation fail closed with `TWO_FACTOR_REQUIRED`. Email-OTP sign-in is rejected in
+  `hooks.before` only after the submitted code verifies read-only, so a wrong
+  code does not reveal 2FA enrollment and the route cannot revoke an
+  unverified account's credentials first.
+- **Password reset**: `revokeSessionsOnPasswordReset: true` ends every
+  existing session. **Admin guard**: non-admin moderators cannot ban/unban an
+  admin or list/revoke their sessions (400 `INVALID_TARGET` for missing or
+  non-string ids, 403 `ADMIN_TARGET_FORBIDDEN` for admin targets).
+- **MCP bans**: `resolveMcpToken` rejects tokens whose owner has an active
+  ban or is missing with the same generic 401 as unknown/revoked/expired
+  tokens, before updating `lastUsedAt`.
 
 ## 2. Authorization
 
@@ -80,6 +100,9 @@ Two layers per identity (in-memory L1 + Upstash L2 sliding window),
 consulted exactly once per request; L2 failure degrades to L1-only (never
 open); daily Redis command budget caps cost. Limits and buckets: see
 api-contracts.md. Escalating `Retry-After` for repeat offenders (cap 120s).
+The Better Auth route has its own separate limiter: enabled in production,
+backed by shared Postgres `RateLimit` counters (atomic upsert) rather than
+the library's per-instance memory store.
 
 ## 5. Secrets at rest
 

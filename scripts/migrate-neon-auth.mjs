@@ -10,6 +10,10 @@
  * - Deterministic and re-runnable: rows insert with `ON CONFLICT ("id") DO
  *   NOTHING`, and the transaction aborts unless every planned row is present
  *   and the before/after counts match.
+ * - Imported emails are trimmed, lowercased, and NFC-composed. The run also
+ *   aborts (before inserting) when a planned email is held by a different
+ *   target User.id, or when an existing target row for a planned id differs
+ *   from the mapped source row (drift, e.g. a legacy password or token change).
  * - Sessions, verification tokens, and TOTP/backup codes are intentionally
  *   never imported (cookie name/secret change; TOTP secrets use the managed
  *   instance's key). Users sign in once and 2FA users re-enroll.
@@ -322,6 +326,57 @@ async function existingIds(client, table, ids) {
   return rows.map((row) => String(row.id));
 }
 
+async function targetUserEmailRows(client) {
+  const { rows } = await client.query(
+    `SELECT "id", "email" FROM ${qualified(TARGET_SCHEMA, "User")}`,
+  );
+  return rows;
+}
+
+async function existingUserRows(client, ids) {
+  if (ids.length === 0) return [];
+  const { rows } = await client.query(
+    `SELECT "id", "name", "email", "emailVerified", "image"
+       FROM ${qualified(TARGET_SCHEMA, "User")}
+      WHERE "id" = ANY($1::text[])`,
+    [ids],
+  );
+  return rows;
+}
+
+async function existingAccountRows(client, ids) {
+  if (ids.length === 0) return [];
+  const { rows } = await client.query(
+    `SELECT "id", "accountId", "providerId", "userId", "accessToken",
+            "refreshToken", "idToken", "accessTokenExpiresAt",
+            "refreshTokenExpiresAt", "scope", "password"
+       FROM ${qualified(TARGET_SCHEMA, "Account")}
+      WHERE "id" = ANY($1::text[])`,
+    [ids],
+  );
+  return rows;
+}
+
+function describeCollisions(collisions) {
+  const shown = collisions.slice(0, 20);
+  const items = shown.map((item) => `planned=${item.userId} existing=${item.existingUserId}`);
+  const extra = collisions.length - shown.length;
+  return `${items.join("; ")}${extra > 0 ? ` (+${extra} more)` : ""}`;
+}
+
+function describeDrift(mismatches) {
+  const users = mismatches.filter((item) => item.table === "user").length;
+  const accounts = mismatches.filter((item) => item.table === "account").length;
+  const shown = mismatches.slice(0, 20);
+  const items = shown.map((item) => `${item.table} id=${item.id} fields=${item.fields.join(",")}`);
+  const extra = mismatches.length - shown.length;
+  return (
+    `existing target rows differ from the current source plan ` +
+    `(users=${users}, accounts=${accounts}): ${items.join("; ")}` +
+    (extra > 0 ? ` (+${extra} more)` : "")
+  );
+}
+
 async function runImport(client, { apply }) {
   const tables = await discoverSchema(client);
   if (!tables.has("user")) {
@@ -366,6 +421,33 @@ async function runImport(client, { apply }) {
       if (fatal.users.length > 0) parts.push(`users (${fatal.users.join(", ")})`);
       if (fatal.accounts.length > 0) parts.push(`accounts (${fatal.accounts.join(", ")})`);
       throw new Error(`Unmappable source rows — aborting: ${parts.join("; ")}`);
+    }
+
+    const collisions = core.emailCollisions(plan, await targetUserEmailRows(client));
+    if (collisions.length > 0) {
+      throw new Error(
+        `Email collisions with existing target users — aborting: ${collisions.length} ` +
+          `planned user email(s) already held by a different User.id (${describeCollisions(collisions)}). ` +
+          "Resolve the conflicting target rows before importing.",
+      );
+    }
+
+    const drift = core.driftMismatches(
+      plan,
+      await existingUserRows(
+        client,
+        plan.users.map((user) => user.id),
+      ),
+      await existingAccountRows(
+        client,
+        plan.accounts.map((account) => account.id),
+      ),
+    );
+    if (drift.length > 0) {
+      throw new Error(
+        `Target drift detected — aborting: ${describeDrift(drift)}. ` +
+          "Existing target rows were not modified; freeze legacy auth writes or resolve the affected imported rows before re-running.",
+      );
     }
 
     if (!apply) {

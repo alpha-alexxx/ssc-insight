@@ -504,6 +504,15 @@ export function SidebarUserMenu({
           });
           return;
         }
+        // The browser query cache is a tab-lifetime singleton, so routing away
+        // does not drop it. Notify the existing session-ended listeners (query
+        // cache clear, upload queue reset, workspace invalidation) before
+        // navigating so the previous account's data cannot outlive its session.
+        // `deliberate` tells the workspace guard this is an intentional logout
+        // (land on `/`), while cache/upload listeners still reset.
+        window.dispatchEvent(
+          new CustomEvent("ssc:session-ended", { detail: { deliberate: true } }),
+        );
         router.replace("/");
         router.refresh();
       } catch {

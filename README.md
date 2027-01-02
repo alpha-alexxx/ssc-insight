@@ -332,7 +332,7 @@ A write takes two calls. The first returns `status: "confirmation_required"` wit
 The phrase is matched **exactly, capitals included**: `I confirm`, `i confirm` and `I CONFIRM!` are refused with `CONFIRMATION_PHRASE_MISMATCH`, and only outer spacing is forgiven. The capitals are the friction — a lowercase sentence is something a bot writes while narrating, so folding case would let prose authorise a write. The token is bound to that exact payload, so changing one value — a score, a date, a task id — invalidates it (`CONFIRMATION_INVALID`) and the change must be approved again. Expiry, a different tool, or a different account invalidates it too; the payload binding is what actually prevents a swap. A confirmation is **not single-use**: an identical replay inside the five-minute window still passes, because the stateless transport keeps no nonce store.
 
 > [!NOTE]
-> The endpoint answers `401` for any missing, unknown, revoked or expired token — one sentence, no oracle. Reads and writes are rate-limited on the same two-layer budget as the rest of the API, keyed by the token's account. During `MAINTENANCE_MODE` it answers the normal JSON `503`.
+> The endpoint answers `401` for any missing, unknown, revoked or expired token, a banned owner, or a missing owner — one sentence, no oracle. Reads and writes are rate-limited on the same two-layer budget as the rest of the API, keyed by the token's account. During `MAINTENANCE_MODE` it answers the normal JSON `503`.
 
 ---
 

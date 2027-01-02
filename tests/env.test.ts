@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import {
   AI_THINKING_LEVELS,
+  authSecretProblem,
   devBypassActive,
   envBoolTrue,
   envInt,
@@ -32,12 +33,15 @@ const example = readFileSync(new URL("../.env.example", import.meta.url), "utf8"
 
 const REQUIRED = ENV_VARS.filter((v) => v.requirement === "required").map((v) => v.name);
 
+/** High-entropy, random-looking test secret that satisfies authSecretProblem(). */
+const TEST_SECRET = "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6";
+
 /** A healthy production-shaped environment to mutate in each case. */
 function envWith(overrides: RawEnv): RawEnv {
   return {
     DATABASE_URL: "postgresql://user:pw@host-pooler/db?sslmode=require",
     DATABASE_URL_UNPOOLED: "postgresql://user:pw@host/db?sslmode=require",
-    BETTER_AUTH_SECRET: "x".repeat(32),
+    BETTER_AUTH_SECRET: TEST_SECRET,
     BETTER_AUTH_URL: "https://ssc.example.test",
     NODE_ENV: "production",
     ...overrides,
@@ -76,6 +80,37 @@ test("the contract and .env.example declare the same variables", () => {
       `${name} is declared in env-core.ts but missing from .env.example`,
     );
   }
+});
+
+test("authSecretProblem explains every rejection and accepts a random secret", () => {
+  assert.match(authSecretProblem("short") ?? "", /at least 32/);
+  for (const placeholder of [
+    "replace-with-a-random-secret-of-at-least-32-characters",
+    "change-me-change-me-change-me-change-me",
+    "CHANGE_ME_please_generate_a_real_one",
+    "placeholder-placeholder-placeholder-value",
+    "your-auth-secret-your-auth-secret-0000",
+    "example-example-example-example-example",
+  ]) {
+    assert.match(authSecretProblem(placeholder) ?? "", /placeholder or example/, placeholder);
+  }
+  for (const repeated of ["x".repeat(32), "ab".repeat(20), "abcdef".repeat(8)]) {
+    assert.match(authSecretProblem(repeated) ?? "", /repeated character/, repeated);
+  }
+  assert.equal(authSecretProblem(TEST_SECRET), null);
+  assert.equal(authSecretProblem("Zm9vYmFyLWJheg==c2VjcmV0LXZhbHVl-42"), null);
+});
+
+test(".env.example ships no usable BETTER_AUTH_SECRET value", () => {
+  // Copying the template unchanged must fail validation, so the secret line
+  // stays commented/blank rather than carrying a long public placeholder.
+  const lines = example.split("\n").filter((line) => /^\s*BETTER_AUTH_SECRET\s*=/.test(line));
+  assert.deepEqual(lines, [], "BETTER_AUTH_SECRET must not be set in .env.example");
+  assert.ok(
+    /^#\s*BETTER_AUTH_SECRET=\s*$/m.test(example),
+    "the commented example line should be blank",
+  );
+  assert.doesNotMatch(example, /replace-with-a-random-secret/i);
 });
 
 test("no auth availability flag remains anywhere user-facing", () => {
@@ -223,6 +258,26 @@ test("invalid required values block with the reason", () => {
     shortSecret.blocking.some(
       (v) => v.name === "BETTER_AUTH_SECRET" && v.problems[0].includes("at least 32"),
     ),
+  );
+
+  // A copied template placeholder is publicly known: reject it even when long.
+  const placeholder = validateEnv(
+    envWith({ BETTER_AUTH_SECRET: "replace-with-a-random-secret-of-at-least-32-characters" }),
+  );
+  assert.ok(
+    placeholder.blocking.some(
+      (v) => v.name === "BETTER_AUTH_SECRET" && v.problems[0].includes("placeholder or example"),
+    ),
+    "the published placeholder must block with placeholder wording",
+  );
+
+  // A repeated-character value has the length but none of the entropy.
+  const repeated = validateEnv(envWith({ BETTER_AUTH_SECRET: "x".repeat(40) }));
+  assert.ok(
+    repeated.blocking.some(
+      (v) => v.name === "BETTER_AUTH_SECRET" && v.problems[0].includes("repeated character"),
+    ),
+    "a repeated-character secret must block",
   );
 
   const wrongScheme = validateEnv(envWith({ DATABASE_URL: "mysql://user:pw@h/db" }));

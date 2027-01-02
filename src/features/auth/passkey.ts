@@ -13,6 +13,7 @@
 
 import { useSyncExternalStore } from "react";
 import { authClient } from "@/features/auth/client";
+import { authFailureCopy } from "@/features/auth/email-client";
 
 /**
  * Best-effort authenticator names for common AAGUIDs (mirrors Better Auth's
@@ -94,6 +95,8 @@ export function passkeyFailureCopy(code: string | null | undefined): string {
       return "The passkey request expired. Close this and try again.";
     case "SESSION_REQUIRED":
       return "Sign in again before managing passkeys.";
+    case "TWO_FACTOR_REQUIRED":
+      return authFailureCopy("two-factor-required");
     default:
       return "The passkey request couldn't complete. Please retry shortly.";
   }

@@ -659,6 +659,54 @@ test("the app header carries the universal two-crumb trail", () => {
   assert.doesNotMatch(shell, /navGroupForView/, "the group crumb retired with the two-crumb trail");
 });
 
+test("signing out clears the tab-lifetime query cache before navigating away (SR-1)", () => {
+  const menu = sidebar.slice(sidebar.indexOf("export function SidebarUserMenu("));
+  const cleanup = menu.indexOf(
+    'new CustomEvent("ssc:session-ended", { detail: { deliberate: true } })',
+  );
+  const navigate = menu.indexOf('router.replace("/")');
+  assert.ok(cleanup >= 0, "sign-out must announce the ended session");
+  assert.ok(navigate >= 0, "sign-out must still replace the route with the landing page");
+  assert.ok(
+    cleanup < navigate,
+    "the session-ended event must fire after signOut and before router.replace",
+  );
+  assert.ok(
+    menu.indexOf("authClient.signOut()") < cleanup,
+    "the event fires only after the server confirmed sign-out",
+  );
+});
+
+test("deliberate sign-out skips the session-ended redirect while passive expiry still routes to sign-in (SR-1)", () => {
+  const guard = code(source("src/features/workspace/client/private-workspace.tsx"));
+  // A deliberate sign-out (sidebar) is marked in the CustomEvent detail; the
+  // guard records it and returns without replacing the route, so the sidebar's
+  // own `router.replace("/")` lands on the landing page.
+  assert.match(
+    guard,
+    /if \(event instanceof CustomEvent && event\.detail\?\.deliberate === true\) \{[\s\S]*?deliberateSignOut\.current = true;[\s\S]*?return;/,
+  );
+  // In-flight check() results must not override a deliberate sign-out.
+  assert.match(guard, /if \(deliberateSignOut\.current\) return;\s*if \(result\.error\)/);
+  // Passive session loss still clears the cache and routes to the error page.
+  assert.match(
+    guard,
+    /if \(!result\.data\?\.user\) \{[\s\S]*?window\.dispatchEvent\(new Event\("ssc:session-ended"\)\);/,
+  );
+  assert.match(
+    guard,
+    /if \(!sessionUserId\) \{\s*if \(!deliberateSignOut\.current\) \{[\s\S]*?window\.dispatchEvent\(new Event\("ssc:session-ended"\)\);/,
+  );
+  // A live session bound to another account derives the guard directly
+  // instead of calling setState from the effect body.
+  assert.match(
+    guard,
+    /const sessionUserChanged = !isPending && !error && !!sessionUserId && sessionUserId !== userId;/,
+  );
+  assert.match(guard, /if \(blocked \|\| error \|\| sessionUserChanged\) \{/);
+  assert.match(guard, /router\.replace\("\/sign-in\?error=session"\)/);
+});
+
 test("the breadcrumb speaks the Hyperblur grammar in house tokens", () => {
   assert.match(breadcrumb, /aria-current="page"/, "the last crumb is the page");
   assert.match(breadcrumb, /brc-label/, "labels truncate through the width var");

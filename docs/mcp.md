@@ -14,7 +14,7 @@ Use the installed `@modelcontextprotocol/sdk` and its compatible Zod contract.
 `resolveMcpToken` in `src/features/mcp/auth.ts` validates the `Bearer ssc_mcp_…` shape before any database query.
 It resolves the SHA-256 digest against `McpToken.tokenHash`.
 `ToolContext.userId` is the token owner's verified ID, never a tool argument.
-Unknown, revoked, and expired tokens share one 401 response.
+Unknown, revoked, and expired tokens, an owner with an active ban, and a missing owner share one 401 response.
 
 `classifyPath` marks exactly `/api/mcp` public to the session proxy, not unauthenticated at tool level.
 It does not bypass maintenance.

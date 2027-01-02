@@ -1,4 +1,6 @@
 import "server-only";
+import { database } from "@/platform/db";
+import { banIsActive } from "@/features/auth/session-policy";
 import { confirmKeyFromTokenHash } from "@/features/mcp/confirm-core";
 import { bearerToken, hashMcpToken, isMcpTokenShaped } from "@/features/mcp/token-core";
 import { liveMcpTokenByHash, touchMcpToken } from "@/features/mcp/tokens";
@@ -43,6 +45,16 @@ export async function resolveMcpToken(request: Request): Promise<ToolContext> {
   const hash = hashMcpToken(secret);
   const row = await liveMcpTokenByHash(hash);
   if (!row) throw new McpAuthError(UNAUTHORIZED_MESSAGE, 401, "MCP_UNAUTHORIZED");
+
+  // Better Auth's ban removes sessions, not MCP token rows: a banned owner must
+  // lose their tokens' access too, with the same generic rejection as a
+  // revoked or unknown token. A missing owner fails closed the same way.
+  const owner = await database().user.findUnique({
+    where: { id: row.userId },
+    select: { banned: true, banExpires: true },
+  });
+  if (!owner || banIsActive(owner))
+    throw new McpAuthError(UNAUTHORIZED_MESSAGE, 401, "MCP_UNAUTHORIZED");
 
   if (!row.lastUsedAt || Date.now() - row.lastUsedAt.getTime() > TOUCH_INTERVAL_MS)
     void touchMcpToken(row.id);

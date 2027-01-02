@@ -44,6 +44,15 @@ describe("mapAuthWireError", () => {
     assert.equal(mapAuthWireError(422, "SOMETHING_NEW"), "unavailable");
     assert.equal(mapAuthWireError(200, "USER_ALREADY_EXISTS"), "unavailable");
   });
+
+  it("maps TWO_FACTOR_REQUIRED on any 4xx before the status fallbacks", () => {
+    assert.equal(mapAuthWireError(403, "TWO_FACTOR_REQUIRED"), "two-factor-required");
+    assert.equal(mapAuthWireError(400, "TWO_FACTOR_REQUIRED"), "two-factor-required");
+    assert.equal(mapAuthWireError(401, "TWO_FACTOR_REQUIRED"), "two-factor-required");
+    // Other 403s keep their existing treatment (unavailable/status-driven).
+    assert.notEqual(mapAuthWireError(403, "BANNED_USER"), "two-factor-required");
+    assert.notEqual(mapAuthWireError(403, null), "two-factor-required");
+  });
 });
 
 describe("authFailureCopy", () => {
@@ -59,6 +68,14 @@ describe("authFailureCopy", () => {
   it("mentions the wait when Retry-After is present", () => {
     assert.match(authFailureCopy("rate-limited", 30), /30s/);
     assert.doesNotMatch(authFailureCopy("rate-limited", null), /\d+s/);
+  });
+
+  it("sends a two-factor account to password plus authenticator, not email OTP", () => {
+    const copy = authFailureCopy("two-factor-required");
+    assert.match(copy, /two-factor sign-in/i);
+    assert.match(copy, /email and password/i);
+    assert.match(copy, /authenticator code/i);
+    assert.doesNotMatch(copy, /Neon console|hosted Neon|hosted auth/i);
   });
 });
 

@@ -96,6 +96,25 @@ export type ImportSummary = {
   skippedAccountReasons: Record<string, number>;
 };
 
+/**
+ * A planned user's normalized email is already held by a different target
+ * `User.id`. Only ids are reported (never emails).
+ */
+export type EmailCollision = {
+  userId: string;
+  existingUserId: string;
+};
+
+/**
+ * An existing target row for a planned id differs from the current mapped
+ * source row. Only field names are reported (never values).
+ */
+export type DriftMismatch = {
+  table: "user" | "account";
+  id: string;
+  fields: string[];
+};
+
 export const SOURCE_SCHEMA = "neon_auth";
 export const TARGET_SCHEMA = "ssc_insight";
 
@@ -132,6 +151,17 @@ function pickText(row: NormalizedRow, key: string): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
   return trimmed ? trimmed : null;
+}
+
+/**
+ * Canonical email form used by Better Auth for storage and lookup: trimmed,
+ * lowercased, and NFC-composed. Better Auth lowercases sign-up/OAuth emails
+ * before writing them and `findUserByEmail` compares `normalize("NFC")`
+ * plus `toLowerCase()` on the stored value.
+ */
+export function normalizeEmail(value: string): string {
+  if (typeof value !== "string") return "";
+  return value.trim().toLowerCase().normalize("NFC");
 }
 
 /** Password hashes are copied byte-for-byte; never trim or rewrite them. */
@@ -180,7 +210,8 @@ function mapUser(raw: RawRow, index: number, now: Date, skipped: ImportSkip[]): 
     skipped.push({ table: "user", reason: "missing-id", index });
     return null;
   }
-  const email = pickText(row, "email");
+  const rawEmail = pickText(row, "email");
+  const email = rawEmail ? normalizeEmail(rawEmail) : "";
   if (!email) {
     skipped.push({ table: "user", reason: "missing-email", index });
     return null;
@@ -305,7 +336,7 @@ export function buildImportPlan(
       skippedUsers.push({ table: "user", reason: "duplicate-id", index });
       return;
     }
-    const emailKey = user.email.toLowerCase();
+    const emailKey = normalizeEmail(user.email);
     if (seenEmails.has(emailKey)) {
       skippedUsers.push({ table: "user", reason: "duplicate-email", index });
       return;
@@ -377,6 +408,159 @@ export function fatalSkipReasons(plan: ImportPlan): { users: string[]; accounts:
     ),
   ].sort();
   return { users: userReasons, accounts: accountReasons };
+}
+
+/**
+ * Detect planned users whose normalized email is already held by a different
+ * `User.id` in the target. Same-id rows are left to `driftMismatches`.
+ * Returns pairs of ids only, never email addresses.
+ */
+export function emailCollisions(plan: ImportPlan, targetRows: Iterable<RawRow>): EmailCollision[] {
+  const holdersByEmail = new Map<string, string[]>();
+  for (const raw of targetRows) {
+    const row = normalizeImportRow(raw);
+    const id = pickText(row, "id");
+    const email = pickText(row, "email");
+    if (!id || !email) continue;
+    const key = normalizeEmail(email);
+    if (!key) continue;
+    const holders = holdersByEmail.get(key);
+    if (holders) holders.push(id);
+    else holdersByEmail.set(key, [id]);
+  }
+
+  const collisions: EmailCollision[] = [];
+  const reported = new Set<string>();
+  for (const user of plan.users) {
+    const key = normalizeEmail(user.email);
+    for (const existingUserId of holdersByEmail.get(key) ?? []) {
+      if (existingUserId === user.id) continue;
+      const pairKey = `${user.id}\u0000${existingUserId}`;
+      if (reported.has(pairKey)) continue;
+      reported.add(pairKey);
+      collisions.push({ userId: user.id, existingUserId });
+    }
+  }
+  return collisions;
+}
+
+const USER_DRIFT_FIELDS = ["name", "email", "emailVerified", "image"] as const;
+const ACCOUNT_DRIFT_FIELDS = [
+  "accountId",
+  "providerId",
+  "userId",
+  "accessToken",
+  "refreshToken",
+  "idToken",
+  "accessTokenExpiresAt",
+  "refreshTokenExpiresAt",
+  "scope",
+  "password",
+] as const;
+
+function nullableString(value: unknown): string | null {
+  if (value === null || value === undefined) return null;
+  return typeof value === "string" ? value : String(value);
+}
+
+function nullableEmail(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const normalized = normalizeEmail(value);
+  return normalized ? normalized : null;
+}
+
+function dateKey(value: unknown): number | string | null {
+  if (value === null || value === undefined) return null;
+  if (value instanceof Date) {
+    return Number.isFinite(value.getTime()) ? value.getTime() : "invalid-date";
+  }
+  if (typeof value === "number") {
+    const parsed = new Date(value);
+    return Number.isFinite(parsed.getTime()) ? parsed.getTime() : `invalid:${value}`;
+  }
+  if (typeof value === "string") {
+    const parsed = new Date(value);
+    return Number.isFinite(parsed.getTime()) ? parsed.getTime() : `invalid:${value}`;
+  }
+  return `invalid:${String(value)}`;
+}
+
+function indexExistingRows(rows: Iterable<RawRow>): Map<string, NormalizedRow> {
+  const indexed = new Map<string, NormalizedRow>();
+  for (const raw of rows) {
+    const row = normalizeImportRow(raw);
+    const id = pickText(row, "id");
+    if (!id || indexed.has(id)) continue;
+    indexed.set(id, row);
+  }
+  return indexed;
+}
+
+function userFieldDiffers(
+  field: (typeof USER_DRIFT_FIELDS)[number],
+  planned: NormalizedRow,
+  existing: NormalizedRow,
+): boolean {
+  const key = field.toLowerCase();
+  if (field === "email") {
+    // The planned value is already canonical; the stored target email must
+    // match it exactly so a mixed-case legacy target row is reported as drift.
+    return nullableEmail(planned[key]) !== nullableString(existing[key]);
+  }
+  if (field === "emailVerified") {
+    return pickBoolean(planned, key) !== pickBoolean(existing, key);
+  }
+  return nullableString(planned[key]) !== nullableString(existing[key]);
+}
+
+function accountFieldDiffers(
+  field: (typeof ACCOUNT_DRIFT_FIELDS)[number],
+  planned: NormalizedRow,
+  existing: NormalizedRow,
+): boolean {
+  const key = field.toLowerCase();
+  if (field === "accessTokenExpiresAt" || field === "refreshTokenExpiresAt") {
+    return dateKey(planned[key]) !== dateKey(existing[key]);
+  }
+  return nullableString(planned[key]) !== nullableString(existing[key]);
+}
+
+/**
+ * Compare existing target rows for planned ids against the mapped source plan.
+ * Any difference is drift: the script must abort and roll back rather than
+ * silently keep stale profile fields, password hashes, or OAuth tokens.
+ * Returns field names and ids only, never values.
+ */
+export function driftMismatches(
+  plan: ImportPlan,
+  existingUsers: Iterable<RawRow>,
+  existingAccounts: Iterable<RawRow>,
+): DriftMismatch[] {
+  const usersById = indexExistingRows(existingUsers);
+  const accountsById = indexExistingRows(existingAccounts);
+  const mismatches: DriftMismatch[] = [];
+
+  for (const user of plan.users) {
+    const existing = usersById.get(user.id);
+    if (!existing) continue;
+    const planned = normalizeImportRow(user as unknown as RawRow);
+    const fields = USER_DRIFT_FIELDS.filter((field) => userFieldDiffers(field, planned, existing));
+    if (fields.length > 0) mismatches.push({ table: "user", id: user.id, fields: [...fields] });
+  }
+
+  for (const account of plan.accounts) {
+    const existing = accountsById.get(account.id);
+    if (!existing) continue;
+    const planned = normalizeImportRow(account as unknown as RawRow);
+    const fields = ACCOUNT_DRIFT_FIELDS.filter((field) =>
+      accountFieldDiffers(field, planned, existing),
+    );
+    if (fields.length > 0) {
+      mismatches.push({ table: "account", id: account.id, fields: [...fields] });
+    }
+  }
+
+  return mismatches;
 }
 
 /**

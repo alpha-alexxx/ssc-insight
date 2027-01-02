@@ -50,6 +50,7 @@ function PrivateWorkspaceGuard({ userId, children }: { userId: string; children:
   const [blocked, setBlocked] = useState(false);
   const [checking, setChecking] = useState(false);
   const inFlight = useRef(false);
+  const deliberateSignOut = useRef(false);
 
   const check = useCallback(async () => {
     if (inFlight.current) return;
@@ -60,18 +61,23 @@ function PrivateWorkspaceGuard({ userId, children }: { userId: string; children:
         query: { disableCookieCache: true },
         fetchOptions: { cache: "no-store" },
       });
+      // A deliberate sign-out already cleared the cache and is navigating to
+      // `/`; an in-flight check that started earlier must not override it.
+      if (deliberateSignOut.current) return;
       if (result.error) {
         setBlocked(true);
         return;
       }
       if (!result.data?.user) {
         setBlocked(true);
-        router.replace("/sign-in?error=session");
+        // Expiry or a sign-out in another tab: also clear the tab-lifetime
+        // query cache so the next account cannot inherit it.
+        window.dispatchEvent(new Event("ssc:session-ended"));
         return;
       }
       if (result.data.user.id !== userId) {
         setBlocked(true);
-        router.refresh();
+        window.dispatchEvent(new Event("ssc:session-ended"));
         return;
       }
       setBlocked(false);
@@ -87,8 +93,14 @@ function PrivateWorkspaceGuard({ userId, children }: { userId: string; children:
   }, [userId, router, refetch]);
 
   useEffect(() => {
-    const invalidate = () => {
+    const invalidate = (event: Event) => {
       setBlocked(true);
+      // Deliberate sign-out (sidebar) lands on `/`; only an unexpected end
+      // should route to the sign-in error surface.
+      if (event instanceof CustomEvent && event.detail?.deliberate === true) {
+        deliberateSignOut.current = true;
+        return;
+      }
       router.replace("/sign-in?error=session");
       router.refresh();
     };
@@ -117,22 +129,26 @@ function PrivateWorkspaceGuard({ userId, children }: { userId: string; children:
   }, [check, router]);
 
   const sessionUserId = session?.user?.id;
+  const sessionUserChanged = !isPending && !error && !!sessionUserId && sessionUserId !== userId;
   useEffect(() => {
     if (isPending || error) return;
     if (!sessionUserId) {
-      router.replace("/sign-in?error=session");
-      router.refresh();
+      if (!deliberateSignOut.current) {
+        // Passive session end (expiry or another tab): the listener clears the
+        // cache and redirects to the sign-in error surface.
+        window.dispatchEvent(new Event("ssc:session-ended"));
+      }
     } else if (sessionUserId !== userId) {
-      router.refresh();
+      window.dispatchEvent(new Event("ssc:session-ended"));
     }
-  }, [sessionUserId, isPending, error, userId, router]);
+  }, [sessionUserId, isPending, error, userId]);
 
   // ---------------------------------------------------------------------------
   // Guard screens. Both replace the dashboard entirely, unmounting every
   // private form / result / filter selection — a closed cover.
   // ---------------------------------------------------------------------------
 
-  if (blocked || error) {
+  if (blocked || error || sessionUserChanged) {
     return <GuardNotice checking={checking} onRetry={check} />;
   }
 
