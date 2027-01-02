@@ -137,7 +137,7 @@ export function PlanDetail({
                         <span className="min-w-0 flex-1">
                           <span
                             className={cn(
-                              "block break-words text-[13px] font-medium leading-snug",
+                              "block break-words text-[0.8125rem] font-medium leading-snug",
                               item.completed
                                 ? "text-muted-foreground line-through"
                                 : "text-foreground",

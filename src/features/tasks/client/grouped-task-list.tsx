@@ -161,7 +161,7 @@ const css = `
   border: 0;
   transition: background 0.18s ease, box-shadow 0.25s ease, opacity 0.2s ease;
 }
-.hb-wi7-row + .hb-wi7-row { box-shadow: inset 0 1px 0 var(--border); }
+.hb-wi7-row + .hb-wi7-row { box-shadow: inset 0 0.0625rem 0 var(--border); }
 .hb-wi7-row:hover {
   background: color-mix(in oklab, var(--foreground) 3%, transparent);
 }

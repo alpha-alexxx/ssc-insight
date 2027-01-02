@@ -42,7 +42,7 @@ export default function HistoryError({ error, retry }: { error: unknown; retry: 
           <Button onClick={retry}>Try again</Button>
           <Link
             href="/dashboard"
-            className="inline-flex h-9 items-center rounded-full px-4 text-[13px] font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+            className="inline-flex h-9 items-center rounded-full px-4 text-[0.8125rem] font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
           >
             Go to dashboard
           </Link>

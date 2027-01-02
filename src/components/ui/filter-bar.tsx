@@ -1374,7 +1374,7 @@ export function FilterBar({
                 </span>
               )}
               {stepField?.type === "range" ? (
-                <span className="min-w-0 flex-1 truncate text-[13px] text-foreground">
+                <span className="min-w-0 flex-1 truncate text-[0.8125rem] text-foreground">
                   {stepField.label}
                 </span>
               ) : (
@@ -1399,7 +1399,7 @@ export function FilterBar({
                       ? "decimal"
                       : undefined
                   }
-                  className="h-9 min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-muted-foreground [@media(pointer:coarse)]:text-[16px]"
+                  className="h-9 min-w-0 flex-1 bg-transparent text-[0.8125rem] outline-none placeholder:text-muted-foreground [@media(pointer:coarse)]:text-[16px]"
                 />
               )}
             </div>
@@ -1466,7 +1466,7 @@ export function FilterBar({
               </div>
             )}
             {editing && stepField?.type === "option" && (
-              <div className="flex h-9 items-center justify-between border-t border-border pl-3 pr-1.5 text-[12px] text-muted-foreground">
+              <div className="flex h-9 items-center justify-between border-t border-border pl-3 pr-1.5 text-xs text-muted-foreground">
                 <span className="tabular-nums">
                   <NumberRoll value={"values" in editing ? editing.values.length : 0} /> selected
                 </span>

@@ -121,7 +121,7 @@ export function ScheduleBlock({ date, plansApi }: { date: string; plansApi: Plan
           </ul>
         </>
       ) : (
-        <p className="px-2 py-3 text-[13px] text-muted-foreground">
+        <p className="px-2 py-3 text-[0.8125rem] text-muted-foreground">
           No schedules for this day — add a class, mock date or topic.
         </p>
       )}

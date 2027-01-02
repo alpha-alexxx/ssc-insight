@@ -54,13 +54,13 @@ export function PlanItemRow({
           <span className="min-w-0 flex-1">
             <span
               className={cn(
-                "block break-words text-[13px] font-medium leading-snug",
+                "block break-words text-[0.8125rem] font-medium leading-snug",
                 completed ? "text-muted-foreground line-through" : "text-foreground",
               )}
             >
               {item.title}
             </span>
-            <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-muted-foreground">
+            <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
               <span>{PLAN_KIND_META[item.kind].label}</span>
               {entry.plan.title && (
                 <>

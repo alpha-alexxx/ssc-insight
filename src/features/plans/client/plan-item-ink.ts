@@ -4,7 +4,7 @@ import { planKindHue, type PlanItemView } from "@/features/plans/domain";
  * The calendar's schedule-row ink, shared by the calendar's month/week views
  * and the row component mounted on `/plan/<date>` and the dashboard.
  *
- * A schedule row is written in pencil: a **dashed** 2px left rule on the paper
+ * A schedule row is written in pencil: a **dashed** 0.125rem left rule on the paper
  * surface, no body wash. Form carries the layer; the subject hue (the global
  * chart identity) carries the colour. Keeping these helpers in the plans
  * feature lets every surface that renders a `PlanItemRow` use the same grammar

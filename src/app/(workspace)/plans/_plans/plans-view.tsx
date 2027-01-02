@@ -322,7 +322,7 @@ export function PlansView({
                         >
                           <span className="flex min-w-0 flex-1 flex-col gap-attached sm:flex-row sm:items-center sm:gap-region">
                             <span className="flex min-w-0 flex-1 flex-col gap-attached">
-                              <span className="break-words text-[14px] font-medium leading-snug text-foreground">
+                              <span className="break-words text-sm font-medium leading-snug text-foreground">
                                 {plan.title}
                               </span>
                               <span className="truncate text-xs text-muted-foreground">

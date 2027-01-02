@@ -327,7 +327,7 @@ export const HistoryPanel = memo(function HistoryPanel({
       <section aria-label="Saved mock results" className="mt-region">
         <div className="flex flex-wrap items-center justify-between gap-x-related gap-y-2 pb-grouped">
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-attached">
-            <h2 className="text-[13px] font-medium text-foreground">Results</h2>
+            <h2 className="text-[0.8125rem] font-medium text-foreground">Results</h2>
             {refreshing ? (
               <p
                 role="status"
